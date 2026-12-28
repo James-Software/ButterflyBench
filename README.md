@@ -122,7 +122,7 @@ Never commit a key to the repo; `.env` files are git-ignored.
 | `cognee` | [Cognee](https://github.com/topoteretes/cognee) `remember` / `recall`, local or cloud | `OPENROUTER_API_KEY`, `LLM_API_KEY` or `COGNEE_API_KEY` |
 | `mem0-oss` | [Mem0](https://mem0.ai)'s open-source library | `OPENROUTER_API_KEY` |
 | `graphiti` | [Graphiti](https://github.com/getzep/graphiti), the open-source engine behind Zep | `OPENROUTER_API_KEY` |
-| `letta-selfhosted` | a self-hosted [Letta](https://www.letta.com) server, one agent per scenario | `OPENROUTER_API_KEY`, PostgreSQL |
+| `letta-selfhosted` | a self-hosted [Letta](https://www.letta.com) V1 server, which Letta has retired, one agent per scenario | `OPENROUTER_API_KEY`, PostgreSQL |
 | `langmem` | [LangMem](https://langchain-ai.github.io/langmem/)'s memory manager | `OPENROUTER_API_KEY` |
 | `a-mem` | [A-MEM](https://github.com/WujiangXu/A-mem-sys) | `OPENROUTER_API_KEY` |
 | `memoryos` | [MemoryOS](https://baijia.online/memoryos/) | `OPENROUTER_API_KEY` |
@@ -154,6 +154,7 @@ What RippleBench adds: ripples that follow from **common world knowledge rather 
 
 ```
 data/ripplebench-v0.3/     the dataset (JSONL)
+scripts/                   hand-written stories, fact check against Wikidata
 src/ripplebench/           schema, generator, validator, adapters, runner, scoring, CLI
 tests/                     pytest suite (no network, no keys)
 docs/DESIGN.md             design and scoring
@@ -161,6 +162,8 @@ docs/ADAPTERS.md           adapters and writing your own
 leaderboard/               published runs, and board.json for the website
 LEADERBOARD.md             results, built from leaderboard/runs
 site/                      the website
+CONTRIBUTING.md            how results get ranked, adapter rules, disclosure
+CITATION.cff               how to cite
 ```
 
 ## Author

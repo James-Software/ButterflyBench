@@ -1,5 +1,9 @@
 """Letta adapter (verified against letta-client 1.12.1 and the letta 0.16.8 server).
 
+Letta has retired this V1 API server (0.16.8 is its last release) in favor of
+Letta Code, which this adapter doesn't cover. The leaderboard calls the
+self-hosted system "Letta V1 server".
+
 Letta (formerly MemGPT) runs a stateful agent that edits its own memory: an
 in-context "human" block plus an archival store it writes to with tools. The
 benchmark therefore lets the agent manage memory itself: every user turn is

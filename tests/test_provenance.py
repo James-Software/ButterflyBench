@@ -103,3 +103,11 @@ def test_cli_saves_the_fingerprint_of_the_whole_split(tmp_path):
     assert cli_main([*args, "--run-id", "x", "--shard", "1/4"]) == 0
     s = json.loads((tmp_path / "x" / "summary.json").read_text())
     assert s["provenance"]["dataset_sha256"] == fingerprint(load_split(DEFAULT_DATA, "mini"))
+
+
+def test_a_run_in_github_actions_links_its_log(monkeypatch):
+    for k, v in {"GITHUB_SERVER_URL": "https://github.com", "GITHUB_REPOSITORY": "a/b", "GITHUB_RUN_ID": "7"}.items():
+        monkeypatch.setenv(k, v)
+    assert provenance.workflow_run() == "https://github.com/a/b/actions/runs/7"
+    monkeypatch.delenv("GITHUB_RUN_ID")
+    assert provenance.workflow_run() is None

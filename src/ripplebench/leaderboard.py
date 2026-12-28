@@ -37,7 +37,7 @@ from ripplebench.scoring import BOOTSTRAP_ITERS, FAMILIES, bootstrap_ci, effort,
 DISPLAY_NAMES = {
     "null": "No memory", "full-context": "Full conversation", "recency": "Recent turns",
     "bm25": "Keyword search (BM25)", "cognee": "Cognee", "mem0": "Mem0", "mem0-oss": "Mem0",
-    "zep": "Zep", "graphiti": "Graphiti", "letta": "Letta", "letta-selfhosted": "Letta",
+    "zep": "Zep", "graphiti": "Graphiti", "letta": "Letta", "letta-selfhosted": "Letta V1 server",
     "langmem": "LangMem", "a-mem": "A-MEM", "memoryos": "MemoryOS",
 }
 # Options that don't change which system variant ran (the model shows in its own column).
@@ -129,6 +129,10 @@ def _llm(s: dict) -> str | None:
     return f"openrouter:{llm}" if llm and kind(s) == "self-hosted" and not llm.startswith("openrouter:") else llm
 
 
+def _run(s: dict) -> dict:
+    return {"run_id": s["run_id"], "score": s.get("ripple_score"), "log": (s.get("provenance") or {}).get("workflow_run")}
+
+
 def _cost(s: dict) -> float | None:
     """The memory system's own LLM cost per scenario, in dollars."""
     cost = (s.get("adapter_usage") or {}).get("cost_usd")
@@ -153,7 +157,7 @@ def entry(s: dict) -> dict:
     return {**out, "evidence_recall": o.get("evidence_recall"), "stale_contamination": o.get("stale_contamination"),
             "effort": s.get("effort") or {}, "cost_usd_per_scenario": _cost(s),
             "versions": (s.get("provenance") or {}).get("versions") or {}, "llm": _llm(s),
-            "runs": s.get("_runs") or [{"run_id": s["run_id"], "score": s.get("ripple_score")}]}
+            "runs": s.get("_runs") or [_run(s)]}
 
 
 # ---------------------------------------------------------------- the board
@@ -252,7 +256,7 @@ def _together(runs: list[dict]) -> dict:
             "ripple_score": round(sum(s["ripple_score"] for s in runs) / len(runs), 4),
             "ripple_score_ci95": bootstrap_ci(records), "effort": effort([r for recs in records for r in recs]),
             "blank_answers": sum(s.get("blank_answers") or 0 for s in runs), "_records": records,
-            "_runs": [{"run_id": s["run_id"], "score": s.get("ripple_score")} for s in runs]}
+            "_runs": [_run(s) for s in runs]}
 
 
 def _rank(products: list[dict]) -> tuple[list[dict], list[dict]]:
@@ -407,7 +411,8 @@ def _track(t: dict) -> list[str]:
         lines += ["What ran:", "", *_table(
             ["System", "Version", "Its own LLM", "Runs", "Score of each run"],
             [[_full_name(e), ", ".join(f"{k} {v}" for k, v in e["versions"].items()), e.get("llm") or "–", len(e["runs"]),
-              ", ".join(_pct(r["score"]) for r in e["runs"])] for e in recorded])]
+              ", ".join(f"[{_pct(r['score'])}]({r['log']})" if r["log"] else _pct(r["score"]) for r in e["runs"])]
+             for e in recorded])]
     effort = [e for e in t["products"] + t["methods"] if e.get("effort")]
     if effort:
         lines += ["Cost and speed (medians; cost is the memory system's own LLM calls):", "", *_table(

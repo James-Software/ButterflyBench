@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "If you use RippleBench, please cite it and name the dataset version."
+title: "RippleBench: does an AI's memory update the facts that depend on a change?"
+type: dataset
+authors:
+  - name: "James T"
+version: "0.3.0"
+date-released: "2026-12-28"
+repository-code: "https://github.com/James-Software/RippleBench"
+url: "https://ripplebench.vercel.app"
+license:
+  - MIT
+  - CC-BY-4.0

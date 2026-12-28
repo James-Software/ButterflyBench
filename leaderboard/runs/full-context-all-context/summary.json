@@ -140,7 +140,7 @@
   "errors": 0,
   "dataset_version": "0.3",
   "ripplebench_version": "0.3.0",
-  "finished_at": "2026-12-28T22:46:07+00:00",
+  "finished_at": "2026-12-28T22:50:59+00:00",
   "reader_model_version": null,
   "reader_usage": null,
   "reader_providers": null,
@@ -155,7 +155,7 @@
     "reader": null,
     "dataset_sha256": "944e7c984284b52c1d66ada4913cc14e968fa9e996b93e2b9e53f8a423f7cdce",
     "method": "5e1aba91fa1e8347",
-    "ripplebench_commit": "246b5c340e294b98284752ac667ee8a71a64e4e1-dirty"
+    "ripplebench_commit": "928992cf27ede3017a0460126c86c3a93af2839d"
   },
   "name": "Full conversation",
   "category": "method",

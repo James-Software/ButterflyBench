@@ -71,6 +71,12 @@ def git_commit(folder: str | Path = ROOT) -> str | None:
         return None
 
 
+def workflow_run() -> str | None:
+    """Address of the GitHub Actions run this is part of, where its log is."""
+    env = [os.environ.get(k) for k in ("GITHUB_SERVER_URL", "GITHUB_REPOSITORY", "GITHUB_RUN_ID")]
+    return "{}/{}/actions/runs/{}".format(*env) if all(env) else None
+
+
 def method_fingerprint(adapter) -> str:
     """Changes when the code that drives the product changes: its adapter, what
     self-hosted adapters share, the reader and the runner. Runs with the same
@@ -103,6 +109,7 @@ def describe_run(adapter, reader=None, dataset_sha256: str | None = None) -> dic
         "dataset_sha256": dataset_sha256,
         "method": method_fingerprint(adapter),
         "ripplebench_commit": git_commit(),
+        "workflow_run": workflow_run(),
     }
 
 

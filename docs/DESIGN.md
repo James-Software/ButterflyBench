@@ -105,13 +105,13 @@ A stale value the answer explicitly rejects doesn't count against it: "Pacific n
 
 ## Known limitations
 
-- Long conversations are about 2,900 tokens, far shorter than months of real use. They separate systems that select from systems that return everything, but they don't test memory at the scale of hundreds of thousands of tokens.
+- Long conversations are about 3,200 tokens, far shorter than months of real use. They separate systems that select from systems that return everything, but they don't test memory at the scale of hundreds of thousands of tokens.
 - For a system that was run once, the interval covers which scenarios were asked, not how much its own LLM varies from run to run. With two or three runs that variation is counted, but only roughly.
 - Paired comparisons are not corrected for the number of pairs.
 - Results depend on the shared LLM and embedding model. A product tuned for other models may do better with them.
 - Dependent facts need common world knowledge, which the reader has. RippleScore measures memory and reader together; evidence recall and stale contamination measure retrieval alone.
-- Forced-choice questions (508) are guess-corrected, but they are still coarser than open questions.
+- Forced-choice questions (510) are guess-corrected, but they are still coarser than open questions.
 - Some aliases are short common words ("left", "right", "nights"); hedged answers that mention both old and new values count as mixed.
 - Scenarios are templated. The 12 hand-written ones are messier; report them separately (`--split handwritten`) as a check that results carry over.
-- World facts were checked by hand when the tables were written, not looked up automatically; corrections are welcome as issues.
+- World facts are right for December 2026 and can change. Time zones are compared with the IANA database on every push, and `scripts/check_facts.py` compares countries, cities and companies with Wikidata. Which states tax wages and emergency numbers were only checked by hand.
 - English only.

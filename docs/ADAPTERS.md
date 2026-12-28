@@ -42,7 +42,7 @@ by memory design.
 | `cognee` | Cognee | self-hosted | `cognee` | `OPENROUTER_API_KEY` (graph pipeline); none for `pipeline=chunks` |
 | `mem0-oss` | Mem0 | self-hosted | `mem0-oss` | `OPENROUTER_API_KEY`, spaCy `en_core_web_sm` |
 | `graphiti` | Graphiti | self-hosted | `graphiti` (Python 3.11+) | `OPENROUTER_API_KEY` |
-| `letta-selfhosted` | Letta server | self-hosted | `letta`, `local-embeddings` | `OPENROUTER_API_KEY`, Letta server 0.16.8, Postgres with pgvector |
+| `letta-selfhosted` | Letta V1 server (retired by Letta; its successor, Letta Code, has no adapter yet) | self-hosted | `letta`, `local-embeddings` | `OPENROUTER_API_KEY`, Letta server 0.16.8, Postgres with pgvector |
 | `langmem` | LangMem | self-hosted | `langmem` | `OPENROUTER_API_KEY` |
 | `a-mem` | A-MEM | self-hosted | `a-mem` | `OPENROUTER_API_KEY` |
 | `memoryos` | MemoryOS | self-hosted | `memoryos` | `OPENROUTER_API_KEY`, git checkout in `MEMORYOS_SRC` |

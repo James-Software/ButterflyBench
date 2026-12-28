@@ -13,7 +13,7 @@ authors = [{ name = "James T" }]
 dependencies = []
 
 [project.optional-dependencies]
-cognee = ["cognee>=1.6,<2"]
+cognee = ["cognee==1.6.21"]
 mem0 = ["mem0ai>=2.2,<3"]
 zep = ["zep-cloud>=4.2,<5"]
 letta = ["letta-client>=1.12,<2"]
