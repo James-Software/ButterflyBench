@@ -164,6 +164,8 @@ class CogneeAdapter(MemoryAdapter):
         self.reset = options.get("reset", "dataset")
 
         self.llm = options.get("llm") or os.environ.get("RIPPLEBENCH_COGNEE_LLM") or ""
+        if not self.llm and self.pipeline != "chunks" and options.get("mode", "local") == "local":
+            self.llm = os.environ.get("RIPPLEBENCH_LLM", "")
         if self.llm and not self.llm.startswith("openrouter:"):
             raise ValueError(f"cognee llm must look like 'openrouter:<model slug>', not {self.llm!r}")
         if self.llm and self.mode != "local":

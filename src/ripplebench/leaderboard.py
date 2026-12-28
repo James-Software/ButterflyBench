@@ -18,6 +18,20 @@ def label(s: dict) -> str:
     return f"{s['system']} ({', '.join(f'{k}={v}' for k, v in sorted(opts.items()))})"
 
 
+BASELINES = {"null", "recency", "bm25", "full-context"}
+HOSTED = {"mem0", "zep", "letta"}
+
+
+def kind(s: dict) -> str:
+    """baseline, self-hosted (open source, run on the benchmark machine) or hosted (vendor API)."""
+    system = s["system"]
+    if system in BASELINES:
+        return "baseline"
+    if system in HOSTED or (s.get("adapter_options") or {}).get("mode") == "cloud":
+        return "hosted"
+    return "self-hosted"
+
+
 def collect(results_dir: str | Path) -> list[dict]:
     out = []
     for f in sorted(Path(results_dir).glob("*/summary.json")):
@@ -43,9 +57,9 @@ def render(summaries: list[dict], floors: dict[str, float | None] | None = None)
     lines = ["# RippleBench leaderboard", "", INTRO, ""]
     if answered:
         lines += [
-            "| System | Split | Answered by | RippleScore (95% CI) | Direct | Ripple hop 1 | Ripple hop 2 | "
+            "| System | Type | Split | Answered by | RippleScore (95% CI) | Direct | Ripple hop 1 | Ripple hop 2 | "
             "Invalidated | Stable | Reversal | Stale | Questions |",
-            "|---|---|---|---|---|---|---|---|---|---|---|---|",
+            "|---|---|---|---|---|---|---|---|---|---|---|---|---|",
         ]
         for s in sorted(answered, key=lambda s: -(s.get("ripple_score") or 0)):
             fam = s.get("family_scores", {})
@@ -54,7 +68,7 @@ def render(summaries: list[dict], floors: dict[str, float | None] | None = None)
             hop = _ripple_by_hop(s)
             who = s.get("reader") if s.get("answer_mode") == "reader" else "system itself"
             lines.append(
-                f"| {label(s)} | {s['split']} | {who} | **{_pct(s.get('ripple_score'))}**{ci_txt} | "
+                f"| {label(s)} | {kind(s)} | {s['split']} | {who} | **{_pct(s.get('ripple_score'))}**{ci_txt} | "
                 f"{_pct(fam.get('direct'))} | {_pct(hop.get(1))} | {_pct(hop.get(2))} | "
                 f"{_pct(fam.get('invalidated'))} | {_pct(fam.get('stable'))} | {_pct(fam.get('reversal'))} | "
                 f"{_pct(s['overall'].get('stale_rate'))} | {s['n_probes']} |"
@@ -79,13 +93,13 @@ def render(summaries: list[dict], floors: dict[str, float | None] | None = None)
             "Evidence recall: retrieved memory contains the current fact a question depends on. "
             "Stale contamination: retrieved memory contains an out-of-date fact (lower is better).",
             "",
-            "| System | Split | Evidence recall | Stale contamination | Questions |",
-            "|---|---|---|---|---|",
+            "| System | Type | Split | Evidence recall | Stale contamination | Questions |",
+            "|---|---|---|---|---|---|",
         ]
         for s in sorted(context_only, key=lambda s: -(s["overall"].get("evidence_recall") or 0)):
             o = s["overall"]
             lines.append(
-                f"| {label(s)} | {s['split']} | {_pct(o.get('evidence_recall'))} | "
+                f"| {label(s)} | {kind(s)} | {s['split']} | {_pct(o.get('evidence_recall'))} | "
                 f"{_pct(o.get('stale_contamination'))} | {s['n_probes']} |"
             )
         lines.append("")
@@ -99,5 +113,5 @@ def _ripple_by_hop(s: dict) -> dict[int, float | None]:
     # under "ripple_by_hop" when available, else fall back to by_hop.
     rb = s.get("ripple_by_hop")
     if rb:
-        return {int(k): v for k, v in rb.items()}
+        return {int(k): (None if v is None else min(1.0, max(0.0, v))) for k, v in rb.items()}
     return {int(k): v.get("accuracy") for k, v in s.get("by_hop", {}).items() if k != "0"}

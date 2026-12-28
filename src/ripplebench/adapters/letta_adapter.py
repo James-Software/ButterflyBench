@@ -1,14 +1,43 @@
-"""Letta adapter (verified against letta-client 1.12.1).
+"""Letta adapter (verified against letta-client 1.12.1 and the letta 0.16.8 server).
 
 Letta (formerly MemGPT) runs a stateful agent that edits its own memory: an
 in-context "human" block plus an archival store it writes to with tools. The
 benchmark therefore lets the agent manage memory itself: every user turn is
 sent to the agent as a message, and the agent decides what to keep.
 
+Two modes, chosen with ``mode``:
+
+``mode="cloud"`` (default)
+    Letta Cloud through ``letta-client``. Needs ``LETTA_API_KEY``; set
+    ``LETTA_BASE_URL`` to point at another server (the key is then optional).
+    The agent uses a Letta model handle (``model``) and embedding handle.
+
+``mode="selfhosted"`` (also registered as the adapter ``letta-selfhosted``)
+    Letta's open-source server on this machine, no Letta account. The agent's
+    LLM is an OpenRouter model, ``llm="openrouter:<slug>"`` (or env
+    ``RIPPLEBENCH_LLM``), sent as an explicit ``llm_config`` with
+    ``model_endpoint_type="openrouter"``; the Letta server then calls
+    ``https://openrouter.ai/api/v1`` with ``OPENROUTER_API_KEY`` from *its own*
+    environment. Embeddings are local: the adapter starts
+    ``ripplebench.embed_server`` (fastembed, ``perplexity-ai/pplx-embed-v1-0.6b``,
+    1024 dims, the model the other self-hosted systems use) on a free
+    127.0.0.1 port and gives Letta an ``embedding_config`` of type ``openai``
+    pointing at it. Pass ``embedding_endpoint`` to use another
+    OpenAI-compatible embeddings URL instead.
+
+    The server must be the *server* package ``letta==0.16.8`` (PyPI ``letta``
+    0.32 and later is Letta Code, a terminal app with no server). Since 0.12 it
+    needs PostgreSQL with pgvector (no SQLite), and the wheel carries no schema:
+    tables come from the alembic migrations in the source distribution.
+    ``start_server=True`` handles all of that: it runs
+    ``alembic upgrade head`` against ``LETTA_PG_URI`` (from ``LETTA_ALEMBIC_DIR``,
+    or from the matching sdist fetched with ``pip download``), launches
+    ``letta server`` as a subprocess with a temporary ``LETTA_DIR``, waits for
+    ``/v1/health/`` and stops it in ``teardown``. Without ``start_server`` the
+    adapter connects to a server already running at ``base_url``.
+
 Isolation: one agent per scenario (named after the run namespace, tagged
-``ripplebench``), deleted in ``end_scenario``. Needs ``LETTA_API_KEY`` for Letta
-Cloud; set ``LETTA_BASE_URL`` to use a self-hosted server (the key is then
-optional).
+``ripplebench``), deleted in ``end_scenario``.
 
 Ingest (``ingest="messages"``, the only mode): each user turn is sent as
 ``[YYYY-MM-DD] <text>`` so the agent knows when it was said. Assistant turns
@@ -27,19 +56,63 @@ adapter collects the context *before* asking, so a probe's context is never
 shaped by its own question, but later probes in the same scenario can see
 earlier questions. Keep that in mind when comparing native scores.
 
-Options
-    model             LLM handle; option > env ``RIPPLEBENCH_LETTA_MODEL`` >
-                      "openai/gpt-4.1-mini".
-    embedding         embedding handle, default "openai/text-embedding-3-small".
+``usage`` totals the agent's LLM tokens and steps (one step = one LLM call) as
+Letta reports them per message.
+
+Options (both modes)
     top_k             archival passages per question, default 5.
     native            ask the agent for an answer too (default False).
     include_assistant also pass the scenario's assistant turns (default False).
     persona           persona block text.
+    archival_tools    also give the agent ``archival_memory_insert`` and
+                      ``archival_memory_search`` (default True self-hosted,
+                      False cloud). Letta 0.16's default ``letta_v1_agent``
+                      has only core-memory tools, so without these its
+                      archival store stays empty.
+
+Options (cloud)
+    model             LLM handle; option > env ``RIPPLEBENCH_LETTA_MODEL`` >
+                      "openai/gpt-4.1-mini".
+    embedding         embedding handle, default "openai/text-embedding-3-small".
+
+Options (self-hosted)
+    llm               "openrouter:<slug>" (or env ``RIPPLEBENCH_LLM``). Without
+                      it, ``model`` must be a handle the server already knows.
+    base_url          server URL; option > env ``LETTA_BASE_URL`` >
+                      "http://localhost:8283".
+    start_server      launch ``letta server`` (default False).
+    letta_bin         the server's ``letta`` executable; option > env
+                      ``LETTA_SERVER_BIN`` > ``letta`` on PATH.
+    pg_uri            Postgres URI for a started server; option > env
+                      ``LETTA_PG_URI``.
+    migrate           run alembic before starting (default True).
+    alembic_dir       Letta source dir holding ``alembic/``; option > env
+                      ``LETTA_ALEMBIC_DIR`` > sdist fetched with pip.
+    server_timeout    seconds to wait for health (default 300).
+                      A server run with ``--secure`` takes its password from
+                      env ``LETTA_SERVER_PASSWORD`` (never ``LETTA_API_KEY``).
+    context_window    the agent's context window, default 32000.
+    temperature, max_tokens   passed into the agent's ``llm_config`` if set.
+    openrouter_base_url  default "https://openrouter.ai/api/v1" (tests point it
+                      at a fake server; the key is still OPENROUTER_API_KEY).
+    embedding_model   fastembed model, default "perplexity-ai/pplx-embed-v1-0.6b".
+    embedding_endpoint  external OpenAI-compatible embeddings URL (no local
+                      server is started); needs ``embedding_dim``.
 """
 
 from __future__ import annotations
 
 import os
+import shutil
+import signal
+import subprocess
+import sys
+import tarfile
+import tempfile
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
 
 from ripplebench.adapters.base import (
     AdapterUnavailable,
@@ -50,9 +123,17 @@ from ripplebench.schema import Scenario, Session
 
 MAX_CONTEXT_CHARS = 4000
 INSTALL_HINT = "pip install 'ripplebench[letta]'"
+SERVER_INSTALL_HINT = (
+    "pip install 'letta[server]==0.16.8' 'letta-client==1.12.1' 'pydantic<2.13' asyncpg pgvector pg8000 "
+    "(in its own venv; PyPI letta>=0.32 is Letta Code, not the server)"
+)
 DEFAULT_MODEL = "openai/gpt-4.1-mini"
 DEFAULT_EMBEDDING = "openai/text-embedding-3-small"
 DEFAULT_PERSONA = "You are a helpful assistant that remembers facts about the user."
+DEFAULT_BASE_URL = "http://localhost:8283"
+DEFAULT_CONTEXT_WINDOW = 32000
+ARCHIVAL_TOOLS = ["archival_memory_insert", "archival_memory_search"]
+MODES = ("cloud", "selfhosted")
 
 
 def _truncate(text: str, limit: int = MAX_CONTEXT_CHARS) -> str:
@@ -72,32 +153,262 @@ def _content_text(content) -> str:
     return "\n".join(parts)
 
 
+def _bool(value) -> bool:
+    if isinstance(value, str):
+        return value.strip().lower() in ("1", "true", "yes", "on")
+    return bool(value)
+
+
+def _redact_uri(uri: str) -> str:
+    """``postgresql://user:***@host/db`` for messages."""
+    parts = urllib.parse.urlsplit(uri)
+    if parts.password:
+        netloc = parts.netloc.replace(f":{parts.password}@", ":***@")
+        return urllib.parse.urlunsplit(parts._replace(netloc=netloc))
+    return uri
+
+
+def server_healthy(base_url: str, timeout: float = 2.0) -> bool:
+    """True when a Letta server answers ``GET /v1/health/`` (no proxy)."""
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    try:
+        with opener.open(base_url.rstrip("/") + "/v1/health/", timeout=timeout) as r:
+            return r.status == 200
+    except (urllib.error.URLError, OSError, ValueError):
+        return False
+
+
+class LettaServerProcess:
+    """A ``letta server`` subprocess with its own temporary ``LETTA_DIR``."""
+
+    def __init__(self, letta_bin: str, base_url: str, pg_uri: str, *, timeout: float = 300.0, env: dict | None = None):
+        self.letta_bin = letta_bin
+        self.base_url = base_url
+        self.pg_uri = pg_uri
+        self.timeout = timeout
+        self.env = dict(os.environ if env is None else env)
+        self.proc: subprocess.Popen | None = None
+        self.workdir: str | None = None
+        self.log_path: str | None = None
+        self.startup_seconds: float | None = None
+
+    @property
+    def python(self) -> str:
+        """The interpreter next to ``letta_bin`` (its venv's python)."""
+        path = self.letta_bin if os.sep in self.letta_bin else (shutil.which(self.letta_bin) or self.letta_bin)
+        d = os.path.dirname(os.path.abspath(path))  # not realpath: a venv's python is a symlink
+        for name in ("python", "python3"):
+            p = os.path.join(d, name)
+            if os.path.exists(p):
+                return p
+        return sys.executable
+
+    def _run(self, args: list[str], *, cwd: str | None = None, timeout: float = 600) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            args, cwd=cwd, env=self._server_env(), capture_output=True, text=True, timeout=timeout, check=False
+        )
+
+    def _server_env(self) -> dict:
+        env = dict(self.env)
+        env["LETTA_PG_URI"] = self.pg_uri
+        if self.workdir:
+            env["LETTA_DIR"] = os.path.join(self.workdir, "letta")
+        return env
+
+    def check_package(self) -> str:
+        """The letta server version, or raise if ``letta_bin`` is not the server."""
+        code = (
+            "import importlib.util as u, sys\n"
+            "if u.find_spec('letta') is None or u.find_spec('letta.server') is None: sys.exit(3)\n"
+            "from importlib.metadata import version; print(version('letta'))\n"
+        )
+        r = self._run([self.python, "-c", code], timeout=120)
+        if r.returncode != 0:
+            raise AdapterUnavailable(
+                f"{self.letta_bin} is not Letta's server (no letta.server module in {self.python}): "
+                + SERVER_INSTALL_HINT
+            )
+        return r.stdout.strip().splitlines()[-1]
+
+    def _alembic_dir(self, version: str, alembic_dir: str | None) -> str:
+        if alembic_dir:
+            if not os.path.isdir(os.path.join(alembic_dir, "alembic")):
+                raise AdapterUnavailable(f"{alembic_dir} has no alembic/ directory (want Letta's source tree)")
+            return alembic_dir
+        dl = os.path.join(self.workdir, "sdist")
+        os.makedirs(dl, exist_ok=True)
+        r = self._run(
+            [self.python, "-m", "pip", "download", "--no-deps", "--no-binary", ":all:", f"letta=={version}", "-d", dl],
+            timeout=600,
+        )
+        tars = [f for f in os.listdir(dl) if f.endswith(".tar.gz")]
+        if r.returncode != 0 or not tars:
+            raise AdapterUnavailable(
+                f"could not fetch letta=={version}'s source for its migrations (set LETTA_ALEMBIC_DIR): "
+                + (r.stderr or r.stdout)[-800:]
+            )
+        src = os.path.join(dl, "src")
+        with tarfile.open(os.path.join(dl, tars[0])) as tf:
+            if hasattr(tarfile, "data_filter"):
+                tf.extractall(src, filter="data")
+            else:  # pragma: no cover - Python without the extraction filter
+                tf.extractall(src)  # noqa: S202
+        root = os.path.join(src, f"letta-{version}")
+        if not os.path.isdir(os.path.join(root, "alembic")):
+            raise AdapterUnavailable(f"letta=={version}'s source has no alembic/ directory")
+        return root
+
+    def ensure_pgvector(self) -> None:
+        """``CREATE EXTENSION IF NOT EXISTS vector`` (Letta's migrations assume it exists)."""
+        code = (
+            "import os, sqlalchemy as sa\n"
+            "from letta.database_utils import get_database_uri_for_context as uri\n"
+            "e = sa.create_engine(uri(os.environ['LETTA_PG_URI'], 'sync'))\n"
+            "with e.begin() as c: c.exec_driver_sql('CREATE EXTENSION IF NOT EXISTS vector')\n"
+        )
+        r = self._run([self.python, "-c", code], timeout=120)
+        if r.returncode != 0:
+            raise AdapterUnavailable(
+                f"could not enable pgvector in {_redact_uri(self.pg_uri)} (Letta needs Postgres with the "
+                "pgvector extension, e.g. the pgvector/pgvector:pg16 image or apt postgresql-16-pgvector): "
+                + (r.stderr or r.stdout)[-800:]
+            )
+
+    def migrate(self, version: str, alembic_dir: str | None = None) -> None:
+        self.ensure_pgvector()
+        root = self._alembic_dir(version, alembic_dir)
+        r = self._run([self.python, "-m", "alembic", "upgrade", "head"], cwd=root, timeout=900)
+        if r.returncode != 0:
+            raise AdapterUnavailable(
+                f"Letta's database migration failed against {_redact_uri(self.pg_uri)} "
+                "(Postgres with the pgvector extension is required): " + (r.stderr or r.stdout)[-1500:]
+            )
+
+    def start(self, *, migrate: bool = True, alembic_dir: str | None = None) -> None:
+        parts = urllib.parse.urlsplit(self.base_url)
+        host = parts.hostname or "localhost"
+        port = parts.port or 8283
+        self.workdir = tempfile.mkdtemp(prefix="ripplebench_letta_")
+        os.makedirs(os.path.join(self.workdir, "letta"), exist_ok=True)
+        t0 = time.monotonic()
+        version = self.check_package()
+        if migrate:
+            self.migrate(version, alembic_dir)
+        self.log_path = os.path.join(self.workdir, "server.log")
+        log = open(self.log_path, "wb")  # noqa: SIM115 - closed with the process
+        try:
+            self.proc = subprocess.Popen(
+                [self.letta_bin, "server", "--host", host, "--port", str(port)],
+                cwd=self.workdir,
+                env=self._server_env(),
+                stdout=log,
+                stderr=subprocess.STDOUT,
+                stdin=subprocess.DEVNULL,
+                start_new_session=True,
+            )
+        finally:
+            log.close()
+        deadline = time.monotonic() + self.timeout
+        while time.monotonic() < deadline:
+            if self.proc.poll() is not None:
+                raise AdapterUnavailable(f"letta server exited with {self.proc.returncode}:\n{self.log_tail()}")
+            if server_healthy(self.base_url):
+                self.startup_seconds = round(time.monotonic() - t0, 1)
+                return
+            time.sleep(0.5)
+        self.stop()
+        raise AdapterUnavailable(f"letta server was not healthy after {self.timeout:.0f}s:\n{self.log_tail()}")
+
+    def log_tail(self, n: int = 40) -> str:
+        if not self.log_path or not os.path.exists(self.log_path):
+            return ""
+        with open(self.log_path, errors="replace") as f:
+            lines = [ln for ln in f.read().splitlines() if ln.strip()]
+        return "\n".join(lines[-n:])
+
+    def stop(self) -> None:
+        proc, self.proc = self.proc, None
+        if proc is not None and proc.poll() is None:
+            try:
+                os.killpg(proc.pid, signal.SIGTERM)
+            except (ProcessLookupError, PermissionError, AttributeError):
+                proc.terminate()
+            try:
+                proc.wait(timeout=20)
+            except subprocess.TimeoutExpired:
+                try:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                except (ProcessLookupError, PermissionError, AttributeError):
+                    proc.kill()
+                proc.wait(timeout=10)
+        if self.workdir and not os.environ.get("RIPPLEBENCH_KEEP_LETTA_DIR"):
+            shutil.rmtree(self.workdir, ignore_errors=True)
+            self.workdir = None
+
+
 class LettaAdapter(MemoryAdapter):
     name = "letta"
     required_env: tuple[str, ...] = ("LETTA_API_KEY",)
+    default_mode = "cloud"
 
     def __init__(self, **options):
         super().__init__(**options)
         ingest = options.get("ingest", "messages")
         if ingest != "messages":
             raise ValueError(f"letta ingest must be 'messages', not {ingest!r}")
-        self.model = options.get("model") or os.environ.get("RIPPLEBENCH_LETTA_MODEL") or DEFAULT_MODEL
-        self.embedding = options.get("embedding", DEFAULT_EMBEDDING)
+        self.mode = options.get("mode", self.default_mode)
+        if self.mode not in MODES:
+            raise ValueError(f"letta mode must be one of {MODES}, not {self.mode!r}")
+        self.selfhosted = self.mode == "selfhosted"
         self.top_k = int(options.get("top_k", 5))
-        self.native = bool(options.get("native", False))
-        self.include_assistant = bool(options.get("include_assistant", False))
+        self.native = _bool(options.get("native", False))
+        self.include_assistant = _bool(options.get("include_assistant", False))
         self.persona = options.get("persona", DEFAULT_PERSONA)
+        self.archival_tools = _bool(options.get("archival_tools", self.selfhosted))
+        self.usage = {"prompt_tokens": 0, "completion_tokens": 0, "calls": 0, "messages": 0}
         self._client = None
         self._agent_id: str | None = None
+        self._server: LettaServerProcess | None = None
+        self._embed_server = None
 
+        if not self.selfhosted:
+            self.model = options.get("model") or os.environ.get("RIPPLEBENCH_LETTA_MODEL") or DEFAULT_MODEL
+            self.embedding = options.get("embedding", DEFAULT_EMBEDDING)
+            return
+
+        from ripplebench.adapters.selfhosted import OPENROUTER_ENDPOINT, PPLX_EMBED_MODEL, resolve_llm  # noqa: PLC0415
+
+        self.required_env = ()
+        self.llm = resolve_llm(options, self.name)
+        self.model = options.get("model")  # a server-side handle, used only without llm
+        if self.llm:
+            self.required_env = ("OPENROUTER_API_KEY",)
+        self.base_url = (options.get("base_url") or os.environ.get("LETTA_BASE_URL") or DEFAULT_BASE_URL).rstrip("/")
+        self.start_server = _bool(options.get("start_server", False))
+        self.letta_bin = options.get("letta_bin") or os.environ.get("LETTA_SERVER_BIN") or shutil.which("letta")
+        self.pg_uri = options.get("pg_uri") or os.environ.get("LETTA_PG_URI")
+        self.migrate = _bool(options.get("migrate", True))
+        self.alembic_dir = options.get("alembic_dir") or os.environ.get("LETTA_ALEMBIC_DIR")
+        self.server_timeout = float(options.get("server_timeout", 300))
+        self.context_window = int(options.get("context_window", DEFAULT_CONTEXT_WINDOW))
+        self.temperature = float(options["temperature"]) if options.get("temperature") is not None else None
+        self.max_tokens = int(options["max_tokens"]) if options.get("max_tokens") else None
+        self.openrouter_base_url = options.get("openrouter_base_url") or OPENROUTER_ENDPOINT
+        self.embedding_model = options.get("embedding_model") or PPLX_EMBED_MODEL
+        self.embedding_endpoint = options.get("embedding_endpoint")
+        self.embedding_dim = int(options["embedding_dim"]) if options.get("embedding_dim") else None
+        if self.embedding_endpoint and not self.embedding_dim:
+            raise ValueError("letta embedding_endpoint needs embedding_dim")
+
+    # ---- lifecycle -----------------------------------------------------
     def setup(self) -> None:
+        if self.selfhosted:
+            self._setup_selfhosted()
+            return
         if os.environ.get("LETTA_BASE_URL"):
             self.required_env = ()  # self-hosted servers may run without a key
         super().setup()
-        try:
-            from letta_client import Letta  # noqa: PLC0415
-        except ImportError as exc:
-            raise AdapterUnavailable(f"letta-client is not installed: {INSTALL_HINT}") from exc
+        Letta = self._letta_class()
         kwargs = {}
         if os.environ.get("LETTA_API_KEY"):
             kwargs["api_key"] = os.environ["LETTA_API_KEY"]
@@ -105,23 +416,139 @@ class LettaAdapter(MemoryAdapter):
             kwargs["base_url"] = os.environ["LETTA_BASE_URL"]
         self._client = Letta(**kwargs)
 
-    def start_scenario(self, scenario: Scenario) -> None:
-        agent = self._client.agents.create(
-            name=self.namespace(scenario),
-            model=self.model,
-            embedding=self.embedding,
-            memory_blocks=[
+    @staticmethod
+    def _letta_class():
+        try:
+            from letta_client import Letta  # noqa: PLC0415
+        except ImportError as exc:
+            raise AdapterUnavailable(f"letta-client is not installed: {INSTALL_HINT}") from exc
+        return Letta
+
+    def _setup_selfhosted(self) -> None:
+        super().setup()  # OPENROUTER_API_KEY when llm is set
+        if not self.llm and not self.model:
+            raise AdapterUnavailable(
+                f"{self.name} needs a model: pass llm='openrouter:<slug>' or set RIPPLEBENCH_LLM "
+                "(or model=<handle> the server already serves)"
+            )
+        Letta = self._letta_class()
+        try:
+            if self.start_server and not server_healthy(self.base_url):
+                if not self.letta_bin:
+                    raise AdapterUnavailable(f"no letta server executable found: {SERVER_INSTALL_HINT}")
+                if not self.pg_uri:
+                    raise AdapterUnavailable(
+                        "a self-hosted Letta server (>=0.12) needs PostgreSQL with pgvector: set LETTA_PG_URI, "
+                        "e.g. postgresql://letta:letta@localhost:5432/letta"
+                    )
+                self._server = LettaServerProcess(self.letta_bin, self.base_url, self.pg_uri, timeout=self.server_timeout)
+                self._server.start(migrate=self.migrate, alembic_dir=self.alembic_dir)
+            elif not server_healthy(self.base_url):
+                raise AdapterUnavailable(
+                    f"no Letta server at {self.base_url}: start one, or pass start_server=true "
+                    f"(needs {SERVER_INSTALL_HINT} and LETTA_PG_URI)"
+                )
+            if not self.embedding_endpoint:
+                self._start_embed_server()
+            kwargs = {"base_url": self.base_url}
+            if os.environ.get("LETTA_SERVER_PASSWORD"):  # a server started with --secure
+                kwargs["api_key"] = os.environ["LETTA_SERVER_PASSWORD"]
+            self._client = Letta(**kwargs)
+        except BaseException:
+            self.teardown()
+            raise
+
+    def _start_embed_server(self) -> None:
+        try:
+            import fastembed  # noqa: F401, PLC0415
+        except ImportError as exc:
+            raise AdapterUnavailable(
+                "fastembed is not installed (it serves Letta's local embeddings): pip install fastembed"
+            ) from exc
+        from ripplebench import embed_server  # noqa: PLC0415
+
+        fn, dims, model = embed_server.fastembed_fn(self.embedding_model)
+        self._embed_server = embed_server.EmbedServer(fn, model_name=model).start()
+        self.embedding_endpoint = self._embed_server.base_url
+        self.embedding_dim = dims
+
+    def teardown(self) -> None:
+        self._client = None
+        if self._embed_server is not None:
+            self._embed_server.stop()
+            self._embed_server = None
+        if self._server is not None:
+            self._server.stop()
+            self._server = None
+
+    # ---- agent config --------------------------------------------------
+    def llm_config(self) -> dict:
+        """The explicit OpenRouter ``llm_config`` for a self-hosted agent."""
+        cfg = {
+            "model": self.llm,
+            "model_endpoint_type": "openrouter",
+            "model_endpoint": self.openrouter_base_url,
+            # provider_name "openrouter" makes Letta send OPENROUTER_API_KEY
+            "provider_name": "openrouter",
+            "provider_category": "base",
+            "handle": f"openrouter/{self.llm}",
+            "context_window": self.context_window,
+        }
+        if self.temperature is not None:
+            cfg["temperature"] = self.temperature
+        if self.max_tokens:
+            cfg["max_tokens"] = self.max_tokens
+        return cfg
+
+    def embedding_config(self) -> dict:
+        return {
+            "embedding_endpoint_type": "openai",
+            "embedding_endpoint": self.embedding_endpoint,
+            "embedding_model": self.embedding_model,
+            "embedding_dim": self.embedding_dim,
+            "embedding_chunk_size": 300,
+            "batch_size": 32,
+        }
+
+    def _agent_kwargs(self, scenario: Scenario) -> dict:
+        kwargs = {
+            "name": self.namespace(scenario),
+            "memory_blocks": [
                 {"label": "human", "value": ""},
                 {"label": "persona", "value": self.persona},
             ],
-            tags=["ripplebench"],
-        )
+            "tags": ["ripplebench"],
+        }
+        if self.archival_tools:
+            kwargs["tools"] = list(ARCHIVAL_TOOLS)
+        if not self.selfhosted:
+            kwargs.update(model=self.model, embedding=self.embedding)
+            return kwargs
+        if self.llm:
+            kwargs["llm_config"] = self.llm_config()
+        else:
+            kwargs["model"] = self.model
+        kwargs["embedding_config"] = self.embedding_config()
+        return kwargs
+
+    # ---- scenario ------------------------------------------------------
+    def start_scenario(self, scenario: Scenario) -> None:
+        agent = self._client.agents.create(**self._agent_kwargs(scenario))
         self._agent_id = agent.id
 
     def _send(self, text: str):
-        return self._client.agents.messages.create(
-            self._agent_id, messages=[{"role": "user", "content": text}]
-        )
+        resp = self._client.agents.messages.create(self._agent_id, messages=[{"role": "user", "content": text}])
+        self._count(resp)
+        return resp
+
+    def _count(self, resp) -> None:
+        self.usage["messages"] += 1
+        u = getattr(resp, "usage", None)
+        if u is None:
+            return
+        self.usage["prompt_tokens"] += int(getattr(u, "prompt_tokens", 0) or 0)
+        self.usage["completion_tokens"] += int(getattr(u, "completion_tokens", 0) or 0)
+        self.usage["calls"] += int(getattr(u, "step_count", 0) or 0)
 
     def ingest_session(self, session: Session) -> None:
         pending_assistant: list[str] = []
@@ -188,3 +615,10 @@ class LettaAdapter(MemoryAdapter):
             self._client.agents.delete(self._agent_id)
         finally:
             self._agent_id = None
+
+
+class LettaSelfHostedAdapter(LettaAdapter):
+    """``letta`` with ``mode="selfhosted"`` preset (see the module docstring)."""
+
+    name = "letta-selfhosted"
+    default_mode = "selfhosted"

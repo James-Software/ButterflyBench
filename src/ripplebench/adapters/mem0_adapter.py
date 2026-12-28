@@ -1,35 +1,66 @@
-"""Mem0 adapter (verified against mem0ai 2.2.1).
+"""Mem0 adapters (verified against mem0ai 2.2.1).
 
-``mode="hosted"`` (default) uses the Mem0 Platform through ``MemoryClient`` and
-needs ``MEM0_API_KEY``. ``mode="oss"`` uses the open-source ``mem0.Memory``
-in-process with its default config, which needs ``OPENAI_API_KEY``.
+``mem0`` (``mode="hosted"``, the default) uses the Mem0 Platform through
+``MemoryClient`` and needs ``MEM0_API_KEY``.
+
+``mem0-oss`` (same as ``mem0`` with ``mode="oss"``) runs the open-source
+``mem0.Memory`` in this process, built with ``Memory.from_config``:
+
+* LLM: Mem0's ``openai`` provider. With ``llm="openrouter:<slug>"`` (or env
+  ``RIPPLEBENCH_LLM``) it calls OpenRouter with ``OPENROUTER_API_KEY`` (Mem0's
+  OpenAI provider switches to OpenRouter by itself whenever that variable is
+  set). Without ``llm`` it uses Mem0's default OpenAI model and
+  ``OPENAI_API_KEY``.
+* Embeddings: Mem0's ``fastembed`` provider with the local model Cognee uses,
+  ``perplexity-ai/pplx-embed-v1-0.6b`` (1024 dims, no key; option
+  ``embedding_model`` to change it).
+* Vector store: local on-disk Qdrant, and the history SQLite file, both in a
+  fresh temp dir per run. Telemetry is off (``MEM0_TELEMETRY=False``).
 
 Isolation: each scenario gets its own Mem0 ``user_id`` (the run namespace).
 Writes pass ``user_id=ns``; reads pass ``filters={"user_id": ns}`` because the
-v3 search / get_all endpoints reject a top-level ``user_id``. ``end_scenario``
-calls ``delete_all(user_id=ns)``.
+search / get_all calls reject a top-level ``user_id``. ``end_scenario`` calls
+``delete_all(user_id=ns)``.
 
 Ingest sends one ``add`` per session with the session's turns as
-role/content messages and the session date as ``timestamp`` (Unix seconds), so
-Mem0 can order facts in time. Hosted ``add`` is processed in the background:
-``finish_ingest`` polls ``get_all`` until the memory count stops changing for
-``settle_polls`` polls in a row, or ``settle_seconds`` pass (default 60).
+role/content messages (``infer=True``: one LLM call extracts the facts).
+
+* Hosted: the session date goes in as ``timestamp`` (Unix seconds). ``add`` is
+  processed in the background: ``finish_ingest`` polls ``get_all`` until the
+  memory count stops changing for ``settle_polls`` polls in a row, or
+  ``settle_seconds`` pass (default 60).
+* OSS: ``Memory.add`` rejects ``timestamp`` (Platform only) and is
+  synchronous. Each turn is prefixed with its date ("[2026-03-14] ...", as in
+  the Cognee adapter) so the extractor sees when it was said, and the session
+  date (noon UTC) is passed as the ``created_at`` metadata, which Mem0 keeps as
+  the memory's creation time. OSS 2.x extraction is add-only: it never updates
+  or deletes an older memory, so old and new facts both stay searchable.
 
 Options
-    mode            "hosted" (default) or "oss".
+    mode            "hosted" (default for ``mem0``) or "oss".
     top_k           memories returned per question, default 10.
-    settle_seconds  max wait for background processing, default 60.
-    poll_interval   seconds between polls, default 3.
-    settle_polls    stable polls needed, default 2.
-    use_timestamps  pass session dates as ``timestamp``, default True.
+    settle_seconds  max wait for background processing, default 60 (hosted).
+    poll_interval   seconds between polls, default 3 (hosted).
+    settle_polls    stable polls needed, default 2 (hosted).
+    use_timestamps  pass session dates as ``timestamp`` (hosted) or
+                    ``created_at`` metadata (oss), default True.
     host            Mem0 API host (hosted mode only).
+    llm             "openrouter:<model slug>" (oss only).
+    embedding_model fastembed model (oss only), default pplx-embed-v1-0.6b.
+    date_prefix     prefix each turn with "[date] " (oss only), default True.
+    max_tokens      LLM output cap (oss only), Mem0's default 2000.
+    root_dir        storage directory (oss only; default: new temp dir per run).
+    keep_data       keep the temp dir after teardown (default False).
 
+``usage`` counts the OSS LLM calls and tokens (and OpenRouter's reported cost).
 Mem0 returns memories, not answers, so ``native_answer`` is always None.
 """
 
 from __future__ import annotations
 
 import os
+import shutil
+import tempfile
 import time
 from datetime import datetime, timezone
 
@@ -42,6 +73,7 @@ from ripplebench.schema import Scenario, Session
 
 MAX_CONTEXT_CHARS = 4000
 INSTALL_HINT = "pip install 'ripplebench[mem0]'"
+OSS_INSTALL_HINT = "pip install 'mem0ai[nlp]==2.2.1' fastembed"
 
 
 def _truncate(text: str, limit: int = MAX_CONTEXT_CHARS) -> str:
@@ -85,54 +117,165 @@ def _short_date(value) -> str:
 class Mem0Adapter(MemoryAdapter):
     name = "mem0"
     required_env: tuple[str, ...] = ("MEM0_API_KEY",)
+    default_mode = "hosted"
 
     def __init__(self, **options):
         super().__init__(**options)
-        self.mode = options.get("mode", "hosted")
+        self.mode = options.get("mode", self.default_mode)
         if self.mode not in ("hosted", "oss"):
             raise ValueError(f"mem0 mode must be 'hosted' or 'oss', not {self.mode!r}")
-        self.required_env = ("MEM0_API_KEY",) if self.mode == "hosted" else ("OPENAI_API_KEY",)
+        self.llm = ""
+        if self.mode == "oss":
+            from ripplebench.adapters.selfhosted import PPLX_EMBED_MODEL, resolve_llm  # noqa: PLC0415
+
+            self.llm = resolve_llm(options, self.name)
+            self.embedding_model = options.get("embedding_model") or PPLX_EMBED_MODEL
+            self.required_env = ("OPENROUTER_API_KEY",) if self.llm else ("OPENAI_API_KEY",)
+        else:
+            if options.get("llm"):
+                raise ValueError("mem0 llm=openrouter:... applies to mode='oss' (use the mem0-oss adapter)")
+            self.required_env = ("MEM0_API_KEY",)
         self.top_k = int(options.get("top_k", 10))
         self.settle_seconds = float(options.get("settle_seconds", 60))
         self.poll_interval = float(options.get("poll_interval", 3))
         self.settle_polls = int(options.get("settle_polls", 2))
         self.use_timestamps = bool(options.get("use_timestamps", True))
+        self.date_prefix = bool(options.get("date_prefix", True))
+        # LLM usage is only visible in-process (OSS); the Platform bills it server-side.
+        self.usage = (
+            {"prompt_tokens": 0, "completion_tokens": 0, "calls": 0, "cost_usd": 0.0} if self.mode == "oss" else None
+        )
         self._client = None
         self._ns: str | None = None
         self._added = 0
+        self._root: str | None = None
+        self._owns_root = False
         self._sleep = time.sleep  # swapped out in tests
         self._clock = time.monotonic
 
     def setup(self) -> None:
         super().setup()
         os.environ.setdefault("MEM0_TELEMETRY", "False")
+        if self.mode == "oss":
+            self._setup_oss()
+            return
         try:
-            if self.mode == "hosted":
-                from mem0 import MemoryClient  # noqa: PLC0415
-            else:
-                from mem0 import Memory  # noqa: PLC0415
+            from mem0 import MemoryClient  # noqa: PLC0415
         except ImportError as exc:
             raise AdapterUnavailable(f"mem0ai is not installed: {INSTALL_HINT}") from exc
-        if self.mode == "hosted":
-            kwargs = {"api_key": os.environ["MEM0_API_KEY"]}
-            if self.options.get("host"):
-                kwargs["host"] = self.options["host"]
-            self._client = MemoryClient(**kwargs)
-        else:
-            self._client = Memory()
+        kwargs = {"api_key": os.environ["MEM0_API_KEY"]}
+        if self.options.get("host"):
+            kwargs["host"] = self.options["host"]
+        self._client = MemoryClient(**kwargs)
+
+    # ---- OSS -----------------------------------------------------------
+    def _make_root(self) -> str:
+        root = self.options.get("root_dir")
+        if root:
+            os.makedirs(root, exist_ok=True)
+            return os.path.abspath(root)
+        self._owns_root = True
+        return tempfile.mkdtemp(prefix="ripplebench_mem0_")
+
+    def oss_config(self, root: str) -> dict:
+        """The ``Memory.from_config`` dict (public so tests can check it)."""
+        from ripplebench.adapters.selfhosted import (  # noqa: PLC0415
+            OPENROUTER_ENDPOINT,
+            UsageCounter,
+            embedding_dims,
+        )
+
+        counter = UsageCounter()
+        counter.usage = self.usage  # count straight into self.usage
+
+        def _on_response(llm, response, params):  # mem0's response_callback signature
+            counter.record(response)
+
+        llm_cfg: dict = {"response_callback": _on_response}
+        if self.llm:
+            llm_cfg.update(
+                model=self.llm,
+                api_key=os.environ["OPENROUTER_API_KEY"],
+                openrouter_base_url=OPENROUTER_ENDPOINT,
+            )
+        if self.options.get("max_tokens"):
+            llm_cfg["max_tokens"] = int(self.options["max_tokens"])
+        dims = embedding_dims(self.embedding_model)
+        return {
+            "llm": {"provider": "openai", "config": llm_cfg},
+            "embedder": {
+                "provider": "fastembed",
+                "config": {"model": self.embedding_model, "embedding_dims": dims},
+            },
+            "vector_store": {
+                "provider": "qdrant",
+                "config": {
+                    "collection_name": "ripplebench",
+                    "embedding_model_dims": dims,
+                    "path": os.path.join(root, "qdrant"),
+                    "on_disk": True,
+                },
+            },
+            "history_db_path": os.path.join(root, "history.db"),
+        }
+
+    def _setup_oss(self) -> None:
+        if not self.llm and os.environ.get("OPENROUTER_API_KEY"):
+            # Mem0's OpenAI provider sends every call to OpenRouter whenever this
+            # variable is set, where its default model name ("gpt-5-mini") is not valid.
+            raise AdapterUnavailable(
+                "mem0-oss: OPENROUTER_API_KEY is set, so pick the model with "
+                "llm='openrouter:<slug>' or RIPPLEBENCH_LLM (or unset OPENROUTER_API_KEY to use OpenAI)"
+            )
+        try:
+            import fastembed  # noqa: F401, PLC0415
+        except ImportError as exc:
+            raise AdapterUnavailable(f"fastembed is not installed: {OSS_INSTALL_HINT}") from exc
+        from ripplebench.adapters.selfhosted import PPLX_EMBED_MODEL, register_pplx_embed  # noqa: PLC0415
+
+        if self.embedding_model == PPLX_EMBED_MODEL:
+            register_pplx_embed()  # before mem0 builds its fastembed TextEmbedding
+        self._root = self._make_root()
+        os.environ.setdefault("MEM0_DIR", os.path.join(self._root, "mem0_home"))
+        try:
+            from mem0 import Memory  # noqa: PLC0415
+        except ImportError as exc:
+            raise AdapterUnavailable(f"mem0ai is not installed: {OSS_INSTALL_HINT}") from exc
+        self._client = Memory.from_config(self.oss_config(self._root))
+
+    def teardown(self) -> None:
+        if self.mode == "oss" and self._client is not None:
+            close = getattr(self._client, "close", None)
+            if callable(close):
+                try:
+                    close()
+                except Exception:  # noqa: BLE001
+                    pass
+            self._client = None
+        if self._owns_root and self._root and not self.options.get("keep_data", False):
+            shutil.rmtree(self._root, ignore_errors=True)
 
     def start_scenario(self, scenario: Scenario) -> None:
         self._ns = self.namespace(scenario)
         self._added = 0
 
     def ingest_session(self, session: Session) -> None:
-        messages = [{"role": t.role, "content": t.content} for t in session.turns]
+        prefix = f"[{session.date}] " if (self.mode == "oss" and self.date_prefix) else ""
+        messages = [{"role": t.role, "content": prefix + t.content} for t in session.turns]
         if not messages:
             return
-        kwargs = {"user_id": self._ns, "metadata": {"session_id": session.id, "session_date": session.date}}
+        metadata = {"session_id": session.id, "session_date": session.date}
+        kwargs = {"user_id": self._ns, "metadata": metadata}
         ts = _date_to_unix(session.date) if self.use_timestamps else None
         if ts is not None:
-            kwargs["timestamp"] = ts
+            if self.mode == "hosted":
+                kwargs["timestamp"] = ts
+            else:
+                # OSS add() rejects ``timestamp``; a ``created_at`` in metadata
+                # becomes the memory's creation time instead of "now".
+                metadata["created_at"] = datetime.fromtimestamp(ts, tz=timezone.utc).isoformat()
+        if self.mode == "oss":
+            kwargs["infer"] = True
         self._client.add(messages, **kwargs)
         self._added += 1
 
@@ -184,7 +327,7 @@ class Mem0Adapter(MemoryAdapter):
         return RetrievalResult(
             context=_truncate("\n".join(lines)),
             items=items,
-            meta={"scores": scores, "user_id": self._ns},
+            meta={"scores": scores, "user_id": self._ns, "mode": self.mode},
         )
 
     def end_scenario(self) -> None:
@@ -195,3 +338,11 @@ class Mem0Adapter(MemoryAdapter):
         finally:
             self._ns = None
             self._added = 0
+
+
+class Mem0OSSAdapter(Mem0Adapter):
+    """Open-source Mem0 in-process (``mem0-oss``): ``Mem0Adapter`` with ``mode="oss"``."""
+
+    name = "mem0-oss"
+    default_mode = "oss"
+    required_env: tuple[str, ...] = ("OPENAI_API_KEY",)

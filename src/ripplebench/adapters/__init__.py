@@ -20,8 +20,11 @@ ADAPTERS: dict[str, str] = {
     # products
     "cognee": "ripplebench.adapters.cognee_adapter:CogneeAdapter",
     "mem0": "ripplebench.adapters.mem0_adapter:Mem0Adapter",
+    "mem0-oss": "ripplebench.adapters.mem0_adapter:Mem0OSSAdapter",
     "zep": "ripplebench.adapters.zep_adapter:ZepAdapter",
+    "graphiti": "ripplebench.adapters.graphiti_adapter:GraphitiAdapter",
     "letta": "ripplebench.adapters.letta_adapter:LettaAdapter",
+    "letta-selfhosted": "ripplebench.adapters.letta_adapter:LettaSelfHostedAdapter",
 }
 
 

@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       system:
-        description: "Adapter (cognee, mem0, zep, letta, full-context, bm25, recency, null)"
+        description: "Adapter: cognee, mem0-oss, graphiti, letta-selfhosted (open source); mem0, zep, letta (hosted); null, recency, bm25, full-context"
         required: true
         default: cognee
       split:
@@ -32,8 +32,8 @@ on:
         description: "Adapter options, space-separated key=value (e.g. mode=cloud)"
         required: false
         default: ""
-      cognee_llm:
-        description: "Cognee's own LLM via OpenRouter, openrouter:<model slug> (blank: use LLM_API_KEY as is)"
+      llm:
+        description: "The memory system's own LLM, openrouter:<model slug> (used by cognee, mem0-oss, graphiti, letta-selfhosted)"
         required: false
         default: ""
       shards:
@@ -72,7 +72,7 @@ jobs:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       # An OpenRouter key saved as LLM_API_KEY works too.
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY || secrets.LLM_API_KEY }}
-      RIPPLEBENCH_COGNEE_LLM: ${{ inputs.cognee_llm }}
+      RIPPLEBENCH_LLM: ${{ inputs.llm }}
       COGNEE_API_KEY: ${{ secrets.COGNEE_API_KEY }}
       COGNEE_SERVICE_URL: ${{ secrets.COGNEE_SERVICE_URL }}
       MEM0_API_KEY: ${{ secrets.MEM0_API_KEY }}
@@ -92,10 +92,28 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-models-v1
       - name: Install
         run: |
           case "$INPUT_SYSTEM" in
-            cognee|mem0|zep|letta) pip install -e ".[$INPUT_SYSTEM]" ;;
+            cognee|mem0|zep|letta|graphiti) pip install -e ".[$INPUT_SYSTEM]" ;;
+            mem0-oss)
+              pip install -e ".[mem0-oss]"
+              python -m spacy download en_core_web_sm ;;
+            letta-selfhosted)
+              pip install -e ".[letta,local-embeddings]"
+              # Letta's server (0.16.8 is the last PyPI release that is the server) in its own venv.
+              python -m venv /opt/letta
+              /opt/letta/bin/pip install "letta[server]==0.16.8" "letta-client==1.12.1" "pydantic<2.13" asyncpg pgvector pg8000
+              echo "LETTA_SERVER_BIN=/opt/letta/bin/letta" >> "$GITHUB_ENV"
+              # Letta needs Postgres with pgvector; the runner ships Postgres 16.
+              sudo apt-get update -q && sudo apt-get install -y -q postgresql-16-pgvector
+              sudo systemctl start postgresql
+              sudo -u postgres psql -c "CREATE USER letta WITH PASSWORD 'letta' SUPERUSER;" -c "CREATE DATABASE letta OWNER letta;"
+              echo "LETTA_PG_URI=postgresql://letta:letta@localhost:5432/letta" >> "$GITHUB_ENV" ;;
             *) pip install -e . ;;
           esac
       - name: Run
@@ -105,6 +123,7 @@ jobs:
           if [ "$INPUT_MODE" = "reader" ]; then args+=(--reader "$INPUT_READER"); fi
           if [ -n "$INPUT_LIMIT" ]; then args+=(--limit "$INPUT_LIMIT"); fi
           for kv in $INPUT_OPTIONS; do args+=(--opt "$kv"); done
+          if [ "$INPUT_SYSTEM" = "letta-selfhosted" ]; then args+=(--opt start_server=true); fi
           ripplebench "${args[@]}"
       - uses: actions/upload-artifact@v4
         if: always()

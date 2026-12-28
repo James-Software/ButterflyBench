@@ -281,7 +281,9 @@ def summarize(records: Iterable[dict], answered: bool = True) -> dict:
         for r in records:
             if family(r) == "ripple":
                 hop_b[r["hop"]].add(r)
-        out["ripple_by_hop"] = {str(h): b.as_dict(True)["score"] for h, b in sorted(hop_b.items())}
+        out["ripple_by_hop"] = {
+            str(h): round(min(1.0, max(0.0, b.as_dict(True)["score"])), 4) for h, b in sorted(hop_b.items())
+        }
     for name, g in groups.items():
         out[f"by_{name}"] = {k: b.as_dict(answered) for k, b in sorted(g.items())}
     return out

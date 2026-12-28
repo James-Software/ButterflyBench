@@ -36,6 +36,16 @@ An adversarial review of v0.1 found that a fixed rule (recall the root and stabl
 - The Benchmark workflow now splits a run across up to 20 parallel jobs (`shards` input) and merges them (`ripplebench merge`). `--shard i/n` does the same locally.
 - The Cognee adapter now counts the tokens and cost of Cognee's own LLM calls (`adapter_usage` in summary.json), using litellm's callbacks.
 
+## 2026-12-28 (every system, self-hosted)
+
+- New open-source adapters, all on the same OpenRouter model and the same local embeddings (fastembed `pplx-embed-v1-0.6b`):
+  - `mem0-oss`: Mem0's library (mem0ai 2.2.1) with on-disk Qdrant. Note: Mem0 OSS 2.x extraction is add-only, so old and new facts both stay searchable.
+  - `graphiti`: Zep's open-source temporal graph engine (graphiti-core 1.0.1) on its embedded Relate store (1.0 dropped Kuzu). Invalidated edges are shown as "[no longer true]".
+  - `letta-selfhosted`: Letta's server (letta 0.16.8, the last PyPI release that is the server) with Postgres + pgvector on the runner, and a small local OpenAI-compatible embedding server (`ripplebench/embed_server.py`).
+- The workflow's `llm` input sets the memory system's own model for all of them (env `RIPPLEBENCH_LLM`).
+- Reader-mode baselines on mini (DeepSeek V4.1 Flash reader): full-context 88.0, bm25 0, null 0. Cognee 45.6.
+- The leaderboard marks each row as baseline, self-hosted or hosted.
+
 ## Next
 
 - Live Cognee run on `mini`, then `test`, once `LLM_API_KEY` (or `COGNEE_API_KEY` + `COGNEE_SERVICE_URL`) is set as a repo secret.
