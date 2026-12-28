@@ -86,9 +86,10 @@ def _print_summary(s: dict) -> None:
     print()
     if s.get("ripple_score") is not None:
         print(f"RippleScore: {pct(s['ripple_score'])}  (95% CI {s.get('ripple_score_ci95')})")
-        for k, v in s["by_kind"].items():
-            print(f"  {k:12s} accuracy {pct(v.get('accuracy')):>7}  stale {pct(v.get('stale_rate')):>7}  n={v['n']}")
-        print(f"  ripple accuracy by hop: {s.get('ripple_by_hop')}")
+        for k, v in s["by_family"].items():
+            print(f"  {k:12s} score {pct(v.get('score')):>7}  accuracy {pct(v.get('accuracy')):>7}  "
+                  f"stale {pct(v.get('stale_rate')):>7}  n={v['n']}")
+        print(f"  ripple score by hop: {s.get('ripple_by_hop')}")
     o = s["overall"]
     print(f"Retrieval: evidence recall {pct(o.get('evidence_recall'))}, stale contamination {pct(o.get('stale_contamination'))}")
     if s.get("errors"):
@@ -102,9 +103,12 @@ def cmd_validate(args) -> int:
 
 
 def cmd_leaderboard(args) -> int:
+    from ripplebench.floors import floors
     from ripplebench.leaderboard import collect, render
+    from ripplebench.schema import load_split
 
-    text = render(collect(args.results))
+    fl = None if args.no_floors else floors(load_split(args.data, "all"))
+    text = render(collect(args.results), floors=fl)
     if args.out:
         Path(args.out).write_text(text)
         print(f"wrote {args.out}")
@@ -117,6 +121,15 @@ def cmd_rescore(args) -> int:
     from ripplebench.runner import rescore
 
     _print_summary(rescore(args.run_dir))
+    return 0
+
+
+def cmd_floors(args) -> int:
+    from ripplebench.floors import floors
+    from ripplebench.schema import load_split
+
+    for name, v in floors(load_split(args.data, args.split)).items():
+        print(f"{name:24s} RippleScore {v}")
     return 0
 
 
@@ -156,11 +169,18 @@ def build_parser() -> argparse.ArgumentParser:
     lb = sub.add_parser("leaderboard", help="render LEADERBOARD.md from results")
     lb.add_argument("results", nargs="?", default="results")
     lb.add_argument("--out", default=None)
+    lb.add_argument("--data", default=str(DEFAULT_DATA))
+    lb.add_argument("--no-floors", action="store_true", help="leave out the reference-floor table")
     lb.set_defaults(fn=cmd_leaderboard)
 
     rs = sub.add_parser("rescore", help="re-score a saved run")
     rs.add_argument("run_dir")
     rs.set_defaults(fn=cmd_rescore)
+
+    fl = sub.add_parser("floors", help="scores of trivial answering rules")
+    fl.add_argument("--split", default="all")
+    fl.add_argument("--data", default=str(DEFAULT_DATA))
+    fl.set_defaults(fn=cmd_floors)
 
     ls = sub.add_parser("list", help="list adapters and the env vars they need")
     ls.set_defaults(fn=cmd_list)

@@ -25,14 +25,14 @@ Each scenario is a short life story told across dated chat sessions: background 
 
 Changes are phrased four ways: **explicit** ("I moved to Seattle"), **implicit** (mentioned in passing while asking for something else), **reversal** (a planned change that is called off) and **chain** (two changes in a row).
 
-**RippleScore** is the mean of three accuracies: direct, ripple (ripple and invalidated together) and stable. It is reported with a 95% bootstrap interval over scenarios. RippleBench also reports the **stale rate** (answers that repeat an out-of-date value), the **ripple gap** (direct minus ripple accuracy) and, with no LLM at all, two retrieval metrics: **evidence recall** and **stale contamination**. See [docs/DESIGN.md](docs/DESIGN.md).
+**RippleScore** combines five family scores with a harmonic mean: **direct** (the changed fact), **ripple** (facts whose new value follows from it), **invalidated** (facts it makes unknown), **stable** (facts it should leave alone) and **reversal** (dependent facts when a change is called off). Forced-choice questions are corrected for guessing, so a coin flip scores 0 on them. The harmonic mean is low whenever any family is low, so simple rules score 0: always answering "unknown", never updating, or updating only the fact you were told (see `ripplebench floors`). RippleBench also reports a 95% bootstrap interval, the **stale rate** (answers that repeat an out-of-date value), the **ripple gap** (direct minus ripple) and, with no LLM at all, **evidence recall** and **stale contamination** for retrieval. See [docs/DESIGN.md](docs/DESIGN.md).
 
 ## Dataset (v0.1)
 
 | | |
 |---|---|
 | Scenarios | 372 (360 generated, 12 hand-written) |
-| Questions | 2,926 — 372 direct, 929 ripple (605 hop 1, 324 hop 2), 516 invalidated, 1,109 stable |
+| Questions | 2,913: 372 direct, 917 ripple (561 hop 1, 356 hop 2), 500 invalidated, 1,124 stable (183 of them reversal checks) |
 | Domains | US moves, international moves, job changes, diet changes, transport changes, work-schedule changes |
 | Splits | `mini` (24, one per domain × style), `dev` (54), `test` (306), `handwritten` (12) |
 
@@ -46,6 +46,7 @@ pip install -e ".[dev]"
 
 ripplebench validate                                   # check the dataset
 ripplebench list                                       # adapters and the env vars they need
+ripplebench floors                                     # what trivial rules score (all 0)
 ripplebench run --system bm25 --split mini --answer-mode context   # no keys needed
 pytest -q
 ```
@@ -103,16 +104,16 @@ Adapter details, options and how to add your own: [docs/ADAPTERS.md](docs/ADAPTE
 
 ## Results so far
 
-Retrieval-only baselines on all 2,926 questions (no LLM involved):
+Retrieval-only baselines on all 2,913 questions (no LLM involved):
 
 | System | Evidence recall | Stale contamination (lower is better) |
 |---|---|---|
-| full-context | 100.0% | 100.0% |
-| bm25 | 51.1% | 84.1% |
-| recency | 43.7% | 3.3% |
+| full-context | 100.0% | 94.7% |
+| bm25 | 53.7% | 74.0% |
+| recency | 42.3% | 2.6% |
 | null | 0.0% | 0.0% |
 
-Keyword search finds the stale fact far more often than the current one: questions about a time zone or a commute match the turn where the old value was stated, not the turn where the user moved. That is the failure RippleBench is built to expose. Full results: [LEADERBOARD.md](LEADERBOARD.md).
+Keyword search finds the stale fact more often than the current one: questions about a time zone or a commute match the turn where the old value was stated, not the turn where the user moved. That is the failure RippleBench is built to expose. Full results: [LEADERBOARD.md](LEADERBOARD.md).
 
 ## How RippleBench relates to other work
 

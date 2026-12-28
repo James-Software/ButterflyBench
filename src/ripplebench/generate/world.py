@@ -48,7 +48,7 @@ TIME_ZONES: dict[str, TimeZone] = {
         TimeZone("US/Pacific", ("Pacific", "PT", "PST", "PDT"), "Pacific time", (-8, -7)),
         TimeZone(
             "Europe/London",
-            ("UK time", "GMT", "BST", "Greenwich Mean Time", "British Summer Time"),
+            ("UK time", "London time", "British time", "GMT", "BST", "Greenwich Mean Time", "British Summer Time"),
             "UK time (GMT, or BST in summer)",
             (0, 1),
         ),
@@ -69,7 +69,8 @@ TIME_ZONES: dict[str, TimeZone] = {
         TimeZone("Asia/Singapore", ("SGT", "Singapore time"), "Singapore time", (8, 8)),
         TimeZone(
             "Australia/Sydney",
-            ("AEST", "AEDT", "Australian Eastern Standard Time", "Australian Eastern Daylight Time"),
+            ("AEST", "AEDT", "AET", "Australian Eastern Standard Time", "Australian Eastern Daylight Time",
+             "Australian Eastern Time", "Sydney time"),
             "AEST",
             (10, 11),
         ),
@@ -97,6 +98,11 @@ class USCity:
     tz: str
     wage_tax: bool  # does the state tax wages?
     neighborhood: str | None = None  # a real neighborhood, for implicit updates
+    say: str | None = None  # how the city is written in conversation, when the bare name is ambiguous
+
+    @property
+    def text(self) -> str:
+        return self.say or self.name
 
 
 NO_WAGE_TAX_STATES = {"Washington", "Texas", "Florida", "Nevada", "Tennessee", "South Dakota"}
@@ -121,7 +127,7 @@ US_CITIES: dict[str, USCity] = {
         USCity("Nashville", ("Nashville",), "Tennessee", "US/Central", False, "Germantown"),
         USCity("Memphis", ("Memphis",), "Tennessee", "US/Central", False, "Midtown"),
         USCity("St. Louis", ("St. Louis", "Saint Louis"), "Missouri", "US/Central", True, "Soulard"),
-        USCity("New Orleans", ("New Orleans",), "Louisiana", "US/Central", True, "the Marigny"),
+        USCity("New Orleans", ("New Orleans", "NOLA"), "Louisiana", "US/Central", True, "the Marigny"),
         USCity("Sioux Falls", ("Sioux Falls",), "South Dakota", "US/Central", False, None),
         USCity("Denver", ("Denver",), "Colorado", "US/Mountain", True, "Capitol Hill"),
         USCity("Salt Lake City", ("Salt Lake City", "Salt Lake"), "Utah", "US/Mountain", True, "Sugar House"),
@@ -129,9 +135,9 @@ US_CITIES: dict[str, USCity] = {
         USCity("Albuquerque", ("Albuquerque",), "New Mexico", "US/Mountain", True, "Nob Hill"),
         USCity("Seattle", ("Seattle",), "Washington", "US/Pacific", False, "Capitol Hill"),
         USCity("Spokane", ("Spokane",), "Washington", "US/Pacific", False, None),
-        USCity("Portland", ("Portland",), "Oregon", "US/Pacific", True, "Sellwood"),
-        USCity("San Francisco", ("San Francisco",), "California", "US/Pacific", True, "the Mission"),
-        USCity("Los Angeles", ("Los Angeles",), "California", "US/Pacific", True, "Silver Lake"),
+        USCity("Portland", ("Portland",), "Oregon", "US/Pacific", True, "Sellwood", "Portland, Oregon"),
+        USCity("San Francisco", ("San Francisco", "SF"), "California", "US/Pacific", True, "the Mission"),
+        USCity("Los Angeles", ("Los Angeles", "LA", "L.A."), "California", "US/Pacific", True, "Silver Lake"),
         USCity("San Diego", ("San Diego",), "California", "US/Pacific", True, "North Park"),
         USCity("Sacramento", ("Sacramento",), "California", "US/Pacific", True, "Midtown"),
         USCity("Las Vegas", ("Las Vegas", "Vegas"), "Nevada", "US/Pacific", False, "Summerlin"),
@@ -210,7 +216,7 @@ INTL_CITIES: dict[str, IntlCity] = {
     for c in [
         IntlCity("London", ("London",), "UK", "Europe/London", "Hackney"),
         IntlCity("Berlin", ("Berlin",), "Germany", "Europe/Central", "Kreuzberg"),
-        IntlCity("Munich", ("Munich",), "Germany", "Europe/Central", "Schwabing"),
+        IntlCity("Munich", ("Munich", "München"), "Germany", "Europe/Central", "Schwabing"),
         IntlCity("Paris", ("Paris",), "France", "Europe/Central", "the Marais"),
         IntlCity("Amsterdam", ("Amsterdam",), "Netherlands", "Europe/Central", "De Pijp"),
         IntlCity("Madrid", ("Madrid",), "Spain", "Europe/Central", "Malasaña"),
@@ -253,19 +259,20 @@ INDUSTRIES: dict[str, tuple[str, ...]] = {
     "video games": ("video games", "video game", "gaming", "game industry"),
     "automotive": ("the auto industry", "automotive", "auto industry", "car industry", "carmaker", "cars"),
     "toys": ("toys", "toy industry", "toy"),
-    "packaged food": ("packaged food", "food industry", "food and beverage"),
-    "beer": ("beer", "brewing", "brewery"),
+    "packaged food": ("packaged food", "food industry", "food and beverage", "food"),
+    "beer": ("beer", "brewing", "brewery", "alcoholic beverages", "beverages", "drinks", "alcohol"),
     "sportswear": ("sportswear", "athletic apparel", "sporting goods"),
     "shipping": ("shipping", "logistics", "freight"),
     "airline": ("the airline industry", "airline", "airlines", "aviation"),
     "telecom": ("telecom", "telecommunications", "telecoms"),
-    "electronics": ("consumer electronics", "electronics"),
-    "streaming": ("streaming", "streaming entertainment"),
+    "electronics": ("consumer electronics", "electronics", "tech", "technology"),
+    "streaming": ("streaming", "streaming entertainment", "entertainment"),
 }
 
 COUNTRY_ALIASES_FOR_HQ: dict[str, tuple[str, ...]] = {
-    # "US" is left out on purpose: it is also the pronoun "us"
-    "United States": ("United States", "USA", "America"),
+    # "US" is left out on purpose: it is also the pronoun "us". "U.S." and
+    # "U.S.A." normalize to "u s" / "u s a", which no English word produces.
+    "United States": ("United States", "USA", "America", "U.S.", "U.S.A."),
     "Japan": ("Japan",),
     "Germany": ("Germany",),
     "Denmark": ("Denmark",),
@@ -308,7 +315,7 @@ COMPANIES: dict[str, Company] = {
         Company("Delta Air Lines", ("Delta Air Lines", "Delta"), "airline", "United States", "Atlanta",
                 "US/Eastern"),
         Company("Ericsson", ("Ericsson",), "telecom", "Sweden", "Stockholm", "Europe/Central"),
-        Company("Samsung Electronics", ("Samsung Electronics", "Samsung"), "electronics", "South Korea", "Suwon",
+        Company("Samsung", ("Samsung", "Samsung Electronics"), "electronics", "South Korea", "Suwon",
                 "Asia/Seoul"),
         Company("Netflix", ("Netflix",), "streaming", "United States", "Los Gatos", "US/Pacific"),
     ]
@@ -318,7 +325,7 @@ COMPANIES: dict[str, Company] = {
 # ---------------------------------------------------------------- diets
 
 DIETS: dict[str, tuple[str, ...]] = {
-    "omnivore": ("omnivore", "eat everything", "no dietary restrictions"),
+    "omnivore": ("omnivore", "eat everything", "no dietary restrictions", "no restrictions"),
     "vegetarian": ("vegetarian",),
     "vegan": ("vegan", "plant-based"),
     "pescatarian": ("pescatarian", "pescetarian"),
@@ -347,38 +354,45 @@ class DishChoice:
     why: str  # the world-knowledge link, for the note
 
 
+# Every alternative dish is one that the target diet can eat without debate:
+# no cheese (rennet), no stock or broth, no refried beans (lard), no sauces
+# that may hold dairy for vegans. Where a dish is only safe for some meat-free
+# diets (ghee, eggs), it is listed for those diets only.
 DISH_CHOICES: tuple[DishChoice, ...] = (
     DishChoice("italian", "Luigi's",
                Dish("chicken parm", ("chicken",), frozenset({_O})),
-               Dish("eggplant parm", ("eggplant",), frozenset({_O, _V, _P})), 1, "chicken is meat"),
-    DishChoice("pizza", "Friday pizza night",
-               Dish("pepperoni pizza", ("pepperoni",), frozenset({_O})),
-               Dish("margherita pizza", ("margherita",), frozenset({_O, _V, _P})), 1, "pepperoni is meat"),
+               Dish("penne arrabbiata", ("arrabbiata", "penne"), frozenset({_O, _V, _P})), 1,
+               "chicken is meat; penne arrabbiata is pasta in a tomato and chili sauce"),
     DishChoice("bistro", "the bistro on the corner",
                Dish("steak frites", ("steak",), frozenset({_O})),
                Dish("grilled salmon", ("salmon",), frozenset({_O, _P})), 1, "steak is meat, salmon is fish"),
     DishChoice("curry", "the curry house",
                Dish("chicken tikka masala", ("chicken tikka",), frozenset({_O})),
-               Dish("chana masala", ("chana",), frozenset({_O, _V, _P, _N})), 1, "chickpea curry has no meat"),
+               Dish("chana masala", ("chana", "chickpea", "chickpeas"), frozenset({_O, _V, _P})), 1,
+               "chicken is meat; chana masala is a chickpea curry (may use ghee, so not offered to vegans)"),
     DishChoice("wrap", "the lunch counter at work",
                Dish("bacon cheeseburger", ("bacon",), frozenset({_O})),
-               Dish("falafel wrap", ("falafel",), frozenset({_O, _V, _P, _N})), 1, "bacon is meat"),
+               Dish("falafel wrap", ("falafel",), frozenset({_O, _V, _P})), 1,
+               "bacon is meat; falafel is fried chickpeas (sauce may hold yogurt, so not offered to vegans)"),
     DishChoice("coffee", "the coffee cart",
                Dish("whole milk latte", ("whole milk",), frozenset({_O, _V, _P})),
-               Dish("oat milk latte", ("oat",), frozenset({_O, _V, _P, _N})), 2, "vegans skip dairy, milk is dairy"),
+               Dish("oat milk latte", ("oat", "oat milk"), frozenset({_O, _V, _P, _N})), 2,
+               "vegans skip dairy, milk is dairy"),
     DishChoice("soup", "the soup place",
                Dish("French onion soup", ("French onion",), frozenset({_O})),
-               Dish("tomato soup", ("tomato",), frozenset({_O, _V, _P})), 2,
-               "French onion soup is made with beef broth"),
+               Dish("gazpacho", ("gazpacho",), frozenset({_O, _V, _P, _N})), 2,
+               "French onion soup is made with beef broth; gazpacho is cold blended vegetables"),
     DishChoice("breakfast", "Sunday brunch",
-               Dish("cheese omelette", ("omelette", "omelet"), frozenset({_O, _V, _P})),
-               Dish("tofu scramble", ("tofu",), frozenset({_O, _V, _P, _N})), 2, "vegans skip eggs and cheese"),
+               Dish("veggie omelette", ("omelette", "omelet"), frozenset({_O, _V, _P})),
+               Dish("tofu scramble", ("tofu",), frozenset({_O, _V, _P, _N})), 2, "vegans skip eggs"),
     DishChoice("sandwich", "the sandwich shop",
                Dish("tuna melt", ("tuna",), frozenset({_O, _P})),
-               Dish("caprese sandwich", ("caprese",), frozenset({_O, _V, _P})), 1, "tuna is fish"),
+               Dish("hummus and veggie sandwich", ("hummus",), frozenset({_O, _V, _P})), 1,
+               "tuna is fish"),
     DishChoice("tacos", "the taco truck",
                Dish("shrimp tacos", ("shrimp",), frozenset({_O, _P})),
-               Dish("bean and avocado tacos", ("avocado",), frozenset({_O, _V, _P, _N})), 1, "shrimp is seafood"),
+               Dish("black bean tacos", ("black bean", "bean", "beans"), frozenset({_O, _V, _P})), 1,
+               "shrimp is seafood"),
 )
 
 
@@ -410,6 +424,34 @@ USUAL_ORDERS: tuple[UsualOrder, ...] = (
 # ---------------------------------------------------------------- schedules
 
 
+def time_aliases(h: int, m: int, ampm: str) -> tuple[str, ...]:
+    """Common ways to write a clock time, deduplicated by normalized form.
+
+    Matching normalizes ":" and "." to spaces, so "7:30pm" and "7.30pm" are
+    the same string to the scorer; this lists the forms that normalize
+    differently ("7:30pm", "7:30 pm", "7:30 p.m.", "19:30", "7:30"...).
+    The first alias is the canonical one used in sentences."""
+    from ripplebench.matching import normalize
+
+    dots = "a.m." if ampm == "am" else "p.m."
+    h24 = (h % 12) + (12 if ampm == "pm" else 0)
+    if m == 0:
+        forms = [f"{h}{ampm}", f"{h} {ampm}", f"{h}:00{ampm}", f"{h}:00 {ampm}", f"{h} {dots}",
+                 f"{h}:00 {dots}", f"{h}:00", f"{h} o'clock"]
+    else:
+        forms = [f"{h}:{m:02d}{ampm}", f"{h}:{m:02d} {ampm}", f"{h}.{m:02d}{ampm}", f"{h}:{m:02d} {dots}",
+                 f"{h}:{m:02d}"]
+    forms.append(f"{h24:02d}:{m:02d}")
+    out: list[str] = []
+    seen: set[str] = set()
+    for f in forms:
+        n = normalize(f)
+        if n not in seen:
+            seen.add(n)
+            out.append(f)
+    return tuple(out)
+
+
 @dataclass(frozen=True)
 class Shift:
     key: str
@@ -420,25 +462,37 @@ class Shift:
     appt_slot: tuple[str, ...]  # a second such time, for appointments
     alarm: tuple[str, ...]
     meal_break: tuple[str, ...]
-    workout: tuple[str, str]  # (sentence fragment, scoring token)
+    workout: tuple[str, tuple[str, ...]]  # (sentence fragment, scoring aliases)
+    # Shifts on which this workout time is clearly impossible (asleep or at
+    # work). A workout probe is only kept when the new shift is listed.
+    workout_clashes: frozenset[str] = frozenset()
 
 
 # Day 9am-5pm, sleep ~11pm-7am. Night 10pm-6am, sleep ~7am-2pm.
 # Swing 2pm-10pm, sleep ~1am-9am.  8am and 7:30am are free (awake, off work)
 # only on days, 4pm and 3:30pm only on nights, 11am and 10:30am only on swing.
-# Each workout time clashes with the other two schedules (asleep or at work).
+# The day shift's 7am spin class clashes with swing (asleep) but not clearly
+# with nights (the shift ends at 6am), so it is never probed after day->night.
 SHIFTS: dict[str, Shift] = {
     s.key: s
     for s in [
-        Shift("day", ("day shift", "9am to 5pm", "9 to 5"), "the day shift, 9am to 5pm", "breakfast",
-              ("8am", "8 am", "8:00 am", "8 a.m."), ("7:30am", "7:30 am", "7:30 a.m."), ("6:30am", "6:30"), ("12:30", "12:30pm"),
-              ("the 7am spin class", "7am")),
-        Shift("night", ("night shift", "overnight shift", "nights", "10pm to 6am"), "the night shift, 10pm to 6am",
-              "dinner", ("4pm", "4 pm", "4:00 pm", "4 p.m."), ("3:30pm", "3:30 pm", "3:30 p.m."), ("1:30pm", "1:30"), ("2am", "2 am", "2:00 am"),
-              ("lifting at the gym at 3pm", "3pm")),
-        Shift("swing", ("swing shift", "evening shift", "2pm to 10pm"), "the swing shift, 2pm to 10pm", "lunch",
-              ("11am", "11 am", "11:00 am", "11 a.m."), ("10:30am", "10:30 am", "10:30 a.m."), ("8:30am", "8:30"), ("6pm", "6 pm", "6:00 pm"),
-              ("swimming laps at 10am", "10am")),
+        Shift("day", ("day shift", "9am to 5pm", "9 to 5", "9-5", "9am-5pm", "9 am to 5 pm"),
+              "the day shift, 9am to 5pm", "breakfast",
+              time_aliases(8, 0, "am"), time_aliases(7, 30, "am"), time_aliases(6, 30, "am"),
+              time_aliases(12, 30, "pm"), ("the 7am spin class", time_aliases(7, 0, "am")),
+              frozenset({"swing"})),
+        Shift("night", ("night shift", "overnight shift", "nights", "graveyard shift", "10pm to 6am", "10pm-6am",
+                        "10 pm to 6 am"),
+              "the night shift, 10pm to 6am", "dinner",
+              time_aliases(4, 0, "pm"), time_aliases(3, 30, "pm"), time_aliases(1, 30, "pm"),
+              time_aliases(2, 0, "am"), ("lifting at the gym at 3pm", time_aliases(3, 0, "pm")),
+              frozenset({"day", "swing"})),
+        Shift("swing", ("swing shift", "evening shift", "afternoon shift", "2pm to 10pm", "2-10pm", "2pm-10pm",
+                        "2 pm to 10 pm"),
+              "the swing shift, 2pm to 10pm", "lunch",
+              time_aliases(11, 0, "am"), time_aliases(10, 30, "am"), time_aliases(8, 30, "am"),
+              time_aliases(6, 0, "pm"), ("swimming laps at 10am", time_aliases(10, 0, "am")),
+              frozenset({"day", "night"})),
     ]
 }
 
@@ -447,10 +501,19 @@ MEALS = ("breakfast", "lunch", "dinner")
 # ---------------------------------------------------------------- transport
 
 TRANSPORT_MODES: dict[str, tuple[str, ...]] = {
-    "car": ("drive", "drives", "driving"),
+    "car": ("drive", "drives", "driving", "by car", "car"),
     "bike": ("bike", "bikes", "biking", "bicycle", "cycle", "cycling"),
     "transit": ("transit", "bus", "train", "subway", "public transportation"),
 }
+# Aliases too generic to count as naming the OLD mode: "you sold your car and
+# bike now" is a correct answer, so bare "car" is gold-only.
+_GOLD_ONLY_MODE_ALIASES = {"car"}
+
+
+def mode_stale_aliases(mode: str) -> tuple[str, ...]:
+    return tuple(a for a in TRANSPORT_MODES[mode] if a not in _GOLD_ONLY_MODE_ALIASES)
+
+
 # What the office sets aside for each kind of commuter.
 OFFICE_PERK: dict[str, tuple[str, tuple[str, ...]]] = {
     "car": ("reserved parking spot in the garage", ("parking",)),
@@ -487,7 +550,11 @@ def sanity() -> list[str]:
             problems.append(f"{c.name}: drives_on must be left/right")
         if c.emergency and c.emergency not in c.emergency_official:
             problems.append(f"{c.name}: main emergency number missing from official set")
+    from ripplebench.matching import contains_any as _ca
+
     for co in COMPANIES.values():
+        if _ca(co.name, INDUSTRIES.get(co.industry, ())):
+            problems.append(f"{co.name}: display name contains its own industry")
         if co.industry not in INDUSTRIES:
             problems.append(f"{co.name}: unknown industry {co.industry}")
         if co.hq_country and co.hq_country not in COUNTRY_ALIASES_FOR_HQ:

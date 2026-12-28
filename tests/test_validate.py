@@ -164,3 +164,51 @@ def test_handwritten_split():
     assert all(s.source == "handwritten" for s in hw)
     assert all(any(p.hop >= 2 for p in s.probes) for s in hw)
     assert validate(hw) == []
+
+
+def _forced_probe(sc):
+    return next(p for p in sc.probes if "forced-choice" in p.note)
+
+
+def test_forced_choice_needs_options(sc):
+    p = _forced_probe(sc)
+    p.options = []
+    assert _has(validate([sc]), "needs >= 2 options")
+
+
+def test_forced_choice_option_must_be_in_question(sc):
+    p = _forced_probe(sc)
+    p.options = list(p.options) + ["zeppelin"]
+    assert _has(validate([sc]), "does not appear in the question")
+
+
+def test_forced_choice_needs_exactly_one_gold_option(sc):
+    p = _forced_probe(sc)
+    p.options = [o for o in p.options if not any(overlaps(o, a) for a in p.answers)] * 2
+    assert _has(validate([sc]), "exactly one option")
+
+
+def test_only_forced_choice_has_options(sc):
+    p = next(p for p in sc.probes if "forced-choice" not in p.note)
+    p.options = ["a", "b"]
+    assert _has(validate([sc]), "only forced-choice probes have options")
+
+
+def test_catches_ripple_gold_in_update(sc):
+    p = _first(sc, "ripple")
+    upd = next(s for s in sc.sessions if s.kind == "update")
+    upd.turns.append(Turn("assistant", f"By the way, that means {p.answers[0]}."))
+    assert _has(validate([sc]), "appear in an update session")
+
+
+def test_direct_needs_stale_evidence(sc):
+    d = _first(sc, "direct")
+    d.stale = list(d.stale) + ["Gotham"]
+    d.stale_evidence = []
+    assert _has(validate([sc]), "needs stale_evidence")
+
+
+def test_direct_stale_evidence_not_named_in_update(sc):
+    d = _first(sc, "direct")
+    d.stale_evidence = [d.answers[0]]
+    assert _has(validate([sc]), "named in an update")

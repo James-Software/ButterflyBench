@@ -1,15 +1,27 @@
 # RippleBench leaderboard
 
-RippleScore is the mean of three accuracies: the changed fact itself (direct), facts that should change because of it (ripple, pooling derived and invalidated facts), and facts that should not change (stable). Stale is the share of answers that repeat an out-of-date value. Higher is better except for Stale.
+RippleScore is the harmonic mean of five family scores: the changed fact itself (direct), facts whose new value follows from it (ripple), facts it makes unknown (invalidated), facts it should leave alone (stable), and dependent facts when a change is called off (reversal). Forced-choice questions are corrected for guessing, so a coin flip scores 0 on them. The harmonic mean is low whenever any family is low, so a system has to handle all five. Stale is the share of answers that repeat an out-of-date value (lower is better).
+
+## Reference floors
+
+What fixed answering rules score on the full dataset, using the question labels instead of memory. Every real system should beat these.
+
+| Rule | RippleScore |
+|---|---|
+| always-unknown | 0.0 |
+| never-update | 0.0 |
+| root-only | 0.0 |
+| cautious-guesser | 0.0 |
+| oracle (sanity check) | 100.0 |
 
 ## Retrieval only (no reader)
 
 Evidence recall: retrieved memory contains the current fact a question depends on. Stale contamination: retrieved memory contains an out-of-date fact (lower is better).
 
-| System | Split | Evidence recall | Stale contamination | Probes |
+| System | Split | Evidence recall | Stale contamination | Questions |
 |---|---|---|---|---|
-| full-context | all | 100.0 | 100.0 | 2926 |
-| bm25 | all | 51.1 | 84.1 | 2926 |
-| recency | all | 43.7 | 3.3 | 2926 |
-| null | all | 0.0 | 0.0 | 2926 |
+| full-context | all | 100.0 | 94.7 | 2913 |
+| bm25 | all | 53.7 | 74.0 | 2913 |
+| recency | all | 42.3 | 2.6 | 2913 |
+| null | all | 0.0 | 0.0 | 2913 |
 

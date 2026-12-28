@@ -1,119 +1,129 @@
 {
-  "n_probes": 2926,
+  "n_probes": 2913,
   "n_scenarios": 372,
   "overall": {
-    "n": 2926,
-    "evidence_recall": 0.4368,
-    "stale_contamination": 0.0329
+    "n": 2913,
+    "evidence_recall": 0.4229,
+    "stale_contamination": 0.026
   },
   "by_kind": {
     "direct": {
       "n": 372,
-      "evidence_recall": 0.8118,
-      "stale_contamination": null
+      "evidence_recall": 0.8038,
+      "stale_contamination": 0.0036
     },
     "invalidated": {
-      "n": 516,
-      "evidence_recall": 0.7849,
-      "stale_contamination": 0.0271
+      "n": 500,
+      "evidence_recall": 0.772,
+      "stale_contamination": 0.016
     },
     "ripple": {
-      "n": 929,
-      "evidence_recall": 0.5888,
-      "stale_contamination": 0.0371
+      "n": 917,
+      "evidence_recall": 0.5692,
+      "stale_contamination": 0.0423
     },
     "stable": {
-      "n": 1109,
-      "evidence_recall": 0.0216,
+      "n": 1124,
+      "evidence_recall": 0.0222,
       "stale_contamination": null
     }
   },
   "by_hop": {
     "0": {
-      "n": 1306,
-      "evidence_recall": 0.2496,
-      "stale_contamination": null
+      "n": 1313,
+      "evidence_recall": 0.2468,
+      "stale_contamination": 0.0036
     },
     "1": {
-      "n": 1296,
-      "evidence_recall": 0.5895,
-      "stale_contamination": 0.0328
+      "n": 1244,
+      "evidence_recall": 0.5691,
+      "stale_contamination": 0.0316
     },
     "2": {
-      "n": 324,
-      "evidence_recall": 0.5802,
-      "stale_contamination": 0.0332
+      "n": 356,
+      "evidence_recall": 0.5618,
+      "stale_contamination": 0.0301
     }
   },
   "by_family": {
     "direct": {
       "n": 372,
-      "evidence_recall": 0.8118,
+      "evidence_recall": 0.8038,
+      "stale_contamination": 0.0036
+    },
+    "invalidated": {
+      "n": 500,
+      "evidence_recall": 0.772,
+      "stale_contamination": 0.016
+    },
+    "reversal": {
+      "n": 415,
+      "evidence_recall": 0.0,
       "stale_contamination": null
     },
     "ripple": {
-      "n": 1445,
-      "evidence_recall": 0.6588,
-      "stale_contamination": 0.0329
+      "n": 685,
+      "evidence_recall": 0.762,
+      "stale_contamination": 0.0423
     },
     "stable": {
-      "n": 1109,
-      "evidence_recall": 0.0216,
+      "n": 941,
+      "evidence_recall": 0.0266,
       "stale_contamination": null
     }
   },
   "by_domain": {
     "diet_change": {
-      "n": 483,
-      "evidence_recall": 0.5072,
-      "stale_contamination": 0.0338
+      "n": 487,
+      "evidence_recall": 0.4107,
+      "stale_contamination": 0.0232
     },
     "job_change": {
-      "n": 478,
-      "evidence_recall": 0.4121,
-      "stale_contamination": 0.0529
+      "n": 484,
+      "evidence_recall": 0.4318,
+      "stale_contamination": 0.0431
     },
     "relocation_intl": {
-      "n": 505,
-      "evidence_recall": 0.4178,
-      "stale_contamination": 0.0235
+      "n": 503,
+      "evidence_recall": 0.4235,
+      "stale_contamination": 0.0205
     },
     "relocation_us": {
-      "n": 485,
-      "evidence_recall": 0.4144,
-      "stale_contamination": 0.0203
+      "n": 484,
+      "evidence_recall": 0.4256,
+      "stale_contamination": 0.022
     },
     "schedule_change": {
       "n": 511,
-      "evidence_recall": 0.4638,
-      "stale_contamination": 0.0268
+      "evidence_recall": 0.4618,
+      "stale_contamination": 0.0213
     },
     "transport_change": {
-      "n": 464,
-      "evidence_recall": 0.403,
-      "stale_contamination": 0.043
+      "n": 444,
+      "evidence_recall": 0.3784,
+      "stale_contamination": 0.0274
     }
   },
   "by_update_style": {
     "chain": {
-      "n": 750,
-      "evidence_recall": 0.6067,
+      "n": 740,
+      "evidence_recall": 0.627,
       "stale_contamination": 0.0
     },
     "explicit": {
-      "n": 724,
-      "evidence_recall": 0.5014,
-      "stale_contamination": 0.0327
+      "n": 722,
+      "evidence_recall": 0.4557,
+      "stale_contamination": 0.0305
     },
     "implicit": {
-      "n": 723,
-      "evidence_recall": 0.5187,
-      "stale_contamination": 0.0673
+      "n": 711,
+      "evidence_recall": 0.4979,
+      "stale_contamination": 0.0504
     },
     "reversal": {
-      "n": 729,
-      "evidence_recall": 0.1166,
-      "stale_contamination": null
+      "n": 740,
+      "evidence_recall": 0.1149,
+      "stale_contamination": 0.0
     }
   },
   "system": "recency",
@@ -121,5 +131,7 @@
   "answer_mode": "context",
   "reader": null,
   "run_id": "recency-all-context",
-  "errors": 0
+  "errors": 0,
+  "reader_model_version": null,
+  "adapter_options": {}
 }

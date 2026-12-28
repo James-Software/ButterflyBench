@@ -21,7 +21,8 @@ Options
                        "thread": ``thread.get_context`` of the latest thread
                        (Zep's own context block).
     include_invalid    keep edges whose ``invalid_at`` / ``expired_at`` is set,
-                       marked "[no longer true]" (default False: skip them).
+                       marked "[no longer true]" (default True, so the reader sees what changed
+                       and when; False skips them).
     top_k              edges per question, default 10.
     thread_per_session one Zep thread per session (default True).
     batch_size         messages per ``add_messages`` call, default 30.
@@ -66,7 +67,7 @@ class ZepAdapter(MemoryAdapter):
         self.context_mode = options.get("context_mode", "edges")
         if self.context_mode not in ("edges", "thread"):
             raise ValueError(f"zep context_mode must be 'edges' or 'thread', not {self.context_mode!r}")
-        self.include_invalid = bool(options.get("include_invalid", False))
+        self.include_invalid = bool(options.get("include_invalid", True))
         self.top_k = int(options.get("top_k", 10))
         self.thread_per_session = bool(options.get("thread_per_session", True))
         self.batch_size = max(1, int(options.get("batch_size", 30)))
