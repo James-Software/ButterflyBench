@@ -2,6 +2,12 @@
 
 RippleScore is the harmonic mean of five family scores: the changed fact itself (direct), facts whose new value follows from it (ripple), facts it makes unknown (invalidated), facts it should leave alone (stable), and dependent facts when a change is called off (reversal). Forced-choice questions are corrected for guessing, so a coin flip scores 0 on them. The harmonic mean is low whenever any family is low, so a system has to handle all five. Stale is the share of answers that repeat an out-of-date value (lower is better).
 
+| System | Split | Answered by | RippleScore (95% CI) | Direct | Ripple hop 1 | Ripple hop 2 | Invalidated | Stable | Reversal | Stale | Questions |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| cognee (llm=openrouter:deepseek/deepseek-v4.1-flash) | mini | openrouter:deepseek/deepseek-v4.1-flash | **45.6** (13.0–68.3) | 100.0 | 86.4 | 56.8 | 15.6 | 98.4 | 87.5 | 16.0 | 188 |
+
+Family scores are guess-corrected and clamped to 0–100.
+
 ## Reference floors
 
 What fixed answering rules score on the full dataset, using the question labels instead of memory. Every real system should beat these.
