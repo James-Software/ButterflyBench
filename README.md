@@ -150,6 +150,10 @@ docs/PROGRESS.md           build log
 LEADERBOARD.md             results
 ```
 
+## Author
+
+RippleBench is made by James T ([James-Software](https://github.com/James-Software)), built with help from Claude.
+
 ## License
 
 Code: MIT. Data: CC BY 4.0. Company names in the job-change scenarios are real because the ripples depend on public facts about them (for example, where a company is headquartered); all people and conversations are fictional.
