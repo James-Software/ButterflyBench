@@ -25,6 +25,9 @@ ADAPTERS: dict[str, str] = {
     "graphiti": "ripplebench.adapters.graphiti_adapter:GraphitiAdapter",
     "letta": "ripplebench.adapters.letta_adapter:LettaAdapter",
     "letta-selfhosted": "ripplebench.adapters.letta_adapter:LettaSelfHostedAdapter",
+    "langmem": "ripplebench.adapters.langmem_adapter:LangMemAdapter",
+    "a-mem": "ripplebench.adapters.amem_adapter:AMemAdapter",
+    "memoryos": "ripplebench.adapters.memoryos_adapter:MemoryOSAdapter",
 }
 
 

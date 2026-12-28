@@ -31,19 +31,32 @@ adapter = get_adapter("zep", run_id="2026-12-28a", top_k=10)
 adapter.setup()   # raises AdapterUnavailable if the SDK or a key is missing
 ```
 
-| name | install extra | env vars | native answer |
-|---|---|---|---|
-| `cognee` | `ripplebench[cognee]` | local: `LLM_API_KEY`; cloud: `COGNEE_API_KEY`, `COGNEE_SERVICE_URL`; `pipeline="chunks"`: none | yes, for `*_COMPLETION` query types |
-| `mem0` | `ripplebench[mem0]` | hosted: `MEM0_API_KEY`; oss: `OPENAI_API_KEY` | no |
-| `zep` | `ripplebench[zep]` | `ZEP_API_KEY` | no |
-| `letta` | `ripplebench[letta]` | `LETTA_API_KEY` (or `LETTA_BASE_URL` for a self-hosted server); optional `RIPPLEBENCH_LETTA_MODEL` | yes, with `native=True` |
+Self-hosted systems run their open-source engine on the benchmark machine.
+They all use the same LLM, through OpenRouter (`OPENROUTER_API_KEY`, model from
+`llm="openrouter:<slug>"` or `RIPPLEBENCH_LLM`), and the same local embedding
+model (`perplexity-ai/pplx-embed-v1-0.6b` via fastembed), so scores differ only
+by memory design.
 
-Baselines (`null`, `full-context`, `recency`, `bm25`) need nothing.
+| name | system | runs | install extra | needs |
+|---|---|---|---|---|
+| `cognee` | Cognee | self-hosted | `cognee` | `OPENROUTER_API_KEY` (graph pipeline); none for `pipeline=chunks` |
+| `mem0-oss` | Mem0 (open-source library) | self-hosted | `mem0-oss` | `OPENROUTER_API_KEY`, spaCy `en_core_web_sm` |
+| `graphiti` | Graphiti (Zep's open-source engine) | self-hosted | `graphiti` (Python 3.11+) | `OPENROUTER_API_KEY` |
+| `letta-selfhosted` | Letta server | self-hosted | `letta`, `local-embeddings` | `OPENROUTER_API_KEY`, Letta server 0.16.8, Postgres with pgvector |
+| `langmem` | LangMem | self-hosted | `langmem` | `OPENROUTER_API_KEY` |
+| `a-mem` | A-MEM (A-mem-sys) | self-hosted | `a-mem` | `OPENROUTER_API_KEY` |
+| `memoryos` | MemoryOS (BAI-LAB) | self-hosted | `memoryos` | `OPENROUTER_API_KEY`, git checkout in `MEMORYOS_SRC` |
+| `mem0` | Mem0 Platform | hosted | `mem0` | `MEM0_API_KEY` |
+| `zep` | Zep Cloud | hosted | `zep` | `ZEP_API_KEY` |
+| `letta` | Letta Cloud | hosted | `letta` | `LETTA_API_KEY` |
+| `cognee` with `mode=cloud` | Cognee Cloud | hosted | `cognee` | `COGNEE_API_KEY`, `COGNEE_SERVICE_URL` |
 
-Adapters were written against cognee 1.6.19, mem0ai 2.2.1, zep-cloud 4.2.0 and
-letta-client 1.12.1. Every SDK call they make was checked against those
-installed packages' signatures; they have not yet been run against the live
-services.
+Plain methods (`null`, `full-context`, `recency`, `bm25`) need nothing.
+`.github/workflows/benchmark.yml` installs each system's dependencies.
+
+Not included: Memori (`memori` 3.x) stores data in a local SQL database, but
+its memory extraction always runs on Memori Labs' hosted API, so the LLM
+cannot be held constant with the self-hosted systems.
 
 Never put keys in files in this repository. Export them in your shell, or keep
 them in an untracked `.env` that you source.
@@ -214,6 +227,37 @@ earlier questions. Scores from native mode are therefore order-dependent.
 `persona`, `run_id`.
 
 ---
+
+## LangMem (`langmem`)
+
+LangChain's open-source long-term memory library (langmem 0.0.30), run
+in-process. After each session its memory store manager looks up related
+memories in a LangGraph `InMemoryStore` and has the LLM insert or patch
+free-text memories (`enable_deletes=true` also lets it remove them; LangMem's
+default is off). Turns carry their session date. Retrieval is a semantic
+search over the scenario's namespace, top 10 by default, one memory per line.
+
+## A-MEM (`a-mem`)
+
+A-MEM stores each turn as a Zettelkasten-style note: the LLM writes its
+keywords, context and tags, then decides whether to link it to its nearest
+notes and rewrite their context and tags ("memory evolution"). The adapter
+runs A-mem-sys (pinned commit `f303dfc`) in-process with an on-disk Chroma
+store per scenario. The PyPI package named `agentic-memory` is a different
+project, so the extra installs from git. Retrieval uses A-MEM's link-following
+search and returns one line per note with its date, context and tags.
+
+## MemoryOS (`memoryos`)
+
+BAI-LAB's hierarchical memory: recent turns sit in a short-term queue,
+overflow is summarised into mid-term topic sessions, and sessions that get
+"hot" feed an LLM-built user profile and knowledge lists. The adapter loads
+`memoryos-pypi` from a git checkout pinned to `587ed77` (`MEMORYOS_SRC`); the
+PyPI packages named `memoryos`/`MemoryOS` are a different project. Retrieval
+returns MemoryOS's short-term history, retrieved mid-term pages, knowledge
+entries and profile, not its generated answer. MemoryOS sets mid-term and
+knowledge timestamps from the wall clock; only page timestamps follow the
+story's dates.
 
 ## Write your own adapter
 

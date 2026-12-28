@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       system:
-        description: "Adapter: cognee, mem0-oss, graphiti, letta-selfhosted (open source); mem0, zep, letta (hosted); null, recency, bm25, full-context"
+        description: "Adapter: cognee, mem0-oss, graphiti, letta-selfhosted, langmem, a-mem, memoryos (open source); mem0, zep, letta (hosted); null, recency, bm25, full-context"
         required: true
         default: cognee
       split:
@@ -99,7 +99,16 @@ jobs:
       - name: Install
         run: |
           case "$INPUT_SYSTEM" in
-            cognee|mem0|zep|letta|graphiti) pip install -e ".[$INPUT_SYSTEM]" ;;
+            cognee|mem0|zep|letta|graphiti|langmem) pip install -e ".[$INPUT_SYSTEM]" ;;
+            a-mem)
+              # CPU torch first, so A-MEM's sentence-transformers import doesn't pull CUDA wheels.
+              pip install torch --index-url https://download.pytorch.org/whl/cpu
+              pip install -e ".[a-mem]" ;;
+            memoryos)
+              pip install -e ".[memoryos]"
+              git clone -q https://github.com/BAI-LAB/MemoryOS.git "$RUNNER_TEMP/MemoryOS"
+              git -C "$RUNNER_TEMP/MemoryOS" checkout -q 587ed7755c7aed179965792830ff1b5ad9a6fa92
+              echo "MEMORYOS_SRC=$RUNNER_TEMP/MemoryOS/memoryos-pypi" >> "$GITHUB_ENV" ;;
             mem0-oss)
               pip install -e ".[mem0-oss]"
               python -m spacy download en_core_web_sm ;;

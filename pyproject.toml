@@ -19,6 +19,15 @@ zep = ["zep-cloud>=4.2,<5"]
 letta = ["letta-client>=1.12,<2"]
 mem0-oss = ["mem0ai[nlp]==2.2.1", "fastembed>=0.9.1,<0.10"]
 graphiti = ["graphiti-core[relate]==1.0.1; python_version >= '3.11'", "fastembed>=0.9.1,<0.10"]
+langmem = ["langmem==0.0.30", "orjson>=3.10", "fastembed>=0.9.1,<0.10"]
+a-mem = [
+  "agentic-memory @ git+https://github.com/WujiangXu/A-mem-sys.git@f303dfc71e07bdc787f4bc135d4cea328ae30e99",
+  "chromadb==1.5.9",
+  "litellm==1.115.1",
+  "fastembed>=0.9.1,<0.10",
+]
+# MemoryOS itself comes from a pinned git checkout (MEMORYOS_SRC); see docs/ADAPTERS.md.
+memoryos = ["faiss-cpu==1.16.1", "openai>=1.77.0,<4", "numpy>=1.26", "fastembed>=0.9.1,<0.10"]
 local-embeddings = ["fastembed>=0.9.1,<0.10"]
 dev = ["pytest>=8", "ruff>=0.6"]
 
