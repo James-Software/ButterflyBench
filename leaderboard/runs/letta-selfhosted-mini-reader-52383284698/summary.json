@@ -1,0 +1,254 @@
+{
+  "n_probes": 188,
+  "n_scenarios": 24,
+  "overall": {
+    "n": 188,
+    "accuracy": 0.8138,
+    "score": 0.7739,
+    "stale_rate": 0.0266,
+    "evidence_recall": 1.0,
+    "stale_contamination": 0.9053
+  },
+  "ripple_score": 0.7035,
+  "ripple_score_ci95": [
+    0.4273,
+    0.844
+  ],
+  "family_scores": {
+    "direct": 0.9167,
+    "ripple": 0.4432,
+    "invalidated": 0.5938,
+    "stable": 0.9688,
+    "reversal": 0.9583
+  },
+  "ripple_gap": 0.4735,
+  "outcomes": {
+    "abstain": 19,
+    "correct": 153,
+    "stale": 5,
+    "wrong": 11
+  },
+  "ripple_by_hop": {
+    "1": 0.4545,
+    "2": 0.4318
+  },
+  "by_kind": {
+    "direct": {
+      "n": 24,
+      "accuracy": 0.9167,
+      "score": 0.9167,
+      "stale_rate": 0.0,
+      "evidence_recall": 1.0,
+      "stale_contamination": 0.7368
+    },
+    "invalidated": {
+      "n": 32,
+      "accuracy": 0.5938,
+      "score": 0.5938,
+      "stale_rate": 0.125,
+      "evidence_recall": 1.0,
+      "stale_contamination": 1.0
+    },
+    "ripple": {
+      "n": 57,
+      "accuracy": 0.6842,
+      "score": 0.5526,
+      "stale_rate": 0.0175,
+      "evidence_recall": 1.0,
+      "stale_contamination": 0.9091
+    },
+    "stable": {
+      "n": 75,
+      "accuracy": 0.9733,
+      "score": 0.9733,
+      "stale_rate": 0.0,
+      "evidence_recall": 1.0,
+      "stale_contamination": null
+    }
+  },
+  "by_hop": {
+    "0": {
+      "n": 88,
+      "accuracy": 0.9545,
+      "score": 0.9545,
+      "stale_rate": 0.0,
+      "evidence_recall": 1.0,
+      "stale_contamination": 0.7368
+    },
+    "1": {
+      "n": 72,
+      "accuracy": 0.7083,
+      "score": 0.6528,
+      "stale_rate": 0.0694,
+      "evidence_recall": 1.0,
+      "stale_contamination": 0.9815
+    },
+    "2": {
+      "n": 28,
+      "accuracy": 0.6429,
+      "score": 0.5179,
+      "stale_rate": 0.0,
+      "evidence_recall": 1.0,
+      "stale_contamination": 0.8636
+    }
+  },
+  "by_family": {
+    "direct": {
+      "n": 24,
+      "accuracy": 0.9167,
+      "score": 0.9167,
+      "stale_rate": 0.0,
+      "evidence_recall": 1.0,
+      "stale_contamination": 0.7368
+    },
+    "invalidated": {
+      "n": 32,
+      "accuracy": 0.5938,
+      "score": 0.5938,
+      "stale_rate": 0.125,
+      "evidence_recall": 1.0,
+      "stale_contamination": 1.0
+    },
+    "reversal": {
+      "n": 24,
+      "accuracy": 0.9583,
+      "score": 0.9583,
+      "stale_rate": 0.0,
+      "evidence_recall": 1.0,
+      "stale_contamination": null
+    },
+    "ripple": {
+      "n": 44,
+      "accuracy": 0.6136,
+      "score": 0.4432,
+      "stale_rate": 0.0227,
+      "evidence_recall": 1.0,
+      "stale_contamination": 0.9091
+    },
+    "stable": {
+      "n": 64,
+      "accuracy": 0.9688,
+      "score": 0.9688,
+      "stale_rate": 0.0,
+      "evidence_recall": 1.0,
+      "stale_contamination": null
+    }
+  },
+  "by_domain": {
+    "diet_change": {
+      "n": 30,
+      "accuracy": 0.9333,
+      "score": 0.9333,
+      "stale_rate": 0.0333,
+      "evidence_recall": 1.0,
+      "stale_contamination": 0.875
+    },
+    "job_change": {
+      "n": 30,
+      "accuracy": 0.7333,
+      "score": 0.7333,
+      "stale_rate": 0.0667,
+      "evidence_recall": 1.0,
+      "stale_contamination": 0.9375
+    },
+    "relocation_intl": {
+      "n": 33,
+      "accuracy": 0.8788,
+      "score": 0.8788,
+      "stale_rate": 0.0,
+      "evidence_recall": 1.0,
+      "stale_contamination": 0.875
+    },
+    "relocation_us": {
+      "n": 32,
+      "accuracy": 0.7188,
+      "score": 0.6562,
+      "stale_rate": 0.0312,
+      "evidence_recall": 1.0,
+      "stale_contamination": 0.8
+    },
+    "schedule_change": {
+      "n": 35,
+      "accuracy": 0.6571,
+      "score": 0.5,
+      "stale_rate": 0.0286,
+      "evidence_recall": 1.0,
+      "stale_contamination": 1.0
+    },
+    "transport_change": {
+      "n": 28,
+      "accuracy": 1.0,
+      "score": 1.0,
+      "stale_rate": 0.0,
+      "evidence_recall": 1.0,
+      "stale_contamination": 0.9231
+    }
+  },
+  "by_update_style": {
+    "chain": {
+      "n": 52,
+      "accuracy": 0.7115,
+      "score": 0.6635,
+      "stale_rate": 0.0577,
+      "evidence_recall": 1.0,
+      "stale_contamination": 0.9714
+    },
+    "explicit": {
+      "n": 47,
+      "accuracy": 0.8085,
+      "score": 0.7766,
+      "stale_rate": 0.0,
+      "evidence_recall": 1.0,
+      "stale_contamination": 0.8929
+    },
+    "implicit": {
+      "n": 43,
+      "accuracy": 0.7674,
+      "score": 0.686,
+      "stale_rate": 0.0465,
+      "evidence_recall": 1.0,
+      "stale_contamination": 0.8929
+    },
+    "reversal": {
+      "n": 46,
+      "accuracy": 0.9783,
+      "score": 0.9783,
+      "stale_rate": 0.0,
+      "evidence_recall": 1.0,
+      "stale_contamination": 0.5
+    }
+  },
+  "system": "letta-selfhosted",
+  "split": "mini",
+  "answer_mode": "reader",
+  "reader": "openrouter:deepseek/deepseek-v4.1-flash",
+  "reader_model_version": "deepseek/deepseek-v4.1-flash",
+  "adapter_options": {
+    "start_server": true
+  },
+  "context_budget": null,
+  "name": "Letta",
+  "category": "branded",
+  "deployment": "self-hosted",
+  "ceiling": false,
+  "is_ceiling": false,
+  "run_id": "letta-selfhosted-mini-reader-52383284698",
+  "errors": 0,
+  "reader_usage": {
+    "prompt_tokens": 228549,
+    "completion_tokens": 12980,
+    "calls": 188
+  },
+  "adapter_usage": {
+    "prompt_tokens": 3144384,
+    "completion_tokens": 193544,
+    "calls": 550,
+    "messages": 373
+  },
+  "merged_from": [
+    "shard-1",
+    "shard-2",
+    "shard-3",
+    "shard-4"
+  ]
+}

@@ -1,0 +1,252 @@
+{
+  "n_probes": 188,
+  "n_scenarios": 24,
+  "overall": {
+    "n": 188,
+    "accuracy": 0.883,
+    "score": 0.859,
+    "stale_rate": 0.0266,
+    "evidence_recall": 0.9894,
+    "stale_contamination": 0.8632
+  },
+  "ripple_score": 0.8152,
+  "ripple_score_ci95": [
+    0.0,
+    0.9522
+  ],
+  "family_scores": {
+    "direct": 0.9167,
+    "ripple": 0.8523,
+    "invalidated": 0.9688,
+    "stable": 0.8906,
+    "reversal": 0.5833
+  },
+  "ripple_gap": 0.0644,
+  "outcomes": {
+    "abstain": 14,
+    "correct": 166,
+    "stale": 5,
+    "wrong": 3
+  },
+  "ripple_by_hop": {
+    "1": 0.9091,
+    "2": 0.7955
+  },
+  "by_kind": {
+    "direct": {
+      "n": 24,
+      "accuracy": 0.9167,
+      "score": 0.9167,
+      "stale_rate": 0.0417,
+      "evidence_recall": 1.0,
+      "stale_contamination": 0.8947
+    },
+    "invalidated": {
+      "n": 32,
+      "accuracy": 0.9688,
+      "score": 0.9688,
+      "stale_rate": 0.0312,
+      "evidence_recall": 1.0,
+      "stale_contamination": 0.7812
+    },
+    "ripple": {
+      "n": 57,
+      "accuracy": 0.8596,
+      "score": 0.7807,
+      "stale_rate": 0.0526,
+      "evidence_recall": 1.0,
+      "stale_contamination": 0.9091
+    },
+    "stable": {
+      "n": 75,
+      "accuracy": 0.8533,
+      "score": 0.8533,
+      "stale_rate": 0.0,
+      "evidence_recall": 0.9733,
+      "stale_contamination": null
+    }
+  },
+  "by_hop": {
+    "0": {
+      "n": 88,
+      "accuracy": 0.8977,
+      "score": 0.8977,
+      "stale_rate": 0.0114,
+      "evidence_recall": 0.9773,
+      "stale_contamination": 0.8947
+    },
+    "1": {
+      "n": 72,
+      "accuracy": 0.875,
+      "score": 0.8472,
+      "stale_rate": 0.0278,
+      "evidence_recall": 1.0,
+      "stale_contamination": 0.8519
+    },
+    "2": {
+      "n": 28,
+      "accuracy": 0.8571,
+      "score": 0.7679,
+      "stale_rate": 0.0714,
+      "evidence_recall": 1.0,
+      "stale_contamination": 0.8636
+    }
+  },
+  "by_family": {
+    "direct": {
+      "n": 24,
+      "accuracy": 0.9167,
+      "score": 0.9167,
+      "stale_rate": 0.0417,
+      "evidence_recall": 1.0,
+      "stale_contamination": 0.8947
+    },
+    "invalidated": {
+      "n": 32,
+      "accuracy": 0.9688,
+      "score": 0.9688,
+      "stale_rate": 0.0312,
+      "evidence_recall": 1.0,
+      "stale_contamination": 0.7812
+    },
+    "reversal": {
+      "n": 24,
+      "accuracy": 0.6667,
+      "score": 0.5833,
+      "stale_rate": 0.0833,
+      "evidence_recall": 1.0,
+      "stale_contamination": null
+    },
+    "ripple": {
+      "n": 44,
+      "accuracy": 0.9091,
+      "score": 0.8523,
+      "stale_rate": 0.0227,
+      "evidence_recall": 1.0,
+      "stale_contamination": 0.9091
+    },
+    "stable": {
+      "n": 64,
+      "accuracy": 0.8906,
+      "score": 0.8906,
+      "stale_rate": 0.0,
+      "evidence_recall": 0.9688,
+      "stale_contamination": null
+    }
+  },
+  "by_domain": {
+    "diet_change": {
+      "n": 30,
+      "accuracy": 0.9667,
+      "score": 0.9667,
+      "stale_rate": 0.0,
+      "evidence_recall": 1.0,
+      "stale_contamination": 1.0
+    },
+    "job_change": {
+      "n": 30,
+      "accuracy": 0.8667,
+      "score": 0.8667,
+      "stale_rate": 0.0667,
+      "evidence_recall": 0.9667,
+      "stale_contamination": 0.8125
+    },
+    "relocation_intl": {
+      "n": 33,
+      "accuracy": 1.0,
+      "score": 1.0,
+      "stale_rate": 0.0,
+      "evidence_recall": 1.0,
+      "stale_contamination": 0.8125
+    },
+    "relocation_us": {
+      "n": 32,
+      "accuracy": 0.75,
+      "score": 0.7188,
+      "stale_rate": 0.0,
+      "evidence_recall": 1.0,
+      "stale_contamination": 0.8
+    },
+    "schedule_change": {
+      "n": 35,
+      "accuracy": 0.8857,
+      "score": 0.8429,
+      "stale_rate": 0.0,
+      "evidence_recall": 0.9714,
+      "stale_contamination": 0.8947
+    },
+    "transport_change": {
+      "n": 28,
+      "accuracy": 0.8214,
+      "score": 0.75,
+      "stale_rate": 0.1071,
+      "evidence_recall": 1.0,
+      "stale_contamination": 0.8462
+    }
+  },
+  "by_update_style": {
+    "chain": {
+      "n": 52,
+      "accuracy": 0.8846,
+      "score": 0.8462,
+      "stale_rate": 0.0192,
+      "evidence_recall": 0.9808,
+      "stale_contamination": 0.8571
+    },
+    "explicit": {
+      "n": 47,
+      "accuracy": 0.9362,
+      "score": 0.9255,
+      "stale_rate": 0.0,
+      "evidence_recall": 1.0,
+      "stale_contamination": 0.8929
+    },
+    "implicit": {
+      "n": 43,
+      "accuracy": 0.9302,
+      "score": 0.9302,
+      "stale_rate": 0.0233,
+      "evidence_recall": 0.9767,
+      "stale_contamination": 0.8571
+    },
+    "reversal": {
+      "n": 46,
+      "accuracy": 0.7826,
+      "score": 0.7391,
+      "stale_rate": 0.0652,
+      "evidence_recall": 1.0,
+      "stale_contamination": 0.75
+    }
+  },
+  "system": "langmem",
+  "split": "mini",
+  "answer_mode": "reader",
+  "reader": "openrouter:deepseek/deepseek-v4.1-flash",
+  "reader_model_version": "deepseek/deepseek-v4.1-flash",
+  "adapter_options": {},
+  "context_budget": null,
+  "name": "LangMem",
+  "category": "branded",
+  "deployment": "self-hosted",
+  "ceiling": false,
+  "is_ceiling": false,
+  "run_id": "langmem-mini-reader-52383287544",
+  "errors": 0,
+  "reader_usage": {
+    "prompt_tokens": 212621,
+    "completion_tokens": 10044,
+    "calls": 188
+  },
+  "adapter_usage": {
+    "prompt_tokens": 456201,
+    "completion_tokens": 390155,
+    "calls": 184,
+    "cost_usd": 0.298512
+  },
+  "merged_from": [
+    "shard-1",
+    "shard-2",
+    "shard-3",
+    "shard-4"
+  ]
+}

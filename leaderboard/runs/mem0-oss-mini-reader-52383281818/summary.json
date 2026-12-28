@@ -4,63 +4,63 @@
   "overall": {
     "n": 188,
     "accuracy": 0.8245,
-    "score": 0.7872,
-    "stale_rate": 0.0638,
+    "score": 0.766,
+    "stale_rate": 0.0798,
     "evidence_recall": 0.9255,
     "stale_contamination": 0.9368
   },
-  "ripple_score": 0.7536,
+  "ripple_score": 0.6978,
   "ripple_score_ci95": [
-    0.5931,
-    0.8558
+    0.5333,
+    0.7997
   ],
   "family_scores": {
-    "direct": 0.9583,
-    "ripple": 0.5682,
-    "invalidated": 0.5938,
-    "stable": 0.9062,
-    "reversal": 0.9583
+    "direct": 1.0,
+    "ripple": 0.4318,
+    "invalidated": 0.625,
+    "stable": 0.9531,
+    "reversal": 0.8333
   },
-  "ripple_gap": 0.3902,
+  "ripple_gap": 0.5682,
   "outcomes": {
-    "abstain": 12,
+    "abstain": 10,
     "correct": 155,
-    "stale": 12,
-    "wrong": 9
+    "stale": 15,
+    "wrong": 8
   },
   "ripple_by_hop": {
-    "1": 0.8182,
-    "2": 0.3182
+    "1": 0.5909,
+    "2": 0.2727
   },
   "by_kind": {
     "direct": {
       "n": 24,
-      "accuracy": 0.9583,
-      "score": 0.9583,
+      "accuracy": 1.0,
+      "score": 1.0,
       "stale_rate": 0.0,
       "evidence_recall": 1.0,
       "stale_contamination": 0.7895
     },
     "invalidated": {
       "n": 32,
-      "accuracy": 0.5938,
-      "score": 0.5938,
-      "stale_rate": 0.1875,
-      "evidence_recall": 0.7812,
+      "accuracy": 0.625,
+      "score": 0.625,
+      "stale_rate": 0.2188,
+      "evidence_recall": 0.8438,
       "stale_contamination": 1.0
     },
     "ripple": {
       "n": 57,
-      "accuracy": 0.7719,
-      "score": 0.6491,
-      "stale_rate": 0.1053,
-      "evidence_recall": 0.8772,
+      "accuracy": 0.7018,
+      "score": 0.5088,
+      "stale_rate": 0.1404,
+      "evidence_recall": 0.8421,
       "stale_contamination": 0.9545
     },
     "stable": {
       "n": 75,
-      "accuracy": 0.92,
-      "score": 0.92,
+      "accuracy": 0.9467,
+      "score": 0.9467,
       "stale_rate": 0.0,
       "evidence_recall": 1.0,
       "stale_contamination": null
@@ -69,66 +69,66 @@
   "by_hop": {
     "0": {
       "n": 88,
-      "accuracy": 0.9205,
-      "score": 0.9205,
+      "accuracy": 0.9659,
+      "score": 0.9659,
       "stale_rate": 0.0,
       "evidence_recall": 1.0,
       "stale_contamination": 0.7895
     },
     "1": {
       "n": 72,
-      "accuracy": 0.7639,
-      "score": 0.75,
-      "stale_rate": 0.0833,
-      "evidence_recall": 0.9028,
+      "accuracy": 0.7083,
+      "score": 0.6528,
+      "stale_rate": 0.1111,
+      "evidence_recall": 0.9167,
       "stale_contamination": 0.9815
     },
     "2": {
       "n": 28,
       "accuracy": 0.6786,
-      "score": 0.4643,
-      "stale_rate": 0.2143,
-      "evidence_recall": 0.75,
+      "score": 0.4286,
+      "stale_rate": 0.25,
+      "evidence_recall": 0.7143,
       "stale_contamination": 0.9545
     }
   },
   "by_family": {
     "direct": {
       "n": 24,
-      "accuracy": 0.9583,
-      "score": 0.9583,
+      "accuracy": 1.0,
+      "score": 1.0,
       "stale_rate": 0.0,
       "evidence_recall": 1.0,
       "stale_contamination": 0.7895
     },
     "invalidated": {
       "n": 32,
-      "accuracy": 0.5938,
-      "score": 0.5938,
-      "stale_rate": 0.1875,
-      "evidence_recall": 0.7812,
+      "accuracy": 0.625,
+      "score": 0.625,
+      "stale_rate": 0.2188,
+      "evidence_recall": 0.8438,
       "stale_contamination": 1.0
     },
     "reversal": {
       "n": 24,
-      "accuracy": 0.9583,
-      "score": 0.9583,
+      "accuracy": 0.875,
+      "score": 0.8333,
       "stale_rate": 0.0,
       "evidence_recall": 1.0,
       "stale_contamination": null
     },
     "ripple": {
       "n": 44,
-      "accuracy": 0.7273,
-      "score": 0.5682,
-      "stale_rate": 0.1364,
-      "evidence_recall": 0.8409,
+      "accuracy": 0.6591,
+      "score": 0.4318,
+      "stale_rate": 0.1818,
+      "evidence_recall": 0.7955,
       "stale_contamination": 0.9545
     },
     "stable": {
       "n": 64,
-      "accuracy": 0.9062,
-      "score": 0.9062,
+      "accuracy": 0.9531,
+      "score": 0.9531,
       "stale_rate": 0.0,
       "evidence_recall": 1.0,
       "stale_contamination": null
@@ -137,48 +137,48 @@
   "by_domain": {
     "diet_change": {
       "n": 30,
-      "accuracy": 0.7,
-      "score": 0.6,
-      "stale_rate": 0.2,
-      "evidence_recall": 0.7667,
+      "accuracy": 0.7667,
+      "score": 0.6333,
+      "stale_rate": 0.1333,
+      "evidence_recall": 0.8667,
       "stale_contamination": 0.9375
     },
     "job_change": {
       "n": 30,
-      "accuracy": 0.9,
-      "score": 0.9,
-      "stale_rate": 0.0,
-      "evidence_recall": 0.9667,
+      "accuracy": 0.8667,
+      "score": 0.8667,
+      "stale_rate": 0.1,
+      "evidence_recall": 0.9333,
       "stale_contamination": 0.9375
     },
     "relocation_intl": {
       "n": 33,
-      "accuracy": 0.8485,
-      "score": 0.8485,
+      "accuracy": 0.8788,
+      "score": 0.8788,
       "stale_rate": 0.0606,
       "evidence_recall": 0.9394,
       "stale_contamination": 0.875
     },
     "relocation_us": {
       "n": 32,
-      "accuracy": 0.6562,
-      "score": 0.5625,
-      "stale_rate": 0.125,
-      "evidence_recall": 0.9062,
+      "accuracy": 0.6875,
+      "score": 0.5938,
+      "stale_rate": 0.1875,
+      "evidence_recall": 0.8438,
       "stale_contamination": 0.8667
     },
     "schedule_change": {
       "n": 35,
-      "accuracy": 0.8571,
-      "score": 0.8286,
+      "accuracy": 0.8,
+      "score": 0.6857,
       "stale_rate": 0.0,
       "evidence_recall": 1.0,
       "stale_contamination": 1.0
     },
     "transport_change": {
       "n": 28,
-      "accuracy": 1.0,
-      "score": 1.0,
+      "accuracy": 0.9643,
+      "score": 0.9643,
       "stale_rate": 0.0,
       "evidence_recall": 0.9643,
       "stale_contamination": 1.0
@@ -187,32 +187,32 @@
   "by_update_style": {
     "chain": {
       "n": 52,
-      "accuracy": 0.7308,
-      "score": 0.6923,
-      "stale_rate": 0.0962,
+      "accuracy": 0.7692,
+      "score": 0.7115,
+      "stale_rate": 0.1346,
       "evidence_recall": 0.8462,
       "stale_contamination": 1.0
     },
     "explicit": {
       "n": 47,
-      "accuracy": 0.7872,
-      "score": 0.7021,
-      "stale_rate": 0.1277,
-      "evidence_recall": 0.8723,
+      "accuracy": 0.8085,
+      "score": 0.7234,
+      "stale_rate": 0.1064,
+      "evidence_recall": 0.8936,
       "stale_contamination": 0.9643
     },
     "implicit": {
       "n": 43,
-      "accuracy": 0.814,
-      "score": 0.7907,
-      "stale_rate": 0.0233,
-      "evidence_recall": 1.0,
+      "accuracy": 0.7907,
+      "score": 0.7209,
+      "stale_rate": 0.0698,
+      "evidence_recall": 0.9767,
       "stale_contamination": 0.8929
     },
     "reversal": {
       "n": 46,
-      "accuracy": 0.9783,
-      "score": 0.9783,
+      "accuracy": 0.9348,
+      "score": 0.913,
       "stale_rate": 0.0,
       "evidence_recall": 1.0,
       "stale_contamination": 0.5
@@ -224,28 +224,29 @@
   "reader": "openrouter:deepseek/deepseek-v4.1-flash",
   "reader_model_version": "deepseek/deepseek-v4.1-flash",
   "adapter_options": {},
-  "run_id": "mem0-oss-mini-reader-52369653273",
+  "context_budget": null,
+  "name": "Mem0",
+  "category": "branded",
+  "deployment": "self-hosted",
+  "ceiling": false,
+  "is_ceiling": false,
+  "run_id": "mem0-oss-mini-reader-52383281818",
   "errors": 0,
   "reader_usage": {
-    "prompt_tokens": 73093,
-    "completion_tokens": 13399,
+    "prompt_tokens": 73579,
+    "completion_tokens": 12162,
     "calls": 188
   },
   "adapter_usage": {
-    "prompt_tokens": 1536016,
-    "completion_tokens": 86875,
+    "prompt_tokens": 1536547,
+    "completion_tokens": 78968,
     "calls": 183,
-    "cost_usd": 0.101986
+    "cost_usd": 0.074861
   },
   "merged_from": [
     "shard-1",
     "shard-2",
     "shard-3",
     "shard-4"
-  ],
-  "category": "branded",
-  "deployment": "self-hosted",
-  "ceiling": false,
-  "is_ceiling": false,
-  "name": "Mem0"
+  ]
 }

@@ -113,24 +113,29 @@ Adapter details, options and how to add your own: [docs/ADAPTERS.md](docs/ADAPTE
 
 ## Results
 
+Mini split (24 scenarios, 188 questions). Every system runs self-hosted with DeepSeek V4.1 Flash through OpenRouter for its own LLM calls, the same local embedding model, and the same reader. Mini is small, so the 95% intervals are wide; LangMem's interval reaches 0 because its reversal score varies a lot across scenarios.
+
+| System | RippleScore (95% CI) | Direct | Ripple hop 1 | Ripple hop 2 | Invalidated | Stable | Reversal |
+|---|---|---|---|---|---|---|---|
+| Full conversation (ceiling) | 88.0 (81.2–93.8) | 100 | 77 | 86 | 75 | 97 | 92 |
+| MemoryOS | 87.8 (83.2–91.8) | 100 | 91 | 80 | 72 | 92 | 96 |
+| LangMem | 81.5 (0.0–95.2) | 92 | 91 | 80 | 97 | 89 | 58 |
+| Cognee | 76.2 (65.3–85.4) | 100 | 77 | 59 | 50 | 95 | 96 |
+| Letta | 70.3 (42.7–84.4) | 92 | 45 | 43 | 59 | 97 | 96 |
+| Mem0 | 69.8 (53.3–80.0) | 100 | 59 | 27 | 63 | 95 | 83 |
+| Graphiti | 0.0 (0.0–27.9) | 58 | 18 | 0 | 50 | 72 | 23 |
+| Keyword search (BM25) | 0.0 | 29 | 0 | 0 | 22 | 78 | 67 |
+
+On the long split the reader sees at most 1,500 tokens of memory, so passing the whole conversation can't run there.
+
 Retrieval only, no LLM involved. "Current" is evidence recall (the retrieved memory contains the fact the answer depends on); "stale" is stale contamination (it also contains an out-of-date fact; lower is better).
 
 | System | All 372 scenarios: current / stale | Long split (54): current / stale |
 |---|---|---|
-| full-context | 100.0% / 94.7% | 100.0% / 92.4% |
-| cognee, vector chunks only (top 8) | 99.9% / 94.7% | 94.8% / 92.4% |
-| bm25 (top 8) | 53.7% / 74.0% | 43.7% / 68.1% |
-| recency (last 8 turns) | 42.3% / 2.6% | 0.0% / 0.0% |
-
-Keyword search finds a stale fact more often than the current one: a question about a time zone matches the turn where the old zone was stated, not the turn where the user moved. Cognee's vector layer on its own (no LLM, local embeddings) finds the current fact almost every time but brings the stale one along almost every time too.
-
-**Cognee with its knowledge graph** (mini split, 24 scenarios, DeepSeek V4.1 Flash through OpenRouter for both Cognee and the reader): RippleScore **45.6** (95% interval 13–68, wide because mini is small).
-
-| Direct | Ripple hop 1 | Ripple hop 2 | Invalidated | Stable | Reversal |
-|---|---|---|---|---|---|
-| 100% | 86% | 57% | 16% | 98% | 88% |
-
-Cognee learns the changed fact every time and mostly works out one-step consequences. When a change makes an old detail unknown (a commute, a manager's name, a usual order), it repeats the old detail for 75% of those questions.
+| Full conversation | 100.0% / 94.7% | can't run |
+| Cognee, vector chunks only (top 8) | 99.9% / 94.7% | 94.8% / 92.4% |
+| Keyword search (top 8) | 53.7% / 74.0% | 43.7% / 68.1% |
+| Recent turns (last 8) | 42.3% / 2.6% | 0.0% / 0.0% |
 
 Full results: [LEADERBOARD.md](LEADERBOARD.md).
 

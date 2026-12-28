@@ -13,8 +13,11 @@ RippleScore is the harmonic mean of five family scores: the changed fact itself 
 
 | System | Type | Split | Answered by | RippleScore (95% CI) | Direct | Ripple hop 1 | Ripple hop 2 | Invalidated | Stable | Reversal | Stale | Questions |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Mem0 | self-hosted | mini | openrouter:deepseek/deepseek-v4.1-flash | **75.4** (59.3–85.6) | 95.8 | 81.8 | 31.8 | 59.4 | 90.6 | 95.8 | 6.4 | 188 |
-| Cognee | self-hosted | mini | openrouter:deepseek/deepseek-v4.1-flash | **45.6** (13.0–68.3) | 100.0 | 86.4 | 56.8 | 15.6 | 98.4 | 87.5 | 16.0 | 188 |
+| MemoryOS | self-hosted | mini | openrouter:deepseek/deepseek-v4.1-flash | **87.8** (83.2–91.8) | 100.0 | 90.9 | 79.5 | 71.9 | 92.2 | 95.8 | 1.1 | 188 |
+| LangMem | self-hosted | mini | openrouter:deepseek/deepseek-v4.1-flash | **81.5** (0.0–95.2) | 91.7 | 90.9 | 79.5 | 96.9 | 89.1 | 58.3 | 2.7 | 188 |
+| Cognee | self-hosted | mini | openrouter:deepseek/deepseek-v4.1-flash | **76.2** (65.3–85.4) | 100.0 | 77.3 | 59.1 | 50.0 | 95.3 | 95.8 | 2.7 | 188 |
+| Letta | self-hosted | mini | openrouter:deepseek/deepseek-v4.1-flash | **70.3** (42.7–84.4) | 91.7 | 45.5 | 43.2 | 59.4 | 96.9 | 95.8 | 2.7 | 188 |
+| Mem0 | self-hosted | mini | openrouter:deepseek/deepseek-v4.1-flash | **69.8** (53.3–80.0) | 100.0 | 59.1 | 27.3 | 62.5 | 95.3 | 83.3 | 8.0 | 188 |
 | Graphiti | self-hosted | mini | openrouter:deepseek/deepseek-v4.1-flash | **0.0** (0.0–27.9) | 58.3 | 18.2 | 0.0 | 50.0 | 71.9 | 22.9 | 16.5 | 188 |
 
 ## Plain methods
