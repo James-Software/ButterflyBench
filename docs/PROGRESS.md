@@ -23,7 +23,7 @@ An adversarial review of v0.1 found that a fixed rule (recall the root and stabl
 ## 2026-12-28 (round 3: long split, first real Cognee run)
 
 - New `long` split: the 54 dev scenarios with 30-40 extra filler chats each (142 new fillers), at least 10 of them after the last update. Recency retrieval drops from 36% evidence recall on dev to 0% on long; BM25 from 49% to 44%.
-- Ran real Cognee (1.6.x) on GitHub's machines with no key, using its local embedding pipeline (`--opt pipeline=chunks`, retrieval only). A two-scenario smoke test passed; a full run on all 372 scenarios was started.
+- Ran real Cognee (1.6.x) on GitHub's machines with no key, using its local embedding pipeline (`--opt pipeline=chunks top_k=8`, retrieval only), on all 372 scenarios (2.5 hours, no errors) and on the long split. All: 99.9% evidence recall, 94.7% stale contamination. Long: 94.8% / 92.4%. On short histories the top 8 chunks hold nearly everything, so this matches full-context; on long histories it still carries the stale facts along. Summaries are in `leaderboard/runs/`.
 
 ## Next
 
