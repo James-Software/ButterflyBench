@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RippleBench</title>
+  <meta name="description" content="An open benchmark for AI memory. When one fact changes, does the memory update the facts that depend on it?">
+  <meta name="color-scheme" content="only light">
+  <meta name="theme-color" content="#ffffff">
+  <meta property="og:title" content="RippleBench">
+  <meta property="og:description" content="When one fact changes, does the memory update the facts that depend on it?">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="{{ORIGIN}}/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <section class="place">
+      <canvas id="field" aria-hidden="true"></canvas>
+      <div class="sky">
+        <h1>RippleBench</h1>
+        <p class="lede">When one fact changes, does an AI’s memory update the facts that depend on it?</p>
+
+        <dl class="facts" id="facts">
+          <div><dt>City</dt><dd><span class="was">Boston</span><span class="now" aria-hidden="true">Seattle</span></dd></div>
+          <div><dt>Time zone</dt><dd><span class="was">Eastern</span><span class="now" aria-hidden="true">Pacific</span></dd></div>
+          <div><dt>Commute</dt><dd><span class="was">25 min</span><span class="now" aria-hidden="true">Unknown</span></dd></div>
+          <div><dt>Sister</dt><dd><span>Maya</span></dd></div>
+        </dl>
+
+        <button type="button" id="move"><span class="say">“I moved to Seattle”</span><span class="undo" aria-hidden="true">Undo</span></button>
+        <p class="sr" id="status" role="status"></p>
+      </div>
+    </section>
+
+    <section class="words">
+      <p>A memory that keeps facts as separate notes can go on giving you your old time zone after you move.</p>
+      <p>RippleBench checks for that with {{QUESTIONS}} questions across {{SCENARIOS}} life stories. A good memory changes what should change, forgets what it can no longer know, and leaves the rest alone.</p>
+    </section>
+
+    <section class="results" aria-labelledby="results">
+      <h2 id="results">Results</h2>
+      <div class="scroll" tabindex="0" role="region" aria-labelledby="results">
+        <table>
+          <thead><tr><th scope="col">Memory</th><th scope="col">RippleScore</th><th scope="col">Changed</th><th scope="col">Follows</th><th scope="col">Now unknown</th><th scope="col">Unrelated</th><th scope="col">Called off</th></tr></thead>
+          <tbody>
+          {{SCORE_ROWS}}
+          </tbody>
+        </table>
+      </div>
+      <p class="note">Out of 100. The small range is the 95% confidence interval. A wide range means the run was small and the score could still move a lot.</p>
+
+      <h2 id="retrieval">What gets retrieved</h2>
+      <div class="scroll" tabindex="0" role="region" aria-labelledby="retrieval">
+        <table class="narrow">
+          <thead><tr><th scope="col">Memory</th><th scope="col">Finds the current fact</th><th scope="col">Brings back an old one</th></tr></thead>
+          <tbody>
+          {{RETRIEVAL_ROWS}}
+          </tbody>
+        </table>
+      </div>
+      <p class="note">Percent of the questions each one applies to, with no AI model answering. For old facts, lower is better.</p>
+    </section>
+
+    <footer>
+      <a href="https://github.com/James-Software/RippleBench">GitHub</a>
+      <a href="https://github.com/James-Software/RippleBench/tree/main/data">Dataset</a>
+      <a href="https://github.com/James-Software/RippleBench/blob/main/docs/DESIGN.md">How it’s scored</a>
+    </footer>
+  </main>
+  <script type="module" src="/main.js"></script>
+</body>
+</html>
