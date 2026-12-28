@@ -2,6 +2,8 @@ name: Benchmark
 
 # Start from the Actions tab: Benchmark -> Run workflow.
 # Keys come from repository secrets (Settings -> Secrets and variables -> Actions).
+# Large runs: set "shards" to split the scenarios across parallel jobs; a final
+# job merges them into one result.
 
 on:
   workflow_dispatch:
@@ -11,7 +13,7 @@ on:
         required: true
         default: cognee
       split:
-        description: "Split (mini, dev, test, handwritten, all)"
+        description: "Split (mini, dev, test, handwritten, long, all)"
         required: true
         default: mini
       answer_mode:
@@ -19,11 +21,11 @@ on:
         required: true
         default: reader
       reader:
-        description: "Reader model, provider:model"
+        description: "Reader model, provider:model (e.g. openrouter:deepseek/deepseek-v4.1-flash)"
         required: false
-        default: "openai:gpt-6-luna"
+        default: "openrouter:deepseek/deepseek-v4.1-flash"
       limit:
-        description: "Max scenarios (blank for all)"
+        description: "Max scenarios per shard (blank for all)"
         required: false
         default: ""
       options:
@@ -34,14 +36,36 @@ on:
         description: "Cognee's own LLM via OpenRouter, openrouter:<model slug> (blank: use LLM_API_KEY as is)"
         required: false
         default: ""
+      shards:
+        description: "Parallel jobs (1-20). Cognee takes about 6 minutes per scenario per job."
+        required: false
+        default: "1"
 
 permissions:
   contents: read
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      shards: ${{ steps.p.outputs.shards }}
+    steps:
+      - id: p
+        env:
+          N: ${{ inputs.shards }}
+        run: |
+          n=$(( ${N:-1} )); [ "$n" -lt 1 ] && n=1; [ "$n" -gt 20 ] && n=20
+          echo "shards=$(python3 -c "import json;print(json.dumps(list(range(1,$n+1))))")" >> "$GITHUB_OUTPUT"
+          echo "total=$n" >> "$GITHUB_OUTPUT"
+
   run:
+    needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
     env:
       LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
@@ -61,6 +85,8 @@ jobs:
       INPUT_READER: ${{ inputs.reader }}
       INPUT_LIMIT: ${{ inputs.limit }}
       INPUT_OPTIONS: ${{ inputs.options }}
+      SHARD: ${{ matrix.shard }}
+      SHARDS: ${{ strategy.job-total }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -75,11 +101,38 @@ jobs:
       - name: Run
         run: |
           args=(run --system "$INPUT_SYSTEM" --split "$INPUT_SPLIT" --answer-mode "$INPUT_MODE"
-                --run-id "$INPUT_SYSTEM-$INPUT_SPLIT-$INPUT_MODE-${GITHUB_RUN_ID}")
+                --run-id "shard-$SHARD" --shard "$SHARD/$SHARDS")
           if [ "$INPUT_MODE" = "reader" ]; then args+=(--reader "$INPUT_READER"); fi
           if [ -n "$INPUT_LIMIT" ]; then args+=(--limit "$INPUT_LIMIT"); fi
           for kv in $INPUT_OPTIONS; do args+=(--opt "$kv"); done
           ripplebench "${args[@]}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shard-${{ matrix.shard }}
+          path: results/
+
+  combine:
+    needs: run
+    if: always()
+    runs-on: ubuntu-latest
+    env:
+      RUN_ID: ${{ inputs.system }}-${{ inputs.split }}-${{ inputs.answer_mode }}-${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: shard-*
+          path: shards/
+      - name: Merge shards
+        run: |
+          dirs=$(ls -d shards/shard-*/shard-* 2>/dev/null || true)
+          if [ -z "$dirs" ]; then echo "no shard results"; exit 1; fi
+          ripplebench merge $dirs --out "results/$RUN_ID"
       - name: Leaderboard for this run
         if: always()
         run: mkdir -p results && ripplebench leaderboard results --no-floors --out results/LEADERBOARD.md && cat results/LEADERBOARD.md >> "$GITHUB_STEP_SUMMARY"

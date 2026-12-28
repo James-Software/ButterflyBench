@@ -41,6 +41,12 @@ def cmd_run(args) -> int:
     scenarios = load_split(args.data, args.split)
     if args.domain:
         scenarios = [s for s in scenarios if s.domain in args.domain]
+    if args.shard:
+        i, _, n = args.shard.partition("/")
+        i, n = int(i), int(n)
+        if not 1 <= i <= n:
+            raise SystemExit("--shard expects i/n with 1 <= i <= n, e.g. 2/8")
+        scenarios = scenarios[i - 1 :: n]
     if args.limit:
         scenarios = scenarios[: args.limit]
     if not scenarios:
@@ -124,6 +130,13 @@ def cmd_rescore(args) -> int:
     return 0
 
 
+def cmd_merge(args) -> int:
+    from ripplebench.runner import merge_runs
+
+    _print_summary(merge_runs(args.run_dirs, args.out))
+    return 0
+
+
 def cmd_floors(args) -> int:
     from ripplebench.floors import floors
     from ripplebench.schema import load_split
@@ -156,6 +169,7 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--answer-mode", default="reader", choices=["reader", "native", "context"])
     r.add_argument("--reader", default=None, help="provider:model, e.g. openai:gpt-6-luna (env RIPPLEBENCH_READER)")
     r.add_argument("--limit", type=int, default=None)
+    r.add_argument("--shard", default=None, help="run every n-th scenario, as i/n (for parallel jobs)")
     r.add_argument("--domain", action="append", help="only these domains (repeatable)")
     r.add_argument("--run-id", default=None, help="reuse to resume a run")
     r.add_argument("--out", default="results")
@@ -176,6 +190,11 @@ def build_parser() -> argparse.ArgumentParser:
     rs = sub.add_parser("rescore", help="re-score a saved run")
     rs.add_argument("run_dir")
     rs.set_defaults(fn=cmd_rescore)
+
+    mg = sub.add_parser("merge", help="combine shard runs into one run")
+    mg.add_argument("run_dirs", nargs="+")
+    mg.add_argument("--out", required=True)
+    mg.set_defaults(fn=cmd_merge)
 
     fl = sub.add_parser("floors", help="scores of trivial answering rules")
     fl.add_argument("--split", default="all")
