@@ -73,7 +73,7 @@ Cognee turns text into a knowledge graph and answers from it.
   and Kuzu stores go in a new temporary directory per run (`root_dir` to pick
   one, `keep_data=True` to keep it), set through
   `cognee.config.data_root_directory` / `system_root_directory`. Needs
-  `LLM_API_KEY`. The adapter sets `ENABLE_BACKEND_ACCESS_CONTROL=false` before
+  `LLM_API_KEY`. The adapter sets `TELEMETRY_DISABLED=1` and `ENABLE_BACKEND_ACCESS_CONTROL=false` before
   importing cognee (unless you set it), so one default user owns everything.
 - `mode="cloud"`: calls go to a Cognee Cloud or self-hosted instance via
   `await cognee.serve(url=COGNEE_SERVICE_URL, api_key=COGNEE_API_KEY)`.

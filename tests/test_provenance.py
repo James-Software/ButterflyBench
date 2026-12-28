@@ -111,3 +111,11 @@ def test_a_run_in_github_actions_links_its_log(monkeypatch):
     assert provenance.workflow_run() == "https://github.com/a/b/actions/runs/7"
     monkeypatch.delenv("GITHUB_RUN_ID")
     assert provenance.workflow_run() is None
+
+
+def test_a_spending_limit_is_refused_when_the_cost_is_not_reported(tmp_path):
+    product = Product()
+    product.usage = {"prompt_tokens": 0, "completion_tokens": 0, "calls": 0}
+    with pytest.raises(ValueError, match="credit limit"):
+        _run(tmp_path, adapter=product, max_cost_usd=1.0)
+    assert not (tmp_path / "r").exists()

@@ -166,6 +166,10 @@ def run_benchmark(
         raise ValueError(f"answer_mode must be one of {ANSWER_MODES}")
     if config.answer_mode == "reader" and reader is None:
         raise ValueError("answer_mode 'reader' needs a reader; use answer_mode 'context' to skip answering")
+    usage = getattr(adapter, "usage", None) or {}
+    if config.max_cost_usd is not None and "prompt_tokens" in usage and "cost_usd" not in usage:
+        raise ValueError(f"{config.system} doesn't report what its LLM calls cost, so a spending limit can't be kept; "
+                         "set a credit limit on the API key instead")
 
     run_dir = Path(out_dir) / config.run_id
     run_dir.mkdir(parents=True, exist_ok=True)

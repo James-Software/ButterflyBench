@@ -1,4 +1,4 @@
-"""Cognee adapter (verified against cognee 1.6.19 and 1.6.20, whose library code is the same).
+"""Cognee adapter (verified against cognee 1.6.19 to 1.6.21).
 
 Cognee turns text into a knowledge graph. Two ways to run it:
 
@@ -279,6 +279,7 @@ class CogneeAdapter(MemoryAdapter):
         super().setup()  # env check against the mode-specific required_env
         if self.mode == "local":
             os.environ.setdefault("ENABLE_BACKEND_ACCESS_CONTROL", "false")
+            os.environ.setdefault("TELEMETRY_DISABLED", "1")
             if self.llm:
                 configure_openrouter_env(self.llm.split(":", 1)[1])
             else:

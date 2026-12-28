@@ -100,6 +100,7 @@ jobs:
       ZEP_API_KEY: ${{ secrets.ZEP_API_KEY }}
       LETTA_API_KEY: ${{ secrets.LETTA_API_KEY }}
       MEM0_TELEMETRY: "False"
+      TELEMETRY_DISABLED: "1"
       INPUT_SYSTEM: ${{ inputs.system }}
       INPUT_SPLIT: ${{ inputs.split }}
       INPUT_MODE: ${{ inputs.answer_mode }}
