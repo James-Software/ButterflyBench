@@ -15,6 +15,8 @@ const BACK = 2;         // seconds for it to return
 const TOUCHES = 4;      // touch waves alive at once
 const TOUCH_LIFE = 3.4; // seconds
 const PETALS = 140;     // loose petals alive at once
+const BREEZE = 0.009;   // drift of the clouds, in shares of the height per second
+const HEAVE = 0.006;    // how far each cloud lobe swells around its place, in shares of the height
 
 const rgb = (hex) => ((255 << 24) | (parseInt(hex.slice(4), 16) << 16) | (parseInt(hex.slice(2, 4), 16) << 8) | parseInt(hex.slice(0, 2), 16)) >>> 0;
 // One ramp for everything, white to deep gold. Light and shade are steps along it.
@@ -98,10 +100,12 @@ const SPECIES = {
   bud: [[12, ['Q1']], [7.5, ['Q2']], [5.5, ['K1']], [4, ['K2']], [2.2, ['G2']], [0, ['G3']]],
 };
 
-// Cumulus lobes beside the sun: distance from its rim, height of the center, radius. In shares of the height.
+// Cumulus lobes: distance from the sun's rim, height of the center, radius. In shares of the height.
+// The middle bank starts behind the sun, and its distances are from the sun's center.
 const CLOUDS = {
-  left: [[0.36, 0.2, 0.13], [0.24, 0.12, 0.1], [0.47, 0.3, 0.12], [0.13, 0.05, 0.07], [0.62, 0.22, 0.14], [0.5, 0.1, 0.16], [0.7, 0.07, 0.16], [0.05, 0.01, 0.045], [0.33, 0.04, 0.1]],
-  right: [[0.3, 0.1, 0.1], [0.44, 0.17, 0.12], [0.17, 0.05, 0.075], [0.6, 0.23, 0.13], [0.7, 0.12, 0.16], [0.52, 0.06, 0.14], [0.08, 0.015, 0.05], [0.4, 0.03, 0.09]],
+  left: [[0.36, 0.2, 0.13], [0.24, 0.12, 0.1], [0.47, 0.3, 0.12], [0.13, 0.05, 0.07], [0.62, 0.22, 0.14], [0.5, 0.1, 0.16], [0.7, 0.07, 0.16], [0.05, 0.01, 0.045], [0.33, 0.04, 0.1], [0.83, 0.05, 0.09], [0.92, 0.015, 0.055]],
+  middle: [[0.03, 0.12, 0.1], [-0.1, 0.07, 0.09], [0.14, 0.06, 0.085], [0.02, 0.03, 0.11], [-0.2, 0.02, 0.06], [0.22, 0.015, 0.05]],
+  right: [[0.3, 0.1, 0.1], [0.44, 0.17, 0.12], [0.17, 0.05, 0.075], [0.6, 0.23, 0.13], [0.7, 0.12, 0.16], [0.52, 0.06, 0.14], [0.08, 0.015, 0.05], [0.4, 0.03, 0.09], [0.83, 0.06, 0.1], [0.93, 0.02, 0.06]],
 };
 
 // Leaves along a stem: side, share of the stem's height, sprite.
@@ -118,7 +122,9 @@ export function createField(canvas) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   let W = 0, H = 0, sky = 0, scale = 3, focal = 1, squeeze = 1;
   let image, px, backdrop, worldZ, toneAt;
-  let covered; // sky pixels behind a cloud
+  let open, rim, sunX, sunR; // the sky without clouds, and every pixel's distance from the sun's rim
+  let lobes = [], lap = 0, blown = 0, skyEnd = 0; // cloud lobes, the length of their loop, seconds of drift
+  let covered, depth, shadeX, shadeY, grain; // what the clouds show at every pixel
   let halo, haloAt, haloFar; // tone, place and distance from the sun's rim of every open sky pixel
   // One entry per visible ground pixel.
   let at, level, cut, windX, windZ, landX, landZ, away;
@@ -157,66 +163,117 @@ export function createField(canvas) {
     image = ctx.createImageData(W, H);
     px = new Uint32Array(image.data.buffer);
     backdrop = new Uint32Array(W * H);
+    open = new Uint32Array(W * H);
     waves = []; // their distances belong to the old ground
     petals = [];
     paintSky();
     shapeLand();
+    shapeClouds();
     plant();
     wake(true);
   }
 
-  const put = (x, y, v) => {
-    v = clamp(v, 0, TOP);
-    const i = v | 0;
-    backdrop[y * W + x] = RAMP[v - i > seam(x, y) ? i + 1 : i];
-  };
-
   function paintSky() {
     const cx = W / 2, r = Math.min(H * 0.375, W * 0.62), cy = r - H * 0.012;
-    const tones = new Float32Array(W * H), rim = new Float32Array(W * H);
-    covered = new Uint8Array(W * H);
+    const tones = new Float32Array(W * H);
+    sunX = cx;
+    sunR = r;
+    rim = new Float32Array(W * H);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy) - r;
       const glow = d < 3 ? 2 : 2.6 + 2.4 * smooth(d / (H * 0.75));
-      tones[y * W + x] = d > 0 ? 2 + (glow - 2) * smooth((sky - y) / (H * 0.2)) : 0;
+      const v = d > 0 ? 2 + (glow - 2) * smooth((sky - y) / (H * 0.2)) : 0, i = v | 0;
+      tones[y * W + x] = v;
       rim[y * W + x] = d;
-      put(x, y, tones[y * W + x]);
+      open[y * W + x] = RAMP[v - i > seam(x, y) ? i + 1 : i];
     }
-    for (const [side, lobes] of [[-1, CLOUDS.left], [1, CLOUDS.right]]) cloud(lobes.map(([a, b, c]) => ({ x: cx + side * (r + a * H), y: sky - b * H, r: c * H })), side);
-    haloAt = Int32Array.from(tones.keys()).filter((i) => rim[i] > 0 && !covered[i] && i < sky * W);
+    haloAt = Int32Array.from(tones.keys()).filter((i) => rim[i] > 0 && i < sky * W);
     halo = Float32Array.from(haloAt, (i) => tones[i]);
     haloFar = Float32Array.from(haloAt, (i) => rim[i] / H);
   }
 
-  // Each lobe carries smaller ones around its upper edge. The sun lights the side that faces it.
-  function cloud(lobes, side) {
-    const depth = new Float32Array(W * H).fill(-1), shade = new Float32Array(W * H);
-    const puff = (x, y, r, z, sx, sy, keep) => {
-      for (let j = Math.max(0, Math.floor(y - r)); j < Math.min(H, y + r); j++) for (let i = Math.max(0, Math.floor(x - r)); i < Math.min(W, x + r); i++) {
-        const nx = (i + 0.5 - x) / r, ny = (j + 0.5 - y) / r, q = nx * nx + ny * ny;
+  function shapeClouds() {
+    covered = new Uint8Array(W * H);
+    grain = new Uint8Array(W * H);
+    [depth, shadeX, shadeY] = Array.from({ length: 3 }, () => new Float32Array(W * H));
+    skyEnd = 0;
+    for (let i = 0; i < W * H; i++) if (rim[i] > 0 && !worldZ[i]) skyEnd = ((i / W) | 0) + 1;
+    lap = Math.ceil(Math.max(2 * sunR + 1.96 * H, W + 0.5 * H)); // a lobe is out of view when it starts over
+    lobes = [[-1, CLOUDS.left], [0, CLOUDS.middle], [1, CLOUDS.right]].flatMap(([side, bank]) => bank.map(([a, b, c], n) =>
+      lobe(sunX + (side ? side * (sunR + a * H) : a * H), sky - b * H, c * H, n, side)));
+    paintClouds();
+  }
+
+  // Each lobe carries smaller ones around its upper edge. Kept as the pixels it covers,
+  // relative to its center: place, depth, and the way the surface faces.
+  function lobe(x, y, r, n, side) {
+    const reach = Math.ceil(r * 1.45) + 1, wide = reach * 2 + 1, top = new Float32Array(wide * wide).fill(-1);
+    const faceX = new Float32Array(wide * wide), faceY = new Float32Array(wide * wide);
+    const puff = (px, py, pr, z, sx, sy, keep) => {
+      for (let j = 0; j < wide; j++) for (let i = 0; i < wide; i++) {
+        const nx = (i - reach - px) / pr, ny = (j - reach - py) / pr, q = nx * nx + ny * ny;
         if (q > 1) continue;
-        const nz = Math.sqrt(1 - q), top = z + nz * r * 0.6;
-        if (top < depth[j * W + i]) continue;
-        depth[j * W + i] = top;
-        const ax = nx * (1 - keep) + sx * keep, ay = ny * (1 - keep) + sy * keep;
-        shade[j * W + i] = -side * ax * 0.62 - ay * 0.8;
+        const up = z + Math.sqrt(1 - q) * pr * 0.6, k = j * wide + i;
+        if (up < top[k]) continue;
+        top[k] = up;
+        faceX[k] = (nx * (1 - keep) + sx * keep) * 0.62;
+        faceY[k] = (ny * (1 - keep) + sy * keep) * 0.8;
       }
     };
-    lobes.forEach((l, n) => {
-      const base = 40 + n * 6;
-      puff(l.x, l.y, l.r, base, 0, 0, 0);
-      const count = Math.max(5, Math.round(l.r / 2.6));
-      for (let k = 0; k < count; k++) {
-        const a = -Math.PI * (0.02 + 0.96 * ((k + 0.5 * hash(k, n, side)) / count)), far = 0.72 + 0.2 * hash(k, n, 5);
-        const ux = Math.cos(a) * far, uy = Math.sin(a) * far, cr = l.r * (0.26 + 0.2 * hash(k, n, 6));
-        puff(l.x + ux * l.r, l.y + uy * l.r, cr, base + 1, ux, uy, 0.55);
+    const base = 40 + n * 6, count = Math.max(5, Math.round(r / 2.6));
+    puff(0, 0, r, base, 0, 0, 0);
+    for (let k = 0; k < count; k++) {
+      const a = -Math.PI * (0.02 + 0.96 * ((k + 0.5 * hash(k, n, side)) / count)), far = 0.72 + 0.2 * hash(k, n, 5);
+      const ux = Math.cos(a) * far, uy = Math.sin(a) * far;
+      puff(ux * r, uy * r, r * (0.26 + 0.2 * hash(k, n, 6)), base + 1, ux, uy, 0.55);
+    }
+    const dots = Int32Array.from(top.keys()).filter((k) => top[k] >= 0), pick = (from) => Float32Array.from(dots, (k) => from[k]);
+    return {
+      x, y, reach, phase: hash(n, side, 50) * TURN, pace: (0.22 + 0.14 * hash(n, side, 51)) * STEPS, atX: NaN, atY: NaN,
+      dx: Int16Array.from(dots, (k) => (k % wide) - reach), dy: Int16Array.from(dots, (k) => ((k / wide) | 0) - reach),
+      top: pick(top), faceX: pick(faceX), faceY: pick(faceY),
+    };
+  }
+
+  // Moves every lobe to its place on the breeze and repaints the sky if any of them crossed a pixel.
+  // The clouds pass behind the sun, which lights the side that faces it.
+  function paintClouds() {
+    let moved = false;
+    for (const l of lobes) {
+      const swell = l.phase + blown * l.pace, far = l.x + blown * BREEZE * H + (sin(swell) - sin(l.phase)) * HEAVE * H;
+      const x = Math.round((((far + l.reach) % lap) + lap) % lap) - l.reach;
+      const y = Math.round(l.y + (sin(swell + TURN / 4) - sin(l.phase + TURN / 4)) * HEAVE * H);
+      if (x !== l.atX || y !== l.atY) moved = true;
+      l.atX = x;
+      l.atY = y;
+    }
+    if (!moved) return;
+    const end = skyEnd * W;
+    backdrop.set(open);
+    covered.fill(0);
+    depth.fill(-1);
+    for (const l of lobes) {
+      if (l.atX - l.reach >= W || l.atX + l.reach < 0) continue;
+      for (let k = 0; k < l.dx.length; k++) {
+        const x = l.atX + l.dx[k], y = l.atY + l.dy[k], i = y * W + x;
+        if (x < 0 || x >= W || i < 0 || i >= end || rim[i] <= 0 || l.top[k] < depth[i]) continue;
+        depth[i] = l.top[k];
+        shadeX[i] = l.faceX[k];
+        shadeY[i] = l.faceY[k];
+        grain[i] = (l.dy[k] & 3) * 4 + (l.dx[k] & 3); // the dither travels with the cloud
+        covered[i] = 1;
       }
-    });
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      if (depth[y * W + x] < 0) continue;
-      covered[y * W + x] = 1;
+    }
+    for (let y = 0; y < skyEnd; y++) {
       const mist = smooth((sky + 2 - y) / (H * 0.16));
-      put(x, y, 1.4 + (clamp(1.7 - shade[y * W + x] * 2.6, 0, 3.4) - 1.4) * mist);
+      for (let x = 0; x < W; x++) {
+        const i = y * W + x;
+        if (!covered[i]) continue;
+        const shade = -clamp((x + 0.5 - sunX) / (sunR * 0.8), -1, 1) * shadeX[i] - shadeY[i];
+        const lit = 1.4 + (clamp(1.7 - shade * 2.6, 0, 3.4) - 1.4) * mist;
+        const v = Math.max(lit, 2.3 * smooth(1.15 - rim[i] / (H * 0.035))), step = v | 0; // the glow keeps the sun's edge clear
+        backdrop[i] = RAMP[v - step > (BAYER[grain[i]] - 0.5) / 2.2 + 0.5 ? step + 1 : step];
+      }
     }
   }
 
@@ -383,6 +440,7 @@ export function createField(canvas) {
     const edge = spread(front), soft = 0.25 + edge * 0.12;
     if (speed) rings.push({ away, r: edge, wide: 0.15 + edge * 0.08, way: Math.sign(speed), power: Math.min(1, Math.abs(speed) * BACK) * (1 - 0.6 * front), turn: true });
 
+    if (!still) { blown += dt; paintClouds(); }
     px.set(backdrop);
     const wx = still ? 0 : (t * 0.95 * STEPS) | 0, wz = still ? 0 : (t * 0.21 * STEPS) | 0;
     for (let k = 0; k < at.length; k++) {
@@ -406,6 +464,7 @@ export function createField(canvas) {
     if (speed && front > 0.66) {
       const r = ((front - 0.66) / 0.34) * 0.72 - 0.06, power = Math.min(1, Math.abs(speed) * BACK) * 1.5;
       for (let k = 0; k < haloAt.length; k++) {
+        if (covered[haloAt[k]]) continue;
         const q = ((haloFar[k] - r) * Math.sign(speed)) / 0.045;
         if (q <= -8 || q >= 3) continue;
         const v = clamp(halo[k] - WAVE[((q + 8) * 32) | 0] * power, 0, TOP), i = v | 0, spot = haloAt[k];
