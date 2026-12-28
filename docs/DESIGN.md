@@ -89,7 +89,7 @@ A stale value the answer explicitly rejects doesn't count against it: "Pacific n
 
 ## Roadmap
 
-- Longer histories (more filler, more sessions) to stress retrieval at scale.
+- ~~Longer histories to stress retrieval at scale.~~ Done: the `long` split (`long.jsonl`) puts each of the 54 dev scenarios among 30-40 extra filler sessions (about 170 turns per scenario instead of about 30), with at least 10 after the last update so recency alone no longer finds it. Probes are unchanged, so scores compare directly with `dev`.
 - Free-form ripple questions with an LLM judge, alongside the string scorer.
 - More domains: contact details, pets, school programs, relationships.
 - Cost and latency per system on the leaderboard (timings are already recorded per question).

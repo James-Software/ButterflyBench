@@ -151,7 +151,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     r = sub.add_parser("run", help="run one memory system")
     r.add_argument("--system", required=True, choices=sorted(ADAPTERS))
-    r.add_argument("--split", default="mini", choices=["mini", "dev", "test", "handwritten", "all"])
+    r.add_argument("--split", default="mini", choices=["mini", "dev", "test", "handwritten", "long", "all"])
     r.add_argument("--data", default=str(DEFAULT_DATA))
     r.add_argument("--answer-mode", default="reader", choices=["reader", "native", "context"])
     r.add_argument("--reader", default=None, help="provider:model, e.g. openai:gpt-6-luna (env RIPPLEBENCH_READER)")
