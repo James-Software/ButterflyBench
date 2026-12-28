@@ -5,13 +5,6 @@
   font-display: swap;
 }
 
-@font-face {
-  font-family: "Pixelify Sans";
-  src: url("/pixelify-sans.woff2") format("woff2");
-  font-weight: 400 700;
-  font-display: swap;
-}
-
 :root {
   color-scheme: only light;
   --ink: #2e2705;
@@ -67,7 +60,7 @@ body {
 .sky button { pointer-events: auto; }
 /* The mark is the one pure black on the page. */
 .mark { display: block; width: 48px; height: 48px; margin-bottom: 18px; }
-h1 { font: 500 clamp(48px, min(6.4vw, 9.4svh), 80px)/1 "Pixelify Sans", "Instrument Sans", sans-serif; letter-spacing: -0.02em; }
+h1 { font: 600 clamp(48px, min(6.4vw, 9.4svh), 80px)/1 "Instrument Sans", system-ui, sans-serif; letter-spacing: -0.045em; }
 .lede { max-width: 26em; margin-top: 16px; font-size: clamp(17px, 1.5vw, 20px); line-height: 1.45; color: var(--soft); text-wrap: balance; }
 
 .facts { display: grid; grid-template-columns: repeat(4, 116px); margin-top: clamp(24px, 4.4svh, 48px); }
