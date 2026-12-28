@@ -6,6 +6,7 @@ RippleScore is the harmonic mean of five family scores: the changed fact itself 
 
 | System | Type | Split | Answered by | RippleScore (95% CI) | Direct | Ripple hop 1 | Ripple hop 2 | Invalidated | Stable | Reversal | Stale | Questions |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
+| full-context | method | long | openrouter:deepseek/deepseek-v4.1-flash | can't run | – | – | – | – | – | – | – | 419 |
 | full-context | method | mini | openrouter:deepseek/deepseek-v4.1-flash | **88.0** (81.2–93.8) | 100.0 | 77.3 | 86.4 | 75.0 | 96.9 | 91.7 | 1.6 | 188 |
 
 ## Memory systems
@@ -19,6 +20,8 @@ RippleScore is the harmonic mean of five family scores: the changed fact itself 
 
 | System | Type | Split | Answered by | RippleScore (95% CI) | Direct | Ripple hop 1 | Ripple hop 2 | Invalidated | Stable | Reversal | Stale | Questions |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
+| bm25 | method | long | openrouter:deepseek/deepseek-v4.1-flash | **0.0** (0.0–2.2) | 31.5 | 0.0 | 0.0 | 32.9 | 68.1 | 52.6 | 27.2 | 419 |
+| null | method | long | openrouter:deepseek/deepseek-v4.1-flash | **0.0** (0.0–0.0) | 0.0 | 0.0 | 0.0 | 100.0 | 0.0 | 0.0 | 0.0 | 419 |
 | bm25 | method | mini | openrouter:deepseek/deepseek-v4.1-flash | **0.0** (0.0–18.7) | 29.2 | 0.0 | 0.0 | 21.9 | 78.1 | 66.7 | 28.2 | 188 |
 | null | method | mini | openrouter:deepseek/deepseek-v4.1-flash | **0.0** (0.0–0.0) | 0.0 | 0.0 | 0.0 | 100.0 | 0.0 | 0.0 | 0.0 | 188 |
 

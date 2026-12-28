@@ -1,0 +1,242 @@
+{
+  "n_probes": 419,
+  "n_scenarios": 54,
+  "overall": {
+    "n": 419,
+    "accuracy": 0.1671,
+    "score": 0.0107,
+    "stale_rate": 0.0,
+    "evidence_recall": 0.0,
+    "stale_contamination": 0.0
+  },
+  "ripple_score": 0.0,
+  "ripple_score_ci95": [
+    0.0,
+    0.0
+  ],
+  "family_scores": {
+    "direct": 0.0,
+    "ripple": 0.0,
+    "invalidated": 1.0,
+    "stable": 0.0,
+    "reversal": 0.0
+  },
+  "ripple_gap": 0.0,
+  "outcomes": {
+    "abstain": 349,
+    "correct": 70
+  },
+  "ripple_by_hop": {
+    "1": 0.0,
+    "2": 0.0
+  },
+  "by_kind": {
+    "direct": {
+      "n": 54,
+      "accuracy": 0.0,
+      "score": 0.0,
+      "stale_rate": 0.0,
+      "evidence_recall": 0.0,
+      "stale_contamination": 0.0
+    },
+    "invalidated": {
+      "n": 70,
+      "accuracy": 1.0,
+      "score": 1.0,
+      "stale_rate": 0.0,
+      "evidence_recall": 0.0,
+      "stale_contamination": 0.0
+    },
+    "ripple": {
+      "n": 127,
+      "accuracy": 0.0,
+      "score": -0.5157,
+      "stale_rate": 0.0,
+      "evidence_recall": 0.0,
+      "stale_contamination": 0.0
+    },
+    "stable": {
+      "n": 168,
+      "accuracy": 0.0,
+      "score": 0.0,
+      "stale_rate": 0.0,
+      "evidence_recall": 0.0,
+      "stale_contamination": null
+    }
+  },
+  "by_hop": {
+    "0": {
+      "n": 195,
+      "accuracy": 0.0,
+      "score": 0.0,
+      "stale_rate": 0.0,
+      "evidence_recall": 0.0,
+      "stale_contamination": 0.0
+    },
+    "1": {
+      "n": 169,
+      "accuracy": 0.4142,
+      "score": 0.2308,
+      "stale_rate": 0.0,
+      "evidence_recall": 0.0,
+      "stale_contamination": 0.0
+    },
+    "2": {
+      "n": 55,
+      "accuracy": 0.0,
+      "score": -0.6273,
+      "stale_rate": 0.0,
+      "evidence_recall": 0.0,
+      "stale_contamination": 0.0
+    }
+  },
+  "by_family": {
+    "direct": {
+      "n": 54,
+      "accuracy": 0.0,
+      "score": 0.0,
+      "stale_rate": 0.0,
+      "evidence_recall": 0.0,
+      "stale_contamination": 0.0
+    },
+    "invalidated": {
+      "n": 70,
+      "accuracy": 1.0,
+      "score": 1.0,
+      "stale_rate": 0.0,
+      "evidence_recall": 0.0,
+      "stale_contamination": 0.0
+    },
+    "reversal": {
+      "n": 57,
+      "accuracy": 0.0,
+      "score": -0.2719,
+      "stale_rate": 0.0,
+      "evidence_recall": 0.0,
+      "stale_contamination": null
+    },
+    "ripple": {
+      "n": 97,
+      "accuracy": 0.0,
+      "score": -0.5155,
+      "stale_rate": 0.0,
+      "evidence_recall": 0.0,
+      "stale_contamination": 0.0
+    },
+    "stable": {
+      "n": 141,
+      "accuracy": 0.0,
+      "score": 0.0,
+      "stale_rate": 0.0,
+      "evidence_recall": 0.0,
+      "stale_contamination": null
+    }
+  },
+  "by_domain": {
+    "diet_change": {
+      "n": 67,
+      "accuracy": 0.194,
+      "score": -0.1194,
+      "stale_rate": 0.0,
+      "evidence_recall": 0.0,
+      "stale_contamination": 0.0
+    },
+    "job_change": {
+      "n": 70,
+      "accuracy": 0.2143,
+      "score": 0.2143,
+      "stale_rate": 0.0,
+      "evidence_recall": 0.0,
+      "stale_contamination": 0.0
+    },
+    "relocation_intl": {
+      "n": 73,
+      "accuracy": 0.1918,
+      "score": 0.1918,
+      "stale_rate": 0.0,
+      "evidence_recall": 0.0,
+      "stale_contamination": 0.0
+    },
+    "relocation_us": {
+      "n": 76,
+      "accuracy": 0.1447,
+      "score": 0.0658,
+      "stale_rate": 0.0,
+      "evidence_recall": 0.0,
+      "stale_contamination": 0.0
+    },
+    "schedule_change": {
+      "n": 75,
+      "accuracy": 0.1467,
+      "score": -0.1267,
+      "stale_rate": 0.0,
+      "evidence_recall": 0.0,
+      "stale_contamination": 0.0
+    },
+    "transport_change": {
+      "n": 58,
+      "accuracy": 0.1034,
+      "score": -0.2069,
+      "stale_rate": 0.0,
+      "evidence_recall": 0.0,
+      "stale_contamination": 0.0
+    }
+  },
+  "by_update_style": {
+    "chain": {
+      "n": 103,
+      "accuracy": 0.2913,
+      "score": 0.1456,
+      "stale_rate": 0.0,
+      "evidence_recall": 0.0,
+      "stale_contamination": 0.0
+    },
+    "explicit": {
+      "n": 108,
+      "accuracy": 0.1944,
+      "score": 0.0093,
+      "stale_rate": 0.0,
+      "evidence_recall": 0.0,
+      "stale_contamination": 0.0
+    },
+    "implicit": {
+      "n": 100,
+      "accuracy": 0.19,
+      "score": 0.04,
+      "stale_rate": 0.0,
+      "evidence_recall": 0.0,
+      "stale_contamination": 0.0
+    },
+    "reversal": {
+      "n": 108,
+      "accuracy": 0.0,
+      "score": -0.1435,
+      "stale_rate": 0.0,
+      "evidence_recall": 0.0,
+      "stale_contamination": 0.0
+    }
+  },
+  "system": "null",
+  "split": "long",
+  "answer_mode": "reader",
+  "reader": "openrouter:deepseek/deepseek-v4.1-flash",
+  "reader_model_version": "deepseek/deepseek-v4.1-flash",
+  "adapter_options": {},
+  "context_budget": 1500,
+  "category": "method",
+  "deployment": "method",
+  "ceiling": false,
+  "is_ceiling": false,
+  "run_id": "null-long-reader-52372727617",
+  "errors": 0,
+  "reader_usage": {
+    "prompt_tokens": 84530,
+    "completion_tokens": 13295,
+    "calls": 419
+  },
+  "adapter_usage": null,
+  "merged_from": [
+    "shard-1",
+    "shard-2"
+  ]
+}

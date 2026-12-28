@@ -249,3 +249,20 @@ def test_budget_truncates_other_methods(tmp_path):
     recs = [json.loads(line) for line in open(tmp_path / "rc" / "records.jsonl")]
     assert any(r["truncated"] for r in recs)
     assert all(len(r["context"]) <= 200 for r in recs)
+
+
+def test_merge_cannot_run_counts_all_shards(tmp_path):
+    from ripplebench.adapters import get_adapter
+    from ripplebench.runner import RunConfig, merge_runs, run_benchmark
+    from ripplebench.schema import load_split
+
+    scns = load_split("data/ripplebench-v0.1", "long")[:4]
+    dirs = []
+    for i in (1, 2):
+        cfg = RunConfig(system="full-context", split="long", answer_mode="reader", run_id=f"s{i}", context_budget=1500)
+        run_benchmark(get_adapter("full-context"), scns[i - 1::2], cfg, reader=object(), out_dir=tmp_path,
+                      log=lambda m: None)
+        dirs.append(tmp_path / f"s{i}")
+    m = merge_runs(dirs, tmp_path / "m")
+    assert m["n_probes"] == sum(len(s.probes) for s in scns) and m["n_scenarios"] == 4
+    assert m["status"].startswith("can't run: 4 of 4")

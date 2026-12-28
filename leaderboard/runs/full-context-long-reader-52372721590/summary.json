@@ -1,0 +1,27 @@
+{
+  "system": "full-context",
+  "split": "long",
+  "answer_mode": "reader",
+  "reader": "openrouter:deepseek/deepseek-v4.1-flash",
+  "run_id": "full-context-long-reader-52372721590",
+  "ripple_score": null,
+  "family_scores": {},
+  "overall": {},
+  "n_probes": 419,
+  "n_scenarios": 54,
+  "context_budget": 1500,
+  "cannot_run": true,
+  "can_run": false,
+  "status": "can't run: 54 of 54 conversations are longer than the 1,500-token memory budget, and this method needs the whole conversation",
+  "errors": 0,
+  "adapter_options": {},
+  "category": "method",
+  "deployment": "method",
+  "ceiling": true,
+  "is_ceiling": true,
+  "merged_from": [
+    "shard-1",
+    "shard-2"
+  ],
+  "n_over_budget": 54
+}

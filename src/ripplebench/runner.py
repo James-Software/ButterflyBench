@@ -68,6 +68,11 @@ def fit_to_budget(context: str, budget_tokens: int) -> tuple[str, bool]:
     return "\n".join(kept), True
 
 
+def _cannot_run_status(over: int, total: int, budget) -> str:
+    return (f"can't run: {over} of {total} conversations are longer than the "
+            f"{budget or 0:,}-token memory budget, and this method needs the whole conversation")
+
+
 def cannot_run_summary(config: RunConfig, scenarios: list[Scenario], over: int) -> dict:
     budget = config.context_budget
     summary = {
@@ -84,8 +89,8 @@ def cannot_run_summary(config: RunConfig, scenarios: list[Scenario], over: int) 
         "context_budget": budget,
         "cannot_run": True,
         "can_run": False,
-        "status": f"can't run: {over} of {len(scenarios)} conversations are longer than the "
-        f"{budget:,}-token memory budget, and this method needs the whole conversation",
+        "n_over_budget": over,
+        "status": _cannot_run_status(over, len(scenarios), budget),
         "errors": 0,
         "adapter_options": config.adapter_options,
     }
@@ -329,8 +334,15 @@ def merge_runs(run_dirs: list[str | Path], out_dir: str | Path) -> dict:
         for r in records:
             fh.write(json.dumps(r, ensure_ascii=False) + "\n")
     if meta.get("cannot_run"):
+        parts = [json.loads((Path(d) / "summary.json").read_text()) for d in run_dirs
+                 if (Path(d) / "summary.json").exists()]
         summary = dict(meta)
-        summary.update({"run_id": out.name, "merged_from": [Path(d).name for d in run_dirs]})
+        n_scn = sum(p.get("n_scenarios") or 0 for p in parts)
+        over = sum(p.get("n_over_budget") or 0 for p in parts)
+        summary.update({"run_id": out.name, "merged_from": [Path(d).name for d in run_dirs],
+                        "n_probes": sum(p.get("n_probes") or 0 for p in parts),
+                        "n_scenarios": n_scn, "n_over_budget": over,
+                        "status": _cannot_run_status(over, n_scn, meta.get("context_budget"))})
         (out / "summary.json").write_text(json.dumps(summary, indent=2))
         return summary
     answered = any("answer" in r for r in records)
