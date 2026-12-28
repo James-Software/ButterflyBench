@@ -30,6 +30,9 @@ from ripplebench.scoring import context_flags, score_answer, summarize
 
 ANSWER_MODES = ("reader", "native", "context")
 CONTEXT_CHARS_SAVED = 2000
+CHARS_PER_TOKEN = 4
+# Default memory budget (tokens) for splits whose histories are longer than it.
+DEFAULT_CONTEXT_BUDGETS = {"long": 1500}
 
 
 @dataclass
@@ -42,6 +45,51 @@ class RunConfig:
     adapter_options: dict = field(default_factory=dict)
     limit: int | None = None
     notes: str = ""
+    context_budget: int | None = None  # tokens of memory the reader may see
+
+
+def history_tokens(scn: Scenario) -> int:
+    """Rough token count of a scenario's whole conversation (chars / 4)."""
+    return sum(len(s.transcript()) for s in scn.sessions) // CHARS_PER_TOKEN
+
+
+def fit_to_budget(context: str, budget_tokens: int) -> tuple[str, bool]:
+    """Cut ``context`` to the budget at a line boundary, keeping its order
+    (adapters return the most relevant memory first)."""
+    limit = budget_tokens * CHARS_PER_TOKEN
+    if len(context) <= limit:
+        return context, False
+    kept, used = [], 0
+    for line in context.split("\n"):
+        if used + len(line) + 1 > limit:
+            break
+        kept.append(line)
+        used += len(line) + 1
+    return "\n".join(kept), True
+
+
+def cannot_run_summary(config: RunConfig, scenarios: list[Scenario], over: int) -> dict:
+    budget = config.context_budget
+    summary = {
+        "system": config.system,
+        "split": config.split,
+        "answer_mode": config.answer_mode,
+        "reader": config.reader if config.answer_mode == "reader" else None,
+        "run_id": config.run_id,
+        "ripple_score": None,
+        "family_scores": {},
+        "overall": {},
+        "n_probes": sum(len(s.probes) for s in scenarios),
+        "n_scenarios": len(scenarios),
+        "context_budget": budget,
+        "cannot_run": True,
+        "can_run": False,
+        "status": f"can't run: {over} of {len(scenarios)} conversations are longer than the "
+        f"{budget:,}-token memory budget, and this method needs the whole conversation",
+        "errors": 0,
+        "adapter_options": config.adapter_options,
+    }
+    return tag_summary(summary)
 
 
 def tag_summary(summary: dict) -> dict:
@@ -93,6 +141,13 @@ def run_benchmark(
 
     run_dir = Path(out_dir) / config.run_id
     run_dir.mkdir(parents=True, exist_ok=True)
+    if config.context_budget and getattr(adapter, "needs_full_history", False):
+        over = sum(history_tokens(s) > config.context_budget for s in scenarios)
+        if over:
+            summary = cannot_run_summary(config, scenarios, over)
+            log(summary["status"])
+            (run_dir / "summary.json").write_text(json.dumps(summary, indent=2))
+            return summary
     rec_path = run_dir / "records.jsonl"
     (run_dir / "run.json").write_text(
         json.dumps(
@@ -158,6 +213,7 @@ def run_benchmark(
             "reader_usage": getattr(reader, "usage", None),
             "adapter_usage": getattr(adapter, "usage", None),
             "adapter_options": config.adapter_options,
+            "context_budget": config.context_budget,
         }
     )
     tag_summary(summary)
@@ -178,10 +234,14 @@ def _run_scenario(adapter: MemoryAdapter, scn: Scenario, config: RunConfig, read
         t1 = time.monotonic()
         res = adapter.retrieve(probe.question)
         retrieve_s = time.monotonic() - t1
+        full_chars = len(res.context)
+        context, truncated = res.context, False
+        if config.context_budget:
+            context, truncated = fit_to_budget(res.context, config.context_budget)
 
         answer = None
         if config.answer_mode == "reader":
-            answer = reader.answer(probe.question, res.context, scn.persona, scn.ask_date)
+            answer = reader.answer(probe.question, context, scn.persona, scn.ask_date)
         elif config.answer_mode == "native":
             answer = res.native_answer
 
@@ -198,10 +258,11 @@ def _run_scenario(adapter: MemoryAdapter, scn: Scenario, config: RunConfig, read
             "stale": probe.stale,
             "expects_unknown": probe.expects_unknown,
             "n_options": len(probe.options),
-            "context": res.context[:CONTEXT_CHARS_SAVED],
-            "context_chars": len(res.context),
+            "context": context[:CONTEXT_CHARS_SAVED],
+            "context_chars": full_chars,
+            "truncated": truncated,
             "has_stale_evidence": bool(probe.stale_evidence),
-            **context_flags(probe, res.context),
+            **context_flags(probe, context),
             "retrieve_s": round(retrieve_s, 3),
             "ingest_s": round(ingest_s, 3),
         }
@@ -267,9 +328,14 @@ def merge_runs(run_dirs: list[str | Path], out_dir: str | Path) -> dict:
     with open(out / "records.jsonl", "w", encoding="utf-8") as fh:
         for r in records:
             fh.write(json.dumps(r, ensure_ascii=False) + "\n")
+    if meta.get("cannot_run"):
+        summary = dict(meta)
+        summary.update({"run_id": out.name, "merged_from": [Path(d).name for d in run_dirs]})
+        (out / "summary.json").write_text(json.dumps(summary, indent=2))
+        return summary
     answered = any("answer" in r for r in records)
     summary = summarize(records, answered=answered)
-    for k in ("system", "split", "answer_mode", "reader", "reader_model_version", "adapter_options"):
+    for k in ("system", "split", "answer_mode", "reader", "reader_model_version", "adapter_options", "context_budget"):
         if k in meta:
             summary[k] = meta[k]
     tag_summary(summary)

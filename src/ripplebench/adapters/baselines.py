@@ -53,6 +53,7 @@ class NullAdapter(MemoryAdapter):
 
 class FullContextAdapter(_TurnStore):
     name = "full-context"
+    needs_full_history = True
 
     def retrieve(self, question):
         return RetrievalResult(context="\n".join(self.lines), items=list(self.lines))

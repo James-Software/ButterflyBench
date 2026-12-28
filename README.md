@@ -34,7 +34,7 @@ Changes are phrased four ways: **explicit** ("I moved to Seattle"), **implicit**
 | Scenarios | 372 (360 generated, 12 hand-written) |
 | Questions | 2,913: 372 direct, 917 ripple (561 hop 1, 356 hop 2), 500 invalidated, 1,124 stable (183 of them reversal checks) |
 | Domains | US moves, international moves, job changes, diet changes, transport changes, work-schedule changes |
-| Splits | `mini` (24, one per domain × style), `dev` (54), `test` (306), `handwritten` (12), `long` (the 54 dev scenarios, each with 30-40 extra filler sessions, for retrieval at scale; not part of `all`) |
+| Splits | `mini` (24, one per domain × style), `dev` (54), `test` (306), `handwritten` (12), `long` (the 54 dev scenarios, each with 30-40 extra filler sessions; not part of `all`). On `long` the reader sees at most 1,500 tokens of memory, less than any of its conversations (about 2,400-3,300 tokens), so passing the whole conversation can't run there |
 
 Scenarios are generated from hand-checked world-knowledge tables (time zones, which states tax wages, currencies, driving side, company headquarters) and pass a validator that checks, among other things, that no question leaks its answer, that the update never restates a dependent fact, and that filler never mentions one. See [data/README.md](data/README.md).
 

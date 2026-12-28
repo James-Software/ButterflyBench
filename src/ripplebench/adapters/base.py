@@ -45,6 +45,10 @@ class RetrievalResult:
 
 
 class MemoryAdapter(ABC):
+    # True for methods defined as "give the reader the whole conversation";
+    # they cannot run when the conversation is longer than the memory budget.
+    needs_full_history: bool = False
+
     #: Short name used on the command line and the leaderboard.
     name: str = "base"
     #: Environment variables that must be set for a real run.

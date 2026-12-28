@@ -1,141 +1,22 @@
 {
-  "n_probes": 419,
-  "n_scenarios": 54,
-  "overall": {
-    "n": 419,
-    "evidence_recall": 1.0,
-    "stale_contamination": 0.9238
-  },
-  "by_kind": {
-    "direct": {
-      "n": 54,
-      "evidence_recall": 1.0,
-      "stale_contamination": 0.6279
-    },
-    "invalidated": {
-      "n": 70,
-      "evidence_recall": 1.0,
-      "stale_contamination": 1.0
-    },
-    "ripple": {
-      "n": 127,
-      "evidence_recall": 1.0,
-      "stale_contamination": 1.0
-    },
-    "stable": {
-      "n": 168,
-      "evidence_recall": 1.0,
-      "stale_contamination": null
-    }
-  },
-  "by_hop": {
-    "0": {
-      "n": 195,
-      "evidence_recall": 1.0,
-      "stale_contamination": 0.6279
-    },
-    "1": {
-      "n": 169,
-      "evidence_recall": 1.0,
-      "stale_contamination": 1.0
-    },
-    "2": {
-      "n": 55,
-      "evidence_recall": 1.0,
-      "stale_contamination": 1.0
-    }
-  },
-  "by_family": {
-    "direct": {
-      "n": 54,
-      "evidence_recall": 1.0,
-      "stale_contamination": 0.6279
-    },
-    "invalidated": {
-      "n": 70,
-      "evidence_recall": 1.0,
-      "stale_contamination": 1.0
-    },
-    "reversal": {
-      "n": 57,
-      "evidence_recall": 1.0,
-      "stale_contamination": null
-    },
-    "ripple": {
-      "n": 97,
-      "evidence_recall": 1.0,
-      "stale_contamination": 1.0
-    },
-    "stable": {
-      "n": 141,
-      "evidence_recall": 1.0,
-      "stale_contamination": null
-    }
-  },
-  "by_domain": {
-    "diet_change": {
-      "n": 67,
-      "evidence_recall": 1.0,
-      "stale_contamination": 0.9737
-    },
-    "job_change": {
-      "n": 70,
-      "evidence_recall": 1.0,
-      "stale_contamination": 0.8684
-    },
-    "relocation_intl": {
-      "n": 73,
-      "evidence_recall": 1.0,
-      "stale_contamination": 0.9722
-    },
-    "relocation_us": {
-      "n": 76,
-      "evidence_recall": 1.0,
-      "stale_contamination": 0.9091
-    },
-    "schedule_change": {
-      "n": 75,
-      "evidence_recall": 1.0,
-      "stale_contamination": 0.9189
-    },
-    "transport_change": {
-      "n": 58,
-      "evidence_recall": 1.0,
-      "stale_contamination": 0.8929
-    }
-  },
-  "by_update_style": {
-    "chain": {
-      "n": 103,
-      "evidence_recall": 1.0,
-      "stale_contamination": 0.9571
-    },
-    "explicit": {
-      "n": 108,
-      "evidence_recall": 1.0,
-      "stale_contamination": 0.9701
-    },
-    "implicit": {
-      "n": 100,
-      "evidence_recall": 1.0,
-      "stale_contamination": 0.9538
-    },
-    "reversal": {
-      "n": 108,
-      "evidence_recall": 1.0,
-      "stale_contamination": 0.0
-    }
-  },
   "system": "full-context",
   "split": "long",
   "answer_mode": "context",
   "reader": null,
   "run_id": "full-context-long-context",
+  "ripple_score": null,
+  "family_scores": {},
+  "overall": {},
+  "n_probes": 419,
+  "n_scenarios": 54,
+  "context_budget": 1500,
+  "cannot_run": true,
+  "can_run": false,
+  "status": "can't run: 54 of 54 conversations are longer than the 1,500-token memory budget, and this method needs the whole conversation",
   "errors": 0,
-  "reader_model_version": null,
   "adapter_options": {},
   "category": "method",
   "deployment": "method",
-  "is_ceiling": true,
-  "ceiling": true
+  "ceiling": true,
+  "is_ceiling": true
 }

@@ -49,6 +49,8 @@ Adapters return *retrieved memory*. A single fixed **reader** model answers ever
 
 The `full-context` baseline with a reader shows how well the reader itself handles changes when nothing is hidden from it; it is the practical ceiling for reader mode. The `null` baseline shows what the reader gets by guessing.
 
+Memory budget. A run can cap the memory the reader sees (`--context-budget`, in tokens counted as characters / 4); the `long` split uses 1,500 tokens by default, which is less than every long conversation. Retrieved memory over the budget is cut at a line boundary, keeping its order. Full-context is defined as the whole conversation, so it reports "can't run" instead of being cut. Full-context is the ceiling reference on the other splits, not a ranked entry.
+
 Native answers (`--answer-mode native`) are free text, often long; the leaderboard marks them "system itself" so they aren't mistaken for reader-mode rows.
 
 ## Scoring

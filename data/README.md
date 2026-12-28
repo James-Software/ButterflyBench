@@ -10,7 +10,9 @@ License: CC BY 4.0. All people and conversations are fictional. Company names in
 | `dev.jsonl` | 54 | tuning and debugging |
 | `test.jsonl` | 306 | reported results |
 | `handwritten.jsonl` | 12 | messier, hand-written conversations; report separately |
-| `long.jsonl` | 54 | every dev scenario (id + `-long`) buried in 30-40 extra filler sessions, at least 10 of them after the last update; same probes; for retrieval at scale |
+| `long.jsonl` | 54 | every dev scenario (id + `-long`) buried in 30-40 extra filler sessions, at least 10 of them after the last update; same probes; run with a 1,500-token memory budget (see below) |
+
+On `long`, `ripplebench run` caps the memory the reader sees at 1,500 tokens (`--context-budget`, chars / 4). Every long conversation is longer than that, so full-context reports "can't run"; other systems' retrieved memory is cut at a line boundary when it is over the budget (`truncated` in each record).
 
 `ripplebench run --split all` loads dev, test and handwritten (not mini, which is inside dev, and not long, which repeats dev's probes).
 

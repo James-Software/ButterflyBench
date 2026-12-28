@@ -47,8 +47,8 @@ Evidence recall: retrieved memory contains the current fact a question depends o
 | bm25 | method | all | 53.7 | 74.0 | 2913 |
 | recency | method | all | 42.3 | 2.6 | 2913 |
 | null | method | all | 0.0 | 0.0 | 2913 |
-| full-context | method | long | 100.0 | 92.4 | 419 |
-| cognee (pipeline=chunks, top_k=8) | self-hosted | long | 94.8 | 92.4 | 419 |
 | bm25 | method | long | 43.7 | 68.1 | 419 |
+| full-context | method | long | can't run | can't run | 419 |
+| null | method | long | 0.0 | 0.0 | 419 |
 | recency | method | long | 0.0 | 0.0 | 419 |
 

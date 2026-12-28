@@ -35,7 +35,7 @@ def _parse_options(pairs: list[str]) -> dict:
 
 def cmd_run(args) -> int:
     from ripplebench.readers import get_reader
-    from ripplebench.runner import RunConfig, default_run_id, run_benchmark
+    from ripplebench.runner import DEFAULT_CONTEXT_BUDGETS, RunConfig, default_run_id, run_benchmark
     from ripplebench.schema import load_split
 
     scenarios = load_split(args.data, args.split)
@@ -74,6 +74,8 @@ def cmd_run(args) -> int:
         run_id=run_id,
         adapter_options={k: v for k, v in options.items() if k != "run_id"},
         limit=args.limit,
+        context_budget=(DEFAULT_CONTEXT_BUDGETS.get(args.split) if args.context_budget is None
+                        else args.context_budget or None),
     )
     print(f"RippleBench: {args.system} on {len(scenarios)} {args.split} scenarios ({args.answer_mode}); run {run_id}")
     try:
@@ -169,6 +171,8 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--answer-mode", default="reader", choices=["reader", "native", "context"])
     r.add_argument("--reader", default=None, help="provider:model, e.g. openai:gpt-6-luna (env RIPPLEBENCH_READER)")
     r.add_argument("--limit", type=int, default=None)
+    r.add_argument("--context-budget", type=int, default=None,
+                   help="tokens of memory the reader may see (default: 1500 on the long split, else no limit; 0 = none)")
     r.add_argument("--shard", default=None, help="run every n-th scenario, as i/n (for parallel jobs)")
     r.add_argument("--domain", action="append", help="only these domains (repeatable)")
     r.add_argument("--run-id", default=None, help="reuse to resume a run")

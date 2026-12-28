@@ -140,6 +140,9 @@ def render(summaries: list[dict], floors: dict[str, float | None] | None = None)
         ]
         for s in sorted(context_only, key=lambda s: (s["split"], -(s["overall"].get("evidence_recall") or 0))):
             o = s["overall"]
+            if s.get("cannot_run"):
+                lines.append(f"| {label(s)} | {kind(s)} | {s['split']} | can't run | can't run | {s['n_probes']} |")
+                continue
             lines.append(
                 f"| {label(s)} | {kind(s)} | {s['split']} | {_pct(o.get('evidence_recall'))} | "
                 f"{_pct(o.get('stale_contamination'))} | {s['n_probes']} |"

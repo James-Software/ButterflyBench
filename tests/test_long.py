@@ -215,3 +215,37 @@ def test_long_limits_apply(long):
     sc = copy.deepcopy(long[0])
     sc.sessions = [s for s in sc.sessions if not s.id.startswith(sc.id + "-f")]
     assert any("filler sessions, want 30-45" in e for e in validate([sc]))
+
+
+def test_full_context_cannot_run_over_budget(tmp_path):
+    from ripplebench.adapters import get_adapter
+    from ripplebench.runner import RunConfig, history_tokens, merge_runs, run_benchmark
+    from ripplebench.schema import load_split
+
+    scns = load_split("data/ripplebench-v0.1", "long")[:3]
+    assert all(history_tokens(s) > 1500 for s in scns)
+    cfg = RunConfig(system="full-context", split="long", answer_mode="context", run_id="fc", context_budget=1500)
+    s = run_benchmark(get_adapter("full-context"), scns, cfg, out_dir=tmp_path, log=lambda m: None)
+    assert s["cannot_run"] and s["can_run"] is False and s["ripple_score"] is None and s["ceiling"]
+    assert "can't run" in s["status"]
+    m = merge_runs([tmp_path / "fc"], tmp_path / "merged")
+    assert m["cannot_run"] and m["system"] == "full-context"
+
+
+def test_budget_truncates_other_methods(tmp_path):
+    from ripplebench.adapters import get_adapter
+    from ripplebench.runner import RunConfig, fit_to_budget, run_benchmark
+    from ripplebench.schema import load_split
+
+    text, cut = fit_to_budget("a" * 30 + "\n" + "b" * 30, 10)
+    assert cut and text == "a" * 30
+    assert fit_to_budget("short", 10) == ("short", False)
+    scns = load_split("data/ripplebench-v0.1", "long")[:2]
+    cfg = RunConfig(system="recency", split="long", answer_mode="context", run_id="rc", context_budget=50,
+                    adapter_options={"top_k": 40})
+    run_benchmark(get_adapter("recency", top_k=40), scns, cfg, out_dir=tmp_path, log=lambda m: None)
+    import json
+
+    recs = [json.loads(line) for line in open(tmp_path / "rc" / "records.jsonl")]
+    assert any(r["truncated"] for r in recs)
+    assert all(len(r["context"]) <= 200 for r in recs)
