@@ -30,6 +30,12 @@ An adversarial review of v0.1 found that a fixed rule (recall the root and stabl
 - Cognee can send its LLM calls to OpenRouter (`--opt llm=openrouter:<slug>`, or the workflow's `cognee_llm` input) with `OPENROUTER_API_KEY`. Per Cognee's docs this means LLM_PROVIDER=custom, an `openrouter/` model prefix and LLM_ENDPOINT=https://openrouter.ai/api/v1; embeddings are pinned to Cognee's local fastembed model so they don't fall back to OpenAI. Checked against cognee 1.6.19's own config classes.
 - New `openrouter:<slug>` reader. Readers now record the token counts the API reports (`reader_usage` in summary.json).
 
+## 2026-12-28 (first paid run, shards)
+
+- First Cognee graph run (DeepSeek V4.1 Flash on OpenRouter for both Cognee and the reader): one scenario took about 6 minutes, because Cognee makes LLM calls for every chat it remembers. At that pace a full 372-scenario run is about 37 hours on one machine.
+- The Benchmark workflow now splits a run across up to 20 parallel jobs (`shards` input) and merges them (`ripplebench merge`). `--shard i/n` does the same locally.
+- The Cognee adapter now counts the tokens and cost of Cognee's own LLM calls (`adapter_usage` in summary.json), using litellm's callbacks.
+
 ## Next
 
 - Live Cognee run on `mini`, then `test`, once `LLM_API_KEY` (or `COGNEE_API_KEY` + `COGNEE_SERVICE_URL`) is set as a repo secret.

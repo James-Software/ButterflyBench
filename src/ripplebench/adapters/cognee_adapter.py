@@ -213,6 +213,7 @@ class CogneeAdapter(MemoryAdapter):
             os.environ.setdefault("ENABLE_BACKEND_ACCESS_CONTROL", "false")
         if self.llm:
             configure_openrouter_env(self.llm.split(":", 1)[1])
+        self._track_llm_usage()
         try:
             import cognee  # noqa: PLC0415
         except ImportError as exc:
@@ -272,7 +273,45 @@ class CogneeAdapter(MemoryAdapter):
                 except OSError:
                     pass
 
+    def _track_llm_usage(self) -> None:
+        """Count the tokens of Cognee's own LLM calls, which go through litellm."""
+        self.usage = {"prompt_tokens": 0, "completion_tokens": 0, "calls": 0, "cost_usd": 0.0}
+        try:
+            import litellm  # noqa: PLC0415
+        except ImportError:
+            return
+
+        def _on_success(kwargs, response, start_time, end_time):  # litellm callback signature
+            u = getattr(response, "usage", None) or {}
+            get = u.get if isinstance(u, dict) else (lambda k, d=None: getattr(u, k, d))
+            self.usage["prompt_tokens"] += int(get("prompt_tokens", 0) or 0)
+            self.usage["completion_tokens"] += int(get("completion_tokens", 0) or 0)
+            self.usage["calls"] += 1
+            cost = (kwargs or {}).get("response_cost")
+            if cost:
+                self.usage["cost_usd"] = round(self.usage["cost_usd"] + float(cost), 6)
+
+        async def _on_success_async(kwargs, response, start_time, end_time):
+            _on_success(kwargs, response, start_time, end_time)
+
+        # litellm fires success_callback for sync calls and _async_success_callback
+        # for async ones (checked with litellm's mock responses), so neither double counts.
+        self._usage_callbacks = {"success_callback": _on_success, "_async_success_callback": _on_success_async}
+        for name, cb in self._usage_callbacks.items():
+            cbs = getattr(litellm, name, None)
+            if isinstance(cbs, list):
+                cbs.append(cb)
+
     def teardown(self) -> None:
+        try:
+            import litellm  # noqa: PLC0415
+
+            for name, cb in getattr(self, "_usage_callbacks", {}).items():
+                cbs = getattr(litellm, name, None)
+                if isinstance(cbs, list) and cb in cbs:
+                    cbs.remove(cb)
+        except ImportError:
+            pass
         if self._loop is not None:
             if self.mode == "cloud" and hasattr(self._cognee, "disconnect"):
                 try:
