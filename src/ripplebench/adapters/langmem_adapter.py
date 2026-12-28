@@ -147,6 +147,7 @@ def memory_text(value) -> str:
 
 class LangMemAdapter(MemoryAdapter):
     name = "langmem"
+    packages = ("langmem", "langgraph")
     required_env: tuple[str, ...] = ("OPENROUTER_API_KEY",)
 
     def __init__(self, **options):
@@ -228,8 +229,7 @@ class LangMemAdapter(MemoryAdapter):
         embed_fn = self._embed_fn()
         from ripplebench.adapters.selfhosted import UsageCounter  # noqa: PLC0415
 
-        counter = UsageCounter()
-        counter.usage = self.usage  # count straight into self.usage
+        counter = UsageCounter.into(self)  # counts straight into self.usage
         model = lm["ChatOpenAI"](
             **self.chat_model_kwargs(),
             callbacks=[make_usage_handler(lm["BaseCallbackHandler"], counter)],

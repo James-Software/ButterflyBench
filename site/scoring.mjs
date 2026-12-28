@@ -2,7 +2,7 @@
 // and the worked examples from marks.json, which tests/test_site.py checks against the scorer.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { board, count, esc, FAMILIES, FAMILY_NAMES, here, pct, small, table } from './parts.mjs';
+import { board, count, esc, FAMILIES, FAMILY_NAMES, here, model, pct, small, table } from './parts.mjs';
 
 const PARTS = {
   direct: ['The fact that changed', 'Which city do I live in now?'],
@@ -43,5 +43,6 @@ export const values = {
   STORIES: count(ranked.n_scenarios),
   QUESTIONS: count(ranked.n_probes),
   REVERSALS: count(ranked.families.reversal),
+  MEMORY_LLM: model(board.memory_llm),
   PROMPT: esc(board.reader_prompt),
 };

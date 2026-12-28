@@ -296,6 +296,7 @@ from ripplebench.adapters.base import AdapterUnavailable, MemoryAdapter, Retriev
 class MyStoreAdapter(MemoryAdapter):
     name = "mystore"
     required_env = ("MYSTORE_API_KEY",)
+    packages = ("mystore",)                   # their versions are saved with every run
 
     def setup(self):
         super().setup()                       # checks required_env

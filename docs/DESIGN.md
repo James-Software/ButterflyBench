@@ -81,7 +81,9 @@ A stale value the answer explicitly rejects doesn't count against it: "Pacific n
 - Only memory products are ranked. Plain methods, the full conversation and the fixed rules are reference lines.
 - Only splits where no conversation fits in the memory budget are ranked. A short conversation can be handed back whole, and then the score measures the reader: on the short splits, simply returning the most recent turns has 100% evidence recall.
 - A product's rank is 1 plus the number of products with a clearly higher score. Products the data can't tell apart share a rank.
-- A run is compared only when it covers its whole split on the current dataset version, uses the split's memory budget, and has at most 1% blank answers. When a product has several such runs, the newest counts. Everything else is listed with its reason.
+- A run is compared only when it covers its whole split on the current story files, uses the split's memory budget, has at most 1% blank answers, and records which version of the product ran. Self-hosted products must also have run on the benchmark's own LLM, `deepseek/deepseek-v4.1-flash-1214`: a dated model, because an undated name can change underneath a run. Everything else is listed with its reason.
+- Runs of the same product version, options and driving code are repeats. Their scores are averaged, each resample redraws the runs as well as the scenarios, and every repeat counts: a run is only replaced by one with a newer setup.
+- Each reader has its own ranking. `ripplebench reanswer` puts the same retrieved memory in front of another reader, which shows whether an order depends on the model that reads.
 - Each entry shows how much text the reader saw, what share of the conversation that is, search and storage time, and the cost of the memory system's own LLM calls.
 
 `ripplebench leaderboard` applies these rules and writes `LEADERBOARD.md` and `leaderboard/board.json`; a test checks that both match `leaderboard/runs`.
@@ -91,7 +93,9 @@ A stale value the answer explicitly rejects doesn't count against it: "Pacific n
 - Each scenario gets its own namespace (Cognee dataset, Mem0 `user_id`, Zep user, Letta agent), deleted afterwards.
 - Sessions are ingested in date order with their dates included, so systems that use time can.
 - Adapters wait for asynchronous ingestion to finish before questions are asked.
-- Search types are pinned (for example Cognee `GRAPH_COMPLETION` with `auto_route=False`) so runs are reproducible; record any option changes in the run's `run.json`.
+- Search types are pinned (for example Cognee `GRAPH_COMPLETION` with `auto_route=False`) so runs are reproducible.
+- Every run saves its `provenance`: product version, LLM and the hosts that served it, embedding model, reader settings and prompt hash, story-file hash, a hash of the driving code, and the repo commit. A run can't be resumed or merged across a change in any of these. `environment.json` lists every installed package.
+- OpenRouter serves one model from many hosts, at different precisions. The hosts that answered are recorded, not controlled, for the product's own calls; `RIPPLEBENCH_READER_PROVIDER` pins them for the reader.
 - Every system, plain methods included, may return up to 4,000 characters per question.
 - A scenario that fails (a rate limit, a crash) is tried once more at the end of the run. Scenarios that still fail are counted, and the run is not compared.
 - Records keep everything the reader saw, so `ripplebench reanswer` can put the same memory in front of another reader. Published runs keep every answer without the retrieved text.
@@ -100,7 +104,8 @@ A stale value the answer explicitly rejects doesn't count against it: "Pacific n
 ## Known limitations
 
 - Long conversations are about 2,900 tokens, far shorter than months of real use. They separate systems that select from systems that return everything, but they don't test memory at the scale of hundreds of thousands of tokens.
-- Each system is run once. Intervals cover which scenarios were asked, not how much a system's own LLM varies from run to run, and paired comparisons are not corrected for the number of pairs.
+- For a system that was run once, the interval covers which scenarios were asked, not how much its own LLM varies from run to run. With two or three runs that variation is counted, but only roughly.
+- Paired comparisons are not corrected for the number of pairs.
 - Results depend on the shared LLM and embedding model. A product tuned for other models may do better with them.
 - Dependent facts need common world knowledge, which the reader has. RippleScore measures memory and reader together; evidence recall and stale contamination measure retrieval alone.
 - Forced-choice questions (508) are guess-corrected, but they are still coarser than open questions.

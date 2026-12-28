@@ -49,6 +49,11 @@ SYSTEM_PROMPT = (
 )
 
 
+def max_tokens() -> int:
+    """The reader's output limit for a first try."""
+    return int(os.environ.get("RIPPLEBENCH_READER_MAX_TOKENS") or DEFAULT_MAX_TOKENS)
+
+
 def build_prompt(question: str, context: str, persona: str, ask_date: str) -> str:
     ctx = context.strip() or "(no memories retrieved)"
     return (
@@ -65,18 +70,20 @@ class Reader(ABC):
     #: Why the last answer ended ("stop", "length", ...), when the API says.
     finish_reason: str | None = None
 
-    def _add_usage(self, prompt: int, completion: int) -> None:
+    def _add_usage(self, prompt: int, completion: int, cost: float | None = None) -> None:
         u = self.__dict__.setdefault("usage", {"prompt_tokens": 0, "completion_tokens": 0, "calls": 0})
         u["prompt_tokens"] += int(prompt or 0)
         u["completion_tokens"] += int(completion or 0)
         u["calls"] += 1
+        if cost is not None:
+            u["cost_usd"] = round(u.get("cost_usd", 0.0) + float(cost), 6)
 
     @abstractmethod
     def answer(self, question: str, context: str, persona: str, ask_date: str) -> str: ...
 
     def _ask(self, call: Callable[[int], tuple[str, str | None]]) -> str:
         """Run ``call(max_tokens) -> (text, finish_reason)`` until it returns text."""
-        limit = int(os.environ.get("RIPPLEBENCH_READER_MAX_TOKENS") or DEFAULT_MAX_TOKENS)
+        limit = max_tokens()
         for _ in range(ATTEMPTS):
             text, self.finish_reason = call(limit)
             if text:
@@ -170,7 +177,7 @@ class OpenAIReader(_HTTPReader):
                               "messages": messages, **self._extra()})
             self.model_version = out.get("model", self.model)
             u = out.get("usage") or {}
-            self._add_usage(u.get("prompt_tokens"), u.get("completion_tokens"))
+            self._add_usage(u.get("prompt_tokens"), u.get("completion_tokens"), u.get("cost"))
             if out.get("provider"):
                 hosts = self.__dict__.setdefault("providers", {})
                 hosts[out["provider"]] = hosts.get(out["provider"], 0) + 1

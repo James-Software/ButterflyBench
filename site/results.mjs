@@ -6,6 +6,12 @@ const RULES = { 'cautious-guesser': 'Calls anything affected unknown', 'root-onl
 const score = (e) => `<td class="score${e.rank === 1 ? ' top' : ''}"><span>${pct(e.score)}</span>${small(range(e))}</td>${FAMILIES.map((k) => `<td>${pct(e.families?.[k])}</td>`).join('')}`;
 const reference = (text, value) => `<th scope="row">${text}</th><td class="score"><span>${pct(value)}</span></td>${FAMILIES.map(() => '<td>–</td>').join('')}`;
 
+// Which version was tested, and how often.
+const ran = (e) => {
+  const version = Object.values(e.versions ?? {})[0]?.replace(/git\.(\w{7})\w*/, '$1');
+  return [version && `Version ${esc(version)}`, e.runs?.length > 1 && `${e.runs.length} runs`].filter(Boolean).join(', ');
+};
+
 // One track: every product that answered the same questions with the same reader.
 function scores(t) {
   const heads = ['Memory', 'RippleScore', ...Object.values(FAMILY_NAMES)];
@@ -20,7 +26,7 @@ function scores(t) {
   return `<p class="note">${count(t.n_probes)} questions across ${count(t.n_scenarios)} stories, answered by ${model(t.reader)}.</p>
       ${ceiling(t.ceiling, 'score', range)}
       ${table(t.ranked ? ['Rank', ...heads] : heads, [
-        ['Memory products', t.products.map((e) => `${t.ranked ? `<td>${e.rank}</td>` : ''}${label(e)}${score(e)}`)],
+        ['Memory products', t.products.map((e) => `${t.ranked ? `<td>${e.rank}</td>` : ''}${label(e, ran(e))}${score(e)}`)],
         ['For comparison', plain.map((cells) => (t.ranked ? `<td></td>${cells}` : cells))],
       ], 'Scores', t.ranked ? 'scores ranked' : 'scores')}
       ${note(`Out of 100, with the 95% range below. ${reading}`)}

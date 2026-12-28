@@ -228,8 +228,12 @@ def ripple_score(records: list[dict]) -> float | None:
 
 # --------------------------------------------------------------------------
 # Intervals. Questions in one scenario are correlated, so scenarios are the unit.
+# A system that was run several times scores the mean of its runs, and every
+# resample also redraws the runs, so the interval covers how much the
+# system varies from one run to the next as well as which scenarios were asked.
 
 BOOTSTRAP_ITERS = 2000
+Runs = list  # one run's records, or a list with the records of each run
 
 
 class ScenarioTotals:
@@ -266,36 +270,56 @@ class ScenarioTotals:
             yield [x for group in strata.values() for x in rng.choices(group, k=len(group))]
 
 
+def _totals(runs: Runs) -> list[ScenarioTotals]:
+    runs = [runs] if runs and isinstance(runs[0], dict) else runs
+    return [ScenarioTotals(r) for r in runs]
+
+
+def _score(runs: list[ScenarioTotals], ids: list[str]) -> float | None:
+    """RippleScore over ``ids``, as the mean of the runs' scores."""
+    scores = [run.score(ids) for run in runs]
+    return None if None in scores else sum(scores) / len(scores)
+
+
+def _redraw(runs: list[ScenarioTotals], rng: random.Random) -> list[ScenarioTotals]:
+    return runs if len(runs) == 1 else rng.choices(runs, k=len(runs))
+
+
 def _interval(vals: list[float]) -> tuple[float, float]:
     vals = sorted(vals)
     return round(vals[int(0.025 * len(vals))], 4), round(vals[int(0.975 * len(vals)) - 1], 4)
 
 
-def bootstrap_ci(records: list[dict], iters: int = BOOTSTRAP_ITERS, seed: int = 0) -> tuple[float, float] | None:
-    """95% interval for RippleScore, resampling whole scenarios."""
-    t = ScenarioTotals(records)
-    if len(t.totals) < 2:
+def bootstrap_ci(runs: Runs, iters: int = BOOTSTRAP_ITERS, seed: int = 0) -> tuple[float, float] | None:
+    """95% interval for RippleScore, resampling whole scenarios (and runs, when
+    there are several of the same scenarios)."""
+    ts = _totals(runs)
+    if not ts or len(ts[0].totals) < 2:
         return None
-    vals = [v for v in (t.score(ids) for ids in t.resamples(iters, seed)) if v is not None]
+    rng = random.Random(f"runs/{seed}")
+    vals = [v for v in (_score(_redraw(ts, rng), ids) for ids in ts[0].resamples(iters, seed)) if v is not None]
     return _interval(vals) if vals else None
 
 
-def paired_difference(a: list[dict], b: list[dict], iters: int = BOOTSTRAP_ITERS, seed: int = 0) -> dict | None:
+def paired_difference(a: Runs, b: Runs, iters: int = BOOTSTRAP_ITERS, seed: int = 0) -> dict | None:
     """RippleScore of ``a`` minus ``b`` on the scenarios both answered, with a 95%
     interval. Both see the same resampled scenarios, so scenario difficulty
-    cancels out and the interval is tighter than comparing two separate ones."""
-    ta, tb = ScenarioTotals(a), ScenarioTotals(b)
-    shared = set(ta.totals) & set(tb.totals)
+    cancels out and the interval is tighter than comparing two separate ones.
+    Each side can be one run or several; the runs of each are redrawn on their own."""
+    ta, tb = _totals(a), _totals(b)
+    if not ta or not tb:
+        return None
+    shared = set.intersection(*(set(t.totals) for t in ta + tb))
     if len(shared) < 2:
         return None
-    for t in (ta, tb):
-        t.style = {k: v for k, v in t.style.items() if k in shared}
-    point = [t.score(shared) for t in (ta, tb)]
+    ta[0].style = {k: v for k, v in ta[0].style.items() if k in shared}
+    point = [_score(ts, sorted(shared)) for ts in (ta, tb)]
     if None in point:
         return None
+    rng = random.Random(f"runs/{seed}")
     vals = []
-    for ids in ta.resamples(iters, seed):
-        x, y = ta.score(ids), tb.score(ids)
+    for ids in ta[0].resamples(iters, seed):
+        x, y = _score(_redraw(ta, rng), ids), _score(_redraw(tb, rng), ids)
         if x is not None and y is not None:
             vals.append(x - y)
     if not vals:

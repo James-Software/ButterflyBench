@@ -21,9 +21,13 @@ on:
         required: true
         default: reader
       reader:
-        description: "Reader model, provider:model (e.g. openrouter:deepseek/deepseek-v4.1-flash)"
+        description: "Reader model, provider:model"
         required: false
-        default: "openrouter:deepseek/deepseek-v4.1-flash"
+        default: "openrouter:deepseek/deepseek-v4.1-flash-1214"
+      second_reader:
+        description: "Another reader that answers from the same retrieved memory (e.g. openrouter:openai/gpt-6-luna)"
+        required: false
+        default: ""
       limit:
         description: "Max scenarios per shard (blank for all)"
         required: false
@@ -33,13 +37,21 @@ on:
         required: false
         default: ""
       llm:
-        description: "The memory system's own LLM, openrouter:<model slug> (used by cognee, mem0-oss, graphiti, letta-selfhosted)"
+        description: "The memory system's own LLM, openrouter:<model slug>. The ranking uses the default"
         required: false
-        default: ""
+        default: "openrouter:deepseek/deepseek-v4.1-flash-1214"
       shards:
-        description: "Parallel jobs (1-20). Cognee takes about 6 minutes per scenario per job."
+        description: "Parallel jobs per repeat (1-20). Cognee takes about 6 minutes per scenario per job."
         required: false
         default: "1"
+      repeats:
+        description: "Times to run the whole split (1-5)"
+        required: false
+        default: "1"
+      max_cost:
+        description: "Spending limit in dollars for this workflow run, shared equally between its jobs (blank for none)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -49,14 +61,19 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       shards: ${{ steps.p.outputs.shards }}
+      repeats: ${{ steps.p.outputs.repeats }}
     steps:
       - id: p
         env:
-          N: ${{ inputs.shards }}
+          SHARDS: ${{ inputs.shards }}
+          REPEATS: ${{ inputs.repeats }}
         run: |
-          n=$(( ${N:-1} )); [ "$n" -lt 1 ] && n=1; [ "$n" -gt 20 ] && n=20
-          echo "shards=$(python3 -c "import json;print(json.dumps(list(range(1,$n+1))))")" >> "$GITHUB_OUTPUT"
-          echo "total=$n" >> "$GITHUB_OUTPUT"
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os
+          for name, most in (("shards", 20), ("repeats", 5)):
+              n = min(max(int(os.environ[name.upper()] or 1), 1), most)
+              print(f"{name}={json.dumps(list(range(1, n + 1)))}")
+          PY
 
   run:
     needs: plan
@@ -65,6 +82,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        repeat: ${{ fromJSON(needs.plan.outputs.repeats) }}
         shard: ${{ fromJSON(needs.plan.outputs.shards) }}
     env:
       LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
@@ -86,10 +104,13 @@ jobs:
       INPUT_SPLIT: ${{ inputs.split }}
       INPUT_MODE: ${{ inputs.answer_mode }}
       INPUT_READER: ${{ inputs.reader }}
+      INPUT_SECOND_READER: ${{ inputs.second_reader }}
+      INPUT_MAX_COST: ${{ inputs.max_cost }}
       INPUT_LIMIT: ${{ inputs.limit }}
       INPUT_OPTIONS: ${{ inputs.options }}
       SHARD: ${{ matrix.shard }}
-      SHARDS: ${{ strategy.job-total }}
+      SHARDS: ${{ needs.plan.outputs.shards }}
+      JOBS: ${{ strategy.job-total }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -131,20 +152,25 @@ jobs:
           esac
       - name: Run
         run: |
+          SHARDS=$(python3 -c 'import json, os; print(len(json.loads(os.environ["SHARDS"])))')
           args=(run --system "$INPUT_SYSTEM" --split "$INPUT_SPLIT" --answer-mode "$INPUT_MODE"
                 --run-id "shard-$SHARD" --shard "$SHARD/$SHARDS")
           if [ "$INPUT_MODE" = "reader" ]; then args+=(--reader "$INPUT_READER"); fi
+          if [ -n "$INPUT_MAX_COST" ]; then args+=(--max-cost "$(python3 -c 'import os; print(float(os.environ["INPUT_MAX_COST"]) / int(os.environ["JOBS"]))')"); fi
           if [ -n "$INPUT_LIMIT" ]; then args+=(--limit "$INPUT_LIMIT"); fi
           for kv in $INPUT_OPTIONS; do args+=(--opt "$kv"); done
           if [ "$INPUT_SYSTEM" = "letta-selfhosted" ]; then args+=(--opt start_server=true); fi
           ripplebench "${args[@]}"
+          if [ -n "$INPUT_SECOND_READER" ]; then
+            ripplebench reanswer "results/shard-$SHARD" --reader "$INPUT_SECOND_READER" --out "results/second-$SHARD"
+          fi
       - name: Show errors
         if: always()
         run: for f in results/*/errors.log; do [ -f "$f" ] && { echo "== $f"; tail -n 200 "$f"; }; done; true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: shard-${{ matrix.shard }}
+          name: repeat-${{ matrix.repeat }}-shard-${{ matrix.shard }}
           path: results/
 
   combine:
@@ -161,14 +187,22 @@ jobs:
       - run: pip install -e .
       - uses: actions/download-artifact@v4
         with:
-          pattern: shard-*
-          path: shards/
+          pattern: repeat-*
+          path: parts/
       - name: Merge shards
         run: |
           # Shards that stopped early have no summary; without them the run counts as incomplete.
-          dirs=$(ls shards/shard-*/shard-*/summary.json 2>/dev/null | xargs -rn1 dirname || true)
-          if [ -z "$dirs" ]; then echo "no finished shards"; exit 1; fi
-          ripplebench merge $dirs --out "results/$RUN_ID"
+          merged=0
+          for repeat in $(ls parts | sed -E 's/^repeat-([0-9]+)-.*/\1/' | sort -un); do
+            for kind in shard second; do
+              dirs=$(ls parts/repeat-"$repeat"-shard-*/$kind-*/summary.json 2>/dev/null | xargs -rn1 dirname || true)
+              [ -z "$dirs" ] && continue
+              out="results/$RUN_ID-$repeat"; [ "$kind" = second ] && out="$out-second-reader"
+              ripplebench merge $dirs --out "$out"
+              merged=1
+            done
+          done
+          [ "$merged" = 1 ] || { echo "no finished shards"; exit 1; }
       - name: Leaderboard for this run
         if: always()
         run: mkdir -p results && ripplebench leaderboard results --out results/LEADERBOARD.md && cat results/LEADERBOARD.md >> "$GITHUB_STEP_SUMMARY"

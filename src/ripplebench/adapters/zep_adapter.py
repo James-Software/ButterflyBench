@@ -60,6 +60,7 @@ def _date(value) -> str:
 
 class ZepAdapter(MemoryAdapter):
     name = "zep"
+    packages = ("zep-cloud",)
     required_env: tuple[str, ...] = ("ZEP_API_KEY",)
 
     def __init__(self, **options):

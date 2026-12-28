@@ -208,6 +208,7 @@ def make_noop_cross_encoder(base):
 
 class GraphitiAdapter(MemoryAdapter):
     name = "graphiti"
+    packages = ("graphiti-core",)
     required_env: tuple[str, ...] = ("OPENROUTER_API_KEY",)
 
     def __init__(self, **options):
@@ -286,8 +287,7 @@ class GraphitiAdapter(MemoryAdapter):
             self._root = tempfile.mkdtemp(prefix="ripplebench_graphiti_")
             self._owns_root = True
 
-        counter = UsageCounter()
-        counter.usage = self.usage
+        counter = UsageCounter.into(self)  # counts straight into self.usage
         client = CountingOpenAI(self._openai_client(), counter)
         from ripplebench.adapters.selfhosted import OPENROUTER_ENDPOINT  # noqa: PLC0415
 

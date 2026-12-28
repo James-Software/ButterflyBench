@@ -56,9 +56,10 @@
           <li>Only memory products are ranked. Keyword search and other plain methods are shown for comparison.</li>
           <li>Two products are compared on the same stories, redrawn at random {{SAMPLES}} times. One is ahead only if it stays ahead across the middle 95% of those draws.</li>
           <li>A product’s rank is one more than the number of products clearly ahead of it. When the data can’t tell two apart, they can share a rank.</li>
-          <li>When a product has several complete runs, the newest one counts.</li>
+          <li>Every complete run of a product’s newest version counts, and its score is their average. A weak run can’t be left out.</li>
+          <li>Every self-hosted product runs on the same AI model, {{MEMORY_LLM}}, so they differ in how they remember.</li>
         </ul>
-        <p>A run isn’t ranked if it skipped a story, used another version of the dataset or another memory limit, or came back with more than {{BLANKS}} blank answers. It’s listed with the reason instead.</p>
+        <p>A run isn’t ranked if it skipped a story, used another version of the dataset or another memory limit, came back with more than {{BLANKS}} blank answers, or doesn’t say which version of the product it tested. It’s listed with the reason instead.</p>
       </section>
 
       <section aria-labelledby="retrieval">
@@ -83,8 +84,8 @@ ripplebench compare leaderboard/runs/&lt;run&gt; leaderboard/runs/&lt;other run&
         <h2 id="limits">What a score can’t tell you</h2>
         <ul>
           <li>It covers changing facts, not everything a memory does.</li>
-          <li>Each product is run once. The 95% range covers which stories were asked, not how much a product varies from run to run.</li>
-          <li>Every self-hosted product uses the same AI model and embeddings. One tuned for others may do better with them.</li>
+          <li>When a product was run once, the 95% range covers which stories were asked, not how much the product varies from run to run.</li>
+          <li>Self-hosted products share one AI model and one set of embeddings. A product tuned for others may do better with them.</li>
           <li>Called off is a fifth of the score but only {{REVERSALS}} of the {{QUESTIONS}} questions, so it moves more than the rest.</li>
         </ul>
       </section>

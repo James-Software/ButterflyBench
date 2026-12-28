@@ -1,5 +1,6 @@
 {
  "dataset_version": "0.2",
+ "memory_llm": "openrouter:deepseek/deepseek-v4.1-flash-1214",
  "memory_budget": 1000,
  "max_blank_share": 0.01,
  "bootstrap_samples": 2000,
@@ -17,7 +18,8 @@
    },
    "tokens_min": 408,
    "tokens_median": 582,
-   "ranked": false
+   "ranked": false,
+   "sha256": "1f70793ee9cfaadbeee388121ffc4a46b37cc7d67b7ff571a8fc6a1f378a74b4"
   },
   "test": {
    "n_scenarios": 306,
@@ -31,7 +33,8 @@
    },
    "tokens_min": 359,
    "tokens_median": 582,
-   "ranked": false
+   "ranked": false,
+   "sha256": "82915dbfe62df55a42e38df800df9c541807b2abd2a165ddd76d742daf7a5af8"
   },
   "handwritten": {
    "n_scenarios": 12,
@@ -45,7 +48,8 @@
    },
    "tokens_min": 350,
    "tokens_median": 420,
-   "ranked": false
+   "ranked": false,
+   "sha256": "9a20edc4d41c0d0af320bf035290f85717b1abcd6b082cb7a9b080d463961eb2"
   },
   "mini": {
    "n_scenarios": 24,
@@ -59,7 +63,8 @@
    },
    "tokens_min": 408,
    "tokens_median": 595,
-   "ranked": false
+   "ranked": false,
+   "sha256": "1f90c9c590cc51dc79ecd8a30e4a4f7467d70a9fdfc934737076fd903aaf4127"
   },
   "long": {
    "n_scenarios": 72,
@@ -73,7 +78,8 @@
    },
    "tokens_min": 2456,
    "tokens_median": 2895,
-   "ranked": true
+   "ranked": true,
+   "sha256": "5f0eed77e8e43c94f5dea8dc0f5bafbb99d0edfe70e3a35d79a7ef1147485f04"
   },
   "all": {
    "n_scenarios": 372,
@@ -87,7 +93,8 @@
    },
    "tokens_min": 350,
    "tokens_median": 573,
-   "ranked": false
+   "ranked": false,
+   "sha256": "610fdefeb086d7347108bda570afb0101416bb46df552d1329b4bfba1e34b45d"
   }
  },
  "rules": {
@@ -176,7 +183,15 @@
       "search_s_median": 0.0,
       "ingest_s_median": 0.0
      },
-     "cost_usd_per_scenario": null
+     "cost_usd_per_scenario": null,
+     "versions": {},
+     "llm": null,
+     "runs": [
+      {
+       "run_id": "bm25-long-context",
+       "score": null
+      }
+     ]
     },
     {
      "system": "recency",
@@ -195,7 +210,15 @@
       "search_s_median": 0.0,
       "ingest_s_median": 0.0
      },
-     "cost_usd_per_scenario": null
+     "cost_usd_per_scenario": null,
+     "versions": {},
+     "llm": null,
+     "runs": [
+      {
+       "run_id": "recency-long-context",
+       "score": null
+      }
+     ]
     },
     {
      "system": "null",
@@ -214,7 +237,15 @@
       "search_s_median": 0.0,
       "ingest_s_median": 0.0
      },
-     "cost_usd_per_scenario": null
+     "cost_usd_per_scenario": null,
+     "versions": {},
+     "llm": null,
+     "runs": [
+      {
+       "run_id": "null-long-context",
+       "score": null
+      }
+     ]
     }
    ]
   },
@@ -237,7 +268,15 @@
      "search_s_median": 0.0,
      "ingest_s_median": 0.0
     },
-    "cost_usd_per_scenario": null
+    "cost_usd_per_scenario": null,
+    "versions": {},
+    "llm": null,
+    "runs": [
+     {
+      "run_id": "full-context-all-context",
+      "score": null
+     }
+    ]
    },
    "entries": [
     {
@@ -257,7 +296,15 @@
       "search_s_median": 0.0,
       "ingest_s_median": 0.0
      },
-     "cost_usd_per_scenario": null
+     "cost_usd_per_scenario": null,
+     "versions": {},
+     "llm": null,
+     "runs": [
+      {
+       "run_id": "recency-all-context",
+       "score": null
+      }
+     ]
     },
     {
      "system": "bm25",
@@ -276,7 +323,15 @@
       "search_s_median": 0.0,
       "ingest_s_median": 0.0
      },
-     "cost_usd_per_scenario": null
+     "cost_usd_per_scenario": null,
+     "versions": {},
+     "llm": null,
+     "runs": [
+      {
+       "run_id": "bm25-all-context",
+       "score": null
+      }
+     ]
     },
     {
      "system": "null",
@@ -295,7 +350,15 @@
       "search_s_median": 0.0,
       "ingest_s_median": 0.0
      },
-     "cost_usd_per_scenario": null
+     "cost_usd_per_scenario": null,
+     "versions": {},
+     "llm": null,
+     "runs": [
+      {
+       "run_id": "null-all-context",
+       "score": null
+      }
+     ]
     }
    ]
   }
@@ -337,6 +400,14 @@
     "ingest_s_median": 0.0
    },
    "cost_usd_per_scenario": null,
+   "versions": {},
+   "llm": null,
+   "runs": [
+    {
+     "run_id": "bm25-long-reader-52372724757",
+     "score": 0.3736
+    }
+   ],
    "answer_mode": "reader",
    "dataset_version": "0.1",
    "why": [
@@ -380,6 +451,14 @@
     "ingest_s_median": 0.0
    },
    "cost_usd_per_scenario": null,
+   "versions": {},
+   "llm": null,
+   "runs": [
+    {
+     "run_id": "null-long-reader-52372727617",
+     "score": 0.2
+    }
+   ],
    "answer_mode": "reader",
    "dataset_version": "0.1",
    "why": [
@@ -399,6 +478,14 @@
    "stale_contamination": 0.9238,
    "effort": {},
    "cost_usd_per_scenario": 0.0,
+   "versions": {},
+   "llm": null,
+   "runs": [
+    {
+     "run_id": "cognee-long-context-52376679347",
+     "score": null
+    }
+   ],
    "answer_mode": "context",
    "dataset_version": "0.1",
    "why": [
@@ -418,6 +505,14 @@
    "stale_contamination": 0.9474,
    "effort": {},
    "cost_usd_per_scenario": null,
+   "versions": {},
+   "llm": null,
+   "runs": [
+    {
+     "run_id": "cognee-all-context-52260624576",
+     "score": null
+    }
+   ],
    "answer_mode": "context",
    "dataset_version": "0.1",
    "why": [
@@ -460,6 +555,14 @@
     "ingest_s_median": 0.0
    },
    "cost_usd_per_scenario": null,
+   "versions": {},
+   "llm": null,
+   "runs": [
+    {
+     "run_id": "full-context-mini-reader-52363077506",
+     "score": 0.9081
+    }
+   ],
    "answer_mode": "reader",
    "dataset_version": "0.1",
    "why": [
@@ -503,6 +606,14 @@
     "ingest_s_median": 29.8
    },
    "cost_usd_per_scenario": 0.0016,
+   "versions": {},
+   "llm": null,
+   "runs": [
+    {
+     "run_id": "memoryos-mini-reader-52383290504",
+     "score": 0.8925
+    }
+   ],
    "answer_mode": "reader",
    "dataset_version": "0.1",
    "why": [
@@ -546,6 +657,14 @@
     "ingest_s_median": 97.9
    },
    "cost_usd_per_scenario": 0.0124,
+   "versions": {},
+   "llm": null,
+   "runs": [
+    {
+     "run_id": "langmem-mini-reader-52383287544",
+     "score": 0.8537
+    }
+   ],
    "answer_mode": "reader",
    "dataset_version": "0.1",
    "why": [
@@ -589,6 +708,14 @@
     "ingest_s_median": 196.9
    },
    "cost_usd_per_scenario": 0.022,
+   "versions": {},
+   "llm": null,
+   "runs": [
+    {
+     "run_id": "cognee-mini-reader-52383277886",
+     "score": 0.8323
+    }
+   ],
    "answer_mode": "reader",
    "dataset_version": "0.1",
    "why": [
@@ -632,6 +759,14 @@
     "ingest_s_median": 51.1
    },
    "cost_usd_per_scenario": null,
+   "versions": {},
+   "llm": null,
+   "runs": [
+    {
+     "run_id": "letta-selfhosted-mini-reader-52383284698",
+     "score": 0.8102
+    }
+   ],
    "answer_mode": "reader",
    "dataset_version": "0.1",
    "why": [
@@ -675,6 +810,14 @@
     "ingest_s_median": 56.3
    },
    "cost_usd_per_scenario": 0.0031,
+   "versions": {},
+   "llm": null,
+   "runs": [
+    {
+     "run_id": "mem0-oss-mini-reader-52383281818",
+     "score": 0.7952
+    }
+   ],
    "answer_mode": "reader",
    "dataset_version": "0.1",
    "why": [
@@ -718,6 +861,14 @@
     "ingest_s_median": 312.9
    },
    "cost_usd_per_scenario": 0.0434,
+   "versions": {},
+   "llm": null,
+   "runs": [
+    {
+     "run_id": "graphiti-mini-reader-52378586807",
+     "score": 0.4453
+    }
+   ],
    "answer_mode": "reader",
    "dataset_version": "0.1",
    "why": [
@@ -761,6 +912,14 @@
     "ingest_s_median": 0.0
    },
    "cost_usd_per_scenario": null,
+   "versions": {},
+   "llm": null,
+   "runs": [
+    {
+     "run_id": "bm25-mini-reader-52363074219",
+     "score": 0.3917
+    }
+   ],
    "answer_mode": "reader",
    "dataset_version": "0.1",
    "why": [
@@ -804,6 +963,14 @@
     "ingest_s_median": 0.0
    },
    "cost_usd_per_scenario": null,
+   "versions": {},
+   "llm": null,
+   "runs": [
+    {
+     "run_id": "null-mini-reader-52363070715",
+     "score": 0.2
+    }
+   ],
    "answer_mode": "reader",
    "dataset_version": "0.1",
    "why": [

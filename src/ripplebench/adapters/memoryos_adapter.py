@@ -390,8 +390,7 @@ class MemoryOSAdapter(MemoryAdapter):
                self.top_k_sessions, 1 if self.top_k is None else self.top_k) < 1:
             raise ValueError("memoryos capacities and top_k values must be at least 1")
         self.usage = {"prompt_tokens": 0, "completion_tokens": 0, "calls": 0, "cost_usd": 0.0}
-        self._counter = UsageCounter()
-        self._counter.usage = self.usage  # count straight into self.usage
+        self._counter = UsageCounter.into(self)  # counts straight into self.usage
         self._llm_errors: list[str] = []
         self._pkg = None
         self._embed = None
@@ -414,6 +413,14 @@ class MemoryOSAdapter(MemoryAdapter):
         from ripplebench.adapters.selfhosted import LocalEmbedder  # noqa: PLC0415
 
         return LocalEmbedder(self.embedding_model).embed
+
+    def versions(self) -> dict[str, str]:
+        """MemoryOS has no release to install, so its version is the git commit."""
+        from ripplebench.provenance import git_commit  # noqa: PLC0415
+
+        src = self.options.get("memoryos_src") or os.environ.get("MEMORYOS_SRC")
+        commit = git_commit(src) if src else None
+        return {"memoryos": f"git.{commit}"} if commit else {}
 
     def get_embedding(self, text, model_name=None, use_cache=True, **kwargs):
         """Drop-in for ``memoryos.utils.get_embedding``: one float32 vector."""

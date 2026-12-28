@@ -12,6 +12,7 @@ dependencies.
 
 from __future__ import annotations
 
+import hashlib
 import json
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -170,6 +171,14 @@ def iter_scenarios(path: str | Path) -> Iterator[Scenario]:
                 yield Scenario.from_dict(json.loads(line))
             except (KeyError, TypeError, json.JSONDecodeError) as exc:
                 raise ValueError(f"{path}:{line_no}: bad scenario: {exc}") from exc
+
+
+def fingerprint(scenarios: Iterable[Scenario]) -> str:
+    """SHA-256 of a split's stories, so a run can say exactly which ones it used."""
+    h = hashlib.sha256()
+    for s in scenarios:
+        h.update(json.dumps(s.to_dict(), ensure_ascii=False, sort_keys=True).encode("utf-8") + b"\n")
+    return h.hexdigest()
 
 
 def dump_scenarios(scenarios: Iterable[Scenario], path: str | Path) -> int:

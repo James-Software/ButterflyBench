@@ -2,7 +2,8 @@
 
 Output layout (one directory per run):
 
-    results/<run_id>/run.json        configuration and versions
+    results/<run_id>/run.json        configuration and provenance
+    results/<run_id>/environment.json  every installed package
     results/<run_id>/records.jsonl   one line per probe
     results/<run_id>/summary.json    metrics from ripplebench.scoring
 
@@ -26,7 +27,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
-from ripplebench import __version__
+from ripplebench import __version__, provenance
 from ripplebench.adapters import MemoryAdapter
 from ripplebench.readers import Reader
 from ripplebench.schema import Probe, Scenario
@@ -36,6 +37,7 @@ ANSWER_MODES = ("reader", "native", "context")
 CHARS_PER_TOKEN = 4
 RECORDS = "records.jsonl"
 ANSWERS = "answers.jsonl"  # records without the retrieved text, as published
+ENVIRONMENT = "environment.json"
 # The most memory (tokens) a system may put in front of the reader. Adapters cap
 # what they return at the same size (MAX_CONTEXT_CHARS = 4,000 characters).
 MEMORY_BUDGET = 1000
@@ -55,6 +57,8 @@ class RunConfig:
     limit: int | None = None
     notes: str = ""
     context_budget: int | None = None  # tokens of memory the reader may see
+    dataset_sha256: str | None = None  # fingerprint of the whole split, before sharding
+    max_cost_usd: float | None = None  # stop starting scenarios once this much was spent
 
 
 def history_tokens(scn: Scenario) -> int:
@@ -173,20 +177,6 @@ def run_benchmark(
             (run_dir / "summary.json").write_text(json.dumps(summary, indent=2))
             return summary
     rec_path = run_dir / "records.jsonl"
-    (run_dir / "run.json").write_text(
-        json.dumps(
-            {
-                **config.__dict__,
-                "ripplebench_version": __version__,
-                "python": platform.python_version(),
-                "started_at": _now(),
-                "n_scenarios": len(scenarios),
-                "dataset_version": dataset_version(scenarios),
-            },
-            indent=2,
-        )
-    )
-
     done = _done_scenarios(rec_path)
     todo = [s for s in scenarios if s.id not in done]
     if done:
@@ -194,12 +184,34 @@ def run_benchmark(
 
     adapter.setup()
     failed: list[Scenario] = []
+    skipped = 0
     try:
+        ran = provenance.describe_run(adapter, reader, config.dataset_sha256)
+        run_file = run_dir / "run.json"
+        if done and run_file.exists():
+            # Raises when the products, models or code changed since the run started.
+            provenance.merge([json.loads(run_file.read_text()).get("provenance"), ran])
+        run_file.write_text(json.dumps({
+            **config.__dict__,
+            "ripplebench_version": __version__,
+            "python": platform.python_version(),
+            "started_at": _now(),
+            "n_scenarios": len(scenarios),
+            "dataset_version": dataset_version(scenarios),
+            "provenance": ran,
+        }, indent=2))
+        (run_dir / ENVIRONMENT).write_text(json.dumps(provenance.environment(), indent=1) + "\n")
         for attempt in range(1, SCENARIO_TRIES + 1):
             batch, failed = (todo if attempt == 1 else failed), []
             if attempt > 1 and batch:
                 log(f"trying {len(batch)} failed scenario(s) again")
             for i, scn in enumerate(batch, 1):
+                if config.max_cost_usd is not None and spent(adapter, reader) >= config.max_cost_usd:
+                    skipped = len(batch) - i + 1 + len(failed)
+                    failed = []
+                    log(f"stopping: ${spent(adapter, reader):.2f} spent, the limit is ${config.max_cost_usd:.2f}; "
+                        f"{skipped} scenario(s) not run")
+                    break
                 t0 = time.monotonic()
                 try:
                     recs = _run_scenario(adapter, scn, config, reader)
@@ -218,6 +230,7 @@ def run_benchmark(
                 correct = sum(r.get("outcome") == "correct" for r in recs)
                 tail = f"{correct}/{len(recs)} correct" if config.answer_mode != "context" else f"{len(recs)} probes"
                 log(f"[{i}/{len(batch)}] {scn.id}: {tail} ({time.monotonic() - t0:.1f}s)")
+        ran["llm_served"] = dict(getattr(adapter, "llm_served", None) or {})
     finally:
         adapter.teardown()
 
@@ -230,7 +243,7 @@ def run_benchmark(
             "answer_mode": config.answer_mode,
             "reader": config.reader if config.answer_mode == "reader" else None,
             "run_id": config.run_id,
-            "errors": len(failed),
+            "errors": len(failed) + skipped,
             "dataset_version": dataset_version(scenarios),
             "ripplebench_version": __version__,
             "finished_at": _now(),
@@ -240,11 +253,17 @@ def run_benchmark(
             "adapter_usage": getattr(adapter, "usage", None),
             "adapter_options": config.adapter_options,
             "context_budget": config.context_budget,
+            "provenance": ran,
         }
     )
     tag_summary(summary)
     (run_dir / "summary.json").write_text(json.dumps(summary, indent=2))
     return summary
+
+
+def spent(adapter: MemoryAdapter, reader: Reader | None) -> float:
+    """Dollars this process has spent on LLM calls, as far as the APIs report it."""
+    return sum((getattr(x, "usage", None) or {}).get("cost_usd") or 0.0 for x in (adapter, reader))
 
 
 def _log_error(run_dir: Path, scn: Scenario, adapter: MemoryAdapter) -> None:
@@ -372,23 +391,32 @@ def reanswer(run_dir: str | Path, reader: Reader, out_dir: str | Path, blanks_on
             log(f"{i}/{len(todo)} answered")
     out.mkdir(parents=True, exist_ok=True)
     _write_records(out / RECORDS, records)
+    ran = {**(old.get("provenance") or {}), "reader": provenance.describe_reader(reader)}
     summary = {**old, **summarize(records), "run_id": out.name, "answer_mode": "reader", "reader": reader.name,
+               "provenance": ran,
                "reader_model_version": getattr(reader, "model_version", None), "reanswered_from": run_dir.name,
                "reader_usage": getattr(reader, "usage", None), "reader_providers": getattr(reader, "providers", None),
                "finished_at": _now()}
     tag_summary(summary)
     (out / "summary.json").write_text(json.dumps(summary, indent=2))
+    _copy_environment(run_dir, out)
     return summary
 
 
+def _copy_environment(source: Path, dest: Path) -> None:
+    if (source / ENVIRONMENT).exists():
+        (dest / ENVIRONMENT).write_text((source / ENVIRONMENT).read_text())
+
+
 def publish(run_dir: str | Path, runs_dir: str | Path) -> Path:
-    """Copy a finished run into the leaderboard folder: its summary, and every
-    answer without the retrieved text (which can be large)."""
+    """Copy a finished run into the leaderboard folder: its summary, the packages
+    it ran with, and every answer without the retrieved text (which can be large)."""
     run_dir = Path(run_dir)
     summary = json.loads((run_dir / "summary.json").read_text())
     dest = Path(runs_dir) / summary["run_id"]
     dest.mkdir(parents=True, exist_ok=True)
     (dest / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+    _copy_environment(run_dir, dest)
     records = load_records(run_dir / RECORDS)
     if summary.get("answer_mode") != "context" and records:
         _write_records(dest / ANSWERS, [{k: v for k, v in r.items() if k != "context"} for r in records])
@@ -410,6 +438,7 @@ def merge_runs(run_dirs: list[str | Path], out_dir: str | Path) -> dict:
     hosts: dict = {}
     errors = 0
     finished: list[str] = []
+    ran: list[dict] = []
     for d in run_dirs:
         d = Path(d)
         for r in load_records(d / "records.jsonl"):
@@ -421,6 +450,7 @@ def merge_runs(run_dirs: list[str | Path], out_dir: str | Path) -> dict:
             s = json.loads((d / "summary.json").read_text())
             meta = meta or s
             errors += s.get("errors") or 0
+            ran += [s["provenance"]] if s.get("provenance") else []
             finished += [s["finished_at"]] if s.get("finished_at") else []
             for src, acc in ((s.get("reader_usage"), usage_r), (s.get("adapter_usage"), usage_a),
                              (s.get("reader_providers"), hosts)):
@@ -441,8 +471,11 @@ def merge_runs(run_dirs: list[str | Path], out_dir: str | Path) -> dict:
                         "status": _cannot_run_status(over, n_scn, meta.get("context_budget"))})
         (out / "summary.json").write_text(json.dumps(summary, indent=2))
         return summary
+    _copy_environment(Path(run_dirs[0]), out)
     answered = any("answer" in r for r in records)
     summary = summarize(records, answered=answered)
+    if ran:
+        summary["provenance"] = provenance.merge(ran)
     for k in ("system", "split", "answer_mode", "reader", "reader_model_version", "adapter_options",
               "context_budget", "dataset_version", "ripplebench_version"):
         if k in meta:

@@ -312,6 +312,7 @@ class CountingOpenAI:
 
 class AMemAdapter(MemoryAdapter):
     name = "a-mem"
+    packages = ("agentic-memory", "chromadb")
     required_env: tuple[str, ...] = ("OPENROUTER_API_KEY",)
 
     def __init__(self, **options):
@@ -381,8 +382,7 @@ class AMemAdapter(MemoryAdapter):
         self._retriever_class = make_retriever_class(m["ChromaRetriever"])
         self._system_class = make_memory_system_class(m["memory_system"])
 
-        counter = UsageCounter()
-        counter.usage = self.usage  # count straight into self.usage
+        counter = UsageCounter.into(self)  # counts straight into self.usage
         self._llm_client = CountingOpenAI(self._openai_client(), counter, self._stats, self.require_parameters)
 
         root = self.options.get("root_dir")

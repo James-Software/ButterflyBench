@@ -53,9 +53,13 @@ class MemoryAdapter(ABC):
     name: str = "base"
     #: Environment variables that must be set for a real run.
     required_env: tuple[str, ...] = ()
+    #: The Python distributions that are the product (or its client).
+    packages: tuple[str, ...] = ()
 
     def __init__(self, **options):
         self.options = options
+        #: Which models answered the product's own LLM calls, as "model (host)" -> calls.
+        self.llm_served: dict[str, int] = {}
 
     # ---- lifecycle -----------------------------------------------------
     def setup(self) -> None:
@@ -86,6 +90,22 @@ class MemoryAdapter(ABC):
     def diagnostics(self) -> str:
         """Extra text for errors.log when a scenario fails (e.g. a server's log tail)."""
         return ""
+
+    # ---- provenance ----------------------------------------------------
+    def versions(self) -> dict[str, str]:
+        """Version of everything that makes up the product. Read after ``setup()``."""
+        from ripplebench.provenance import installed  # noqa: PLC0415
+
+        return installed(*self.packages)
+
+    def describe(self) -> dict:
+        """What ran, for the run's ``provenance``."""
+        return {
+            "versions": self.versions(),
+            "llm": getattr(self, "llm", None) or None,
+            "llm_served": dict(self.llm_served),
+            "embedding_model": getattr(self, "embedding_model", None),
+        }
 
     # ---- helpers -------------------------------------------------------
     @staticmethod

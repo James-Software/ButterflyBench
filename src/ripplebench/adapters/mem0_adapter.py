@@ -130,6 +130,7 @@ def _short_date(value) -> str:
 
 class Mem0Adapter(MemoryAdapter):
     name = "mem0"
+    packages = ("mem0ai",)
     required_env: tuple[str, ...] = ("MEM0_API_KEY",)
     default_mode = "hosted"
 
@@ -201,8 +202,7 @@ class Mem0Adapter(MemoryAdapter):
             embedding_dims,
         )
 
-        counter = UsageCounter()
-        counter.usage = self.usage  # count straight into self.usage
+        counter = UsageCounter.into(self)  # counts straight into self.usage
 
         def _on_response(llm, response, params):  # mem0's response_callback signature
             counter.record(response)

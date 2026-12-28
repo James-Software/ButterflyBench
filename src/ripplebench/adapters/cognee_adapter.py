@@ -198,6 +198,7 @@ def _context_texts(value) -> list[str]:
 
 class CogneeAdapter(MemoryAdapter):
     name = "cognee"
+    packages = ("cognee",)
     required_env: tuple[str, ...] = ("LLM_API_KEY",)
 
     def __init__(self, **options):
@@ -268,6 +269,10 @@ class CogneeAdapter(MemoryAdapter):
         except KeyError as exc:
             names = ", ".join(getattr(self._cognee.SearchType, "__members__", {}))
             raise ValueError(f"unknown cognee query_type {self.query_type_name!r}; known: {names}") from exc
+
+    def describe(self) -> dict:
+        local = self.mode == "local"
+        return {**super().describe(), "embedding_model": os.environ.get("EMBEDDING_MODEL") if local else None}
 
     # ---- lifecycle -----------------------------------------------------
     def setup(self) -> None:
@@ -364,6 +369,8 @@ class CogneeAdapter(MemoryAdapter):
 
     def _track_llm_usage(self) -> None:
         """Count the tokens of Cognee's own LLM calls, which go through litellm."""
+        from ripplebench.adapters.selfhosted import count_served  # noqa: PLC0415
+
         self.usage = {"prompt_tokens": 0, "completion_tokens": 0, "calls": 0, "cost_usd": 0.0}
         try:
             import litellm  # noqa: PLC0415
@@ -376,6 +383,7 @@ class CogneeAdapter(MemoryAdapter):
             self.usage["prompt_tokens"] += int(get("prompt_tokens", 0) or 0)
             self.usage["completion_tokens"] += int(get("completion_tokens", 0) or 0)
             self.usage["calls"] += 1
+            count_served(self.llm_served, response)
             cost = (kwargs or {}).get("response_cost")
             if cost:
                 self.usage["cost_usd"] = round(self.usage["cost_usd"] + float(cost), 6)

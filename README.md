@@ -82,18 +82,21 @@ ripplebench run --system cognee --split mini \
 ### Publishing a result
 
 ```bash
-ripplebench run --system cognee --split long --reader openrouter:<model slug>
-ripplebench publish results/<run_id>                   # summary and every answer -> leaderboard/runs/
+ripplebench run --system cognee --split long \
+  --opt llm=openrouter:deepseek/deepseek-v4.1-flash-1214 --reader openrouter:deepseek/deepseek-v4.1-flash-1214
+ripplebench publish results/<run_id>                   # summary, packages and every answer -> leaderboard/runs/
 ripplebench leaderboard --out LEADERBOARD.md --json leaderboard/board.json
 ```
 
-The website is built from `leaderboard/board.json`, and its dataset page from the files in `data/`. A run that is incomplete, uses another dataset version or memory budget, or has more than 1% blank answers is listed with the reason instead of being compared. `ripplebench compare <run> <run>` prints the paired difference between two runs, and `ripplebench reanswer <run> --reader <other model> --out <new run>` checks that a result holds for another reader without running the memory system again.
+The website is built from `leaderboard/board.json`, and its dataset page from the files in `data/`. A run that is incomplete, uses another dataset version or memory budget, has more than 1% blank answers, doesn't record the product's version, or ran the product on another LLM than the one above is listed with the reason instead of being compared. Publishing more runs of the same setup averages them, and the interval then covers how much the product varies from run to run. `ripplebench compare <run> <run>` prints the paired difference between two runs, and `ripplebench reanswer <run> --reader <other model> --out <new run>` checks that a result holds for another reader without running the memory system again.
 
-`--answer-mode native` scores Cognee's own graph-completion answer instead of the shared reader's. Runs resume: pass the same `--run-id` to continue one that stopped.
+`--answer-mode native` scores Cognee's own graph-completion answer instead of the shared reader's. Runs resume: pass the same `--run-id` to continue one that stopped, as long as the product, models, data and code are the same. `--max-cost 5` stops starting new stories once $5 was spent on LLM calls (as far as the API reports cost; a self-hosted Letta server doesn't).
+
+Every run saves what it was under `provenance` in `summary.json`: the product's version, its LLM and the models and hosts that answered, the embedding model, the reader's settings and prompt hash, the hash of the story files, and the commit of this repo. `environment.json` lists every installed package.
 
 ### Running in the cloud with GitHub Actions
 
-You don't need to run anything on your own computer. Add your keys as repository secrets (**Settings → Secrets and variables → Actions**), then start the **Benchmark** workflow from the Actions tab and pick a system and split. Results are uploaded as a workflow artifact.
+You don't need to run anything on your own computer. Add your keys as repository secrets (**Settings → Secrets and variables → Actions**), then start the **Benchmark** workflow from the Actions tab and pick a system and split. It can split the stories over parallel jobs, repeat the whole run, have a second reader answer from the same retrieved memory, and stop at a spending limit. Results are uploaded as a workflow artifact.
 
 | Secret | Used by |
 |---|---|
@@ -116,10 +119,16 @@ Never commit a key to the repo; `.env` files are git-ignored.
 | `recency` | the most recent turns, up to the memory budget | — |
 | `bm25` | lexical search over turns, up to the memory budget | — |
 | `full-context` | the whole conversation | — |
-| `cognee` | [Cognee](https://github.com/topoteretes/cognee) `remember` / `recall`, local or cloud | `LLM_API_KEY` or `COGNEE_API_KEY` |
+| `cognee` | [Cognee](https://github.com/topoteretes/cognee) `remember` / `recall`, local or cloud | `OPENROUTER_API_KEY`, `LLM_API_KEY` or `COGNEE_API_KEY` |
+| `mem0-oss` | Mem0's open-source library | `OPENROUTER_API_KEY` |
+| `graphiti` | Graphiti, the open-source engine behind Zep | `OPENROUTER_API_KEY` |
+| `letta-selfhosted` | a self-hosted Letta server, one agent per scenario | `OPENROUTER_API_KEY`, PostgreSQL |
+| `langmem` | LangMem's memory manager | `OPENROUTER_API_KEY` |
+| `a-mem` | A-MEM | `OPENROUTER_API_KEY` |
+| `memoryos` | MemoryOS | `OPENROUTER_API_KEY` |
 | `mem0` | Mem0 hosted platform | `MEM0_API_KEY` |
 | `zep` | Zep Cloud v4 knowledge graph (skips invalidated edges) | `ZEP_API_KEY` |
-| `letta` | one Letta agent per scenario | `LETTA_API_KEY` |
+| `letta` | Letta Cloud, one agent per scenario | `LETTA_API_KEY` |
 
 Adapter details, options and how to add your own: [docs/ADAPTERS.md](docs/ADAPTERS.md). Product adapters are checked against the real SDK signatures and unit-tested with fakes; results are on the [leaderboard](LEADERBOARD.md).
 

@@ -9,12 +9,16 @@ import pytest
 
 from ripplebench.cli import main as cli_main
 from ripplebench.floors import oracle, records_for, root_only
-from ripplebench.leaderboard import board_json, build_board, collect, render
+from ripplebench.leaderboard import MEMORY_LLM, board_json, build_board, collect, render
 from ripplebench.runner import _write_records, tag_summary
-from ripplebench.schema import DEFAULT_DATA, load_split
+from ripplebench.schema import DEFAULT_DATA, SCHEMA_VERSION, load_split
 from ripplebench.scoring import summarize
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def _ran(**over):
+    return {"versions": {"product": "1.0"}, "llm": MEMORY_LLM, "method": "m1", **over}
 
 
 def _publish(runs, system, split, strategy, run_id=None, keep=None, **over):
@@ -27,7 +31,7 @@ def _publish(runs, system, split, strategy, run_id=None, keep=None, **over):
         r |= {"context_chars": 2000, "history_chars": 10000, "retrieve_s": 0.5, "ingest_s": 12.0}
     _write_records(d / "answers.jsonl", recs)
     s = {**summarize(recs), "system": system, "split": split, "answer_mode": "reader", "reader": "fake:model",
-         "run_id": d.name, "errors": 0, "dataset_version": "0.2", "context_budget": 1000 if split == "long" else None,
+         "run_id": d.name, "errors": 0, "dataset_version": SCHEMA_VERSION, "provenance": _ran(), "context_budget": 1000 if split == "long" else None,
          "adapter_options": {}, "finished_at": "2026-01-01T00:00:00+00:00", **over}
     (d / "summary.json").write_text(json.dumps(tag_summary(s)))
     return d
@@ -82,6 +86,9 @@ def test_short_conversations_are_never_ranked(tmp_path):
         ({"context_budget": 4000}, "memory budget 4000, not 1000"),
         ({"context_budget": None}, "memory budget off, not 1000"),
         ({"ripple_score": None}, "no RippleScore"),
+        ({"provenance": None}, "doesn't record which version ran"),
+        ({"provenance": _ran(dataset_sha256="0" * 64)}, "run on different story files"),
+        ({"provenance": _ran(llm="openrouter:some/other-model")}, "its memory ran on openrouter:some/other-model"),
     ],
 )
 def test_runs_that_cannot_be_compared_are_listed_with_the_reason(tmp_path, change, why):
@@ -104,14 +111,31 @@ def test_a_few_blank_answers_are_tolerated(tmp_path):
     assert build_board(collect(tmp_path))["not_compared"] == []
 
 
-def test_the_newest_run_of_a_system_counts(tmp_path):
-    _publish(tmp_path, "cognee", "long", oracle, run_id="cognee-b")
+def test_the_newest_version_of_a_system_counts(tmp_path):
+    _publish(tmp_path, "cognee", "long", oracle, run_id="cognee-b", provenance=_ran(versions={"product": "0.9"}))
     _publish(tmp_path, "cognee", "long", root_only, run_id="cognee-a", finished_at="2026-02-01T00:00:00+00:00")
     _publish(tmp_path, "cognee", "long", oracle, run_id="cognee-c", adapter_options={"pipeline": "chunks"})
     board = build_board(collect(tmp_path))
     assert {(e["run_id"], e["variant"]) for e in board["tracks"][0]["products"]} == {
         ("cognee-a", ""), ("cognee-c", "pipeline=chunks")}
-    assert [(e["run_id"], e["why"]) for e in board["not_compared"]] == [("cognee-b", ["replaced by a newer run"])]
+    assert [(e["run_id"], e["why"]) for e in board["not_compared"]] == [("cognee-b", ["replaced by a newer version"])]
+
+
+def test_repeats_of_a_setup_are_averaged(tmp_path):
+    _publish(tmp_path, "cognee", "long", oracle, run_id="cognee-1", adapter_usage={"cost_usd": 7.2})
+    _publish(tmp_path, "cognee", "long", root_only, run_id="cognee-2", adapter_usage={"cost_usd": 14.4})
+    _publish(tmp_path, "graphiti", "long", _mostly(24))
+    board = build_board(collect(tmp_path))
+    assert board["not_compared"] == []  # a weak repeat can't be dropped
+    by_name = {e["name"]: e for e in board["tracks"][0]["products"]}
+    cognee = by_name["Cognee"]
+    assert cognee["score"] == 0.8 and [r["score"] for r in cognee["runs"]] == [1.0, 0.6]
+    assert cognee["cost_usd_per_scenario"] == 0.15 and cognee["n_probes"] == 557
+    assert cognee["families"]["ripple"] == 0.5
+    assert cognee["ci95"] == (0.6, 1.0)  # the interval covers how far apart the runs were
+    (pair,) = board["tracks"][0]["comparisons"]
+    assert not pair["separable"]  # 98 against runs of 60 and 100
+    assert "| 1.0 |" not in render(board) and "100.0, 60.0" in render(board)
 
 
 def test_ranking_needs_the_answers(tmp_path):

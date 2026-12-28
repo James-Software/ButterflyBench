@@ -121,6 +121,7 @@ Options (self-hosted)
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import signal
@@ -205,6 +206,16 @@ def server_healthy(base_url: str, timeout: float = 2.0) -> bool:
             return r.status == 200
     except (urllib.error.URLError, OSError, ValueError):
         return False
+
+
+def server_version(base_url: str, timeout: float = 5.0) -> str | None:
+    """The version a Letta server reports about itself."""
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    try:
+        with opener.open(base_url.rstrip("/") + "/v1/health/", timeout=timeout) as resp:
+            return json.loads(resp.read()).get("version") or None
+    except (OSError, ValueError, AttributeError):
+        return None
 
 
 class LettaServerProcess:
@@ -377,6 +388,7 @@ class LettaServerProcess:
 
 class LettaAdapter(MemoryAdapter):
     name = "letta"
+    packages = ("letta-client",)
     required_env: tuple[str, ...] = ("LETTA_API_KEY",)
     default_mode = "cloud"
 
@@ -488,6 +500,17 @@ class LettaAdapter(MemoryAdapter):
         except BaseException:
             self.teardown()
             raise
+
+    def versions(self) -> dict[str, str]:
+        out = super().versions()
+        server = server_version(self.base_url) if self.selfhosted else None
+        return {**({"letta": server} if server else {}), **out}
+
+    def describe(self) -> dict:
+        out = super().describe()
+        if not self.selfhosted:
+            out |= {"llm": self.model, "embedding_model": self.embedding}
+        return out
 
     def _start_embed_server(self) -> None:
         try:

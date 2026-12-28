@@ -11,6 +11,12 @@ What gets ranked:
     short conversation a system can hand all of it back, so the score mostly
     measures the reader.
   - Only complete runs on the current dataset with (almost) no blank answers.
+  - Only runs that recorded which version of the product ran, and self-hosted
+    products only on the benchmark's own LLM (``MEMORY_LLM``).
+
+Running the same product again adds to its entry. Its runs with the same
+versions, options and driving code are scored together, and none can be left
+out: a run is only replaced by one of a newer version.
 
 A system's rank is 1 + the number of systems that score clearly higher, meaning
 the 95% interval of their paired difference excludes 0. Systems the data can't
@@ -25,8 +31,8 @@ from pathlib import Path
 
 from ripplebench.readers import SYSTEM_PROMPT
 from ripplebench.runner import ANSWERS, CHARS_PER_TOKEN, DEFAULT_CONTEXT_BUDGETS, MEMORY_BUDGET, RECORDS, load_records
-from ripplebench.schema import DEFAULT_DATA, SCHEMA_VERSION, SPLITS, load_split
-from ripplebench.scoring import BOOTSTRAP_ITERS, FAMILIES, family, paired_difference
+from ripplebench.schema import DEFAULT_DATA, SCHEMA_VERSION, SPLITS, fingerprint, load_split
+from ripplebench.scoring import BOOTSTRAP_ITERS, FAMILIES, bootstrap_ci, effort, family, paired_difference
 
 DISPLAY_NAMES = {
     "null": "No memory", "full-context": "Full conversation", "recency": "Recent turns",
@@ -41,6 +47,9 @@ BASELINES = {"null", "recency", "bm25", "full-context"}
 CEILINGS = {"full-context"}
 HOSTED = {"mem0", "zep", "letta"}
 
+# The LLM that self-hosted products run on, so that they differ only in how they
+# remember. A dated model, because an undated name can change underneath a run.
+MEMORY_LLM = "openrouter:deepseek/deepseek-v4.1-flash-1214"
 MAX_BLANK_SHARE = 0.01  # a run with more blank answers than this says too little about its memory
 SPLIT_ORDER = ("long", "test", "all", "handwritten", "dev", "mini")
 FAMILY_LABELS = {"direct": "Changed", "ripple": "Follows", "invalidated": "Now unknown", "stable": "Unrelated",
@@ -98,7 +107,8 @@ def collect(runs_dir: str | Path) -> list[dict]:
     return out
 
 
-def _records(s: dict) -> list[dict]:
+def _records(s: dict) -> list[dict] | list[list[dict]]:
+    """A run's answers, or one list per run for an entry made of several."""
     if "_records" not in s:
         d = s.get("_dir")
         s["_records"] = [] if d is None else (load_records(d / ANSWERS) or load_records(d / RECORDS))
@@ -111,6 +121,12 @@ def _answered(s: dict) -> bool:
 
 def _reader(s: dict) -> str:
     return s.get("reader") or "none" if s.get("answer_mode") == "reader" else "the system itself"
+
+
+def _llm(s: dict) -> str | None:
+    """The model the product's own calls went to, as a reader-style name."""
+    llm = (s.get("provenance") or {}).get("llm")
+    return f"openrouter:{llm}" if llm and kind(s) == "self-hosted" and not llm.startswith("openrouter:") else llm
 
 
 def _cost(s: dict) -> float | None:
@@ -135,7 +151,9 @@ def entry(s: dict) -> dict:
             "stale_rate": o.get("stale_rate"), "blank_answers": s.get("blank_answers"),
         }
     return {**out, "evidence_recall": o.get("evidence_recall"), "stale_contamination": o.get("stale_contamination"),
-            "effort": s.get("effort") or {}, "cost_usd_per_scenario": _cost(s)}
+            "effort": s.get("effort") or {}, "cost_usd_per_scenario": _cost(s),
+            "versions": (s.get("provenance") or {}).get("versions") or {}, "llm": _llm(s),
+            "runs": s.get("_runs") or [{"run_id": s["run_id"], "score": s.get("ripple_score")}]}
 
 
 # ---------------------------------------------------------------- the board
@@ -157,6 +175,7 @@ def dataset_facts(data: str | Path) -> dict:
             "tokens_min": lengths[0], "tokens_median": lengths[len(lengths) // 2],
             # Ranked only when no conversation fits in the memory budget.
             "ranked": lengths[0] > MEMORY_BUDGET,
+            "sha256": fingerprint(scns),
         }
     return out
 
@@ -176,6 +195,13 @@ def problems(s: dict, facts: dict) -> list[str]:
         budget = DEFAULT_CONTEXT_BUDGETS.get(s["split"])
         if not is_ceiling(s) and s.get("context_budget") != budget:
             out.append(f"memory budget {s.get('context_budget') or 'off'}, not {budget or 'off'}")
+        ran = s.get("provenance") or {}
+        if want and ran.get("dataset_sha256") not in (None, want["sha256"]):
+            out.append("run on different story files")
+        if category(s) == "branded" and not ran.get("versions"):
+            out.append("doesn't record which version ran")
+        if kind(s) == "self-hosted" and _llm(s) not in (None, MEMORY_LLM):
+            out.append(f"its memory ran on {_llm(s)}, not {MEMORY_LLM}")
     blanks = s.get("blank_answers") or 0
     if blanks > MAX_BLANK_SHARE * (s.get("n_probes") or 1):
         out.append(f"{blanks} of {s['n_probes']} answers came back blank")
@@ -184,20 +210,49 @@ def problems(s: dict, facts: dict) -> list[str]:
     return out
 
 
+def _same_setup(s: dict) -> tuple:
+    """What has to match for two runs of one system variant to be repeats."""
+    ran = s.get("provenance") or {}
+    return (json.dumps(ran.get("versions") or {}, sort_keys=True), ran.get("method"), _llm(s), bool(s.get("cannot_run")))
+
+
 def _latest(runs: list[dict]) -> tuple[list[dict], list[dict]]:
-    """Split runs into the newest per system variant and the ones it replaces."""
-    keep: dict[str, dict] = {}
-    old = []
+    """One entry per system variant, made of every run of its newest setup, and
+    the older runs that it replaces."""
+    variants: dict[str, list[dict]] = {}
     for s in sorted(runs, key=lambda s: (s.get("finished_at") or "", s["run_id"])):
-        key = f"{s['system']}|{variant(s)}"
+        variants.setdefault(f"{s['system']}|{variant(s)}", []).append(s)
+    keep, old = [], []
+    for group in variants.values():
         # A full conversation that was allowed to run beats one that wasn't.
-        if key in keep and s.get("cannot_run") and not keep[key].get("cannot_run"):
-            old.append(s)
-            continue
-        if key in keep:
-            old.append(keep[key])
-        keep[key] = s
-    return list(keep.values()), old
+        newest = next((s for s in reversed(group) if not s.get("cannot_run")), group[-1])
+        recorded = bool((newest.get("provenance") or {}).get("method"))
+        same = [s for s in group if s is newest or (recorded and _same_setup(s) == _same_setup(newest))]
+        old += [s for s in group if not any(s is x for x in same)]
+        keep.append(_together(same))
+    return keep, old
+
+
+def _together(runs: list[dict]) -> dict:
+    """Several runs of one setup as a single entry: the mean of their results."""
+    newest = runs[-1]
+    if len(runs) == 1 or not _answered(newest):
+        return newest
+    records = [_records(s) for s in runs]
+    if not all(records):
+        raise ValueError(f"repeats of {newest['run_id']} can't be combined: publish every run's answers (ripplebench publish)")
+
+    def mean(field: str) -> dict:
+        """Average a dict of numbers, leaving out what some run doesn't have."""
+        dicts = [s.get(field) or {} for s in runs]
+        return {k: round(sum(d[k] for d in dicts) / len(dicts), 4) for k, v in dicts[-1].items()
+                if isinstance(v, (int, float)) and all(isinstance(d.get(k), (int, float)) for d in dicts)}
+
+    return {**newest, **{k: mean(k) for k in ("overall", "family_scores", "ripple_by_hop", "adapter_usage")},
+            "ripple_score": round(sum(s["ripple_score"] for s in runs) / len(runs), 4),
+            "ripple_score_ci95": bootstrap_ci(records), "effort": effort([r for recs in records for r in recs]),
+            "blank_answers": sum(s.get("blank_answers") or 0 for s in runs), "_records": records,
+            "_runs": [{"run_id": s["run_id"], "score": s.get("ripple_score")} for s in runs]}
 
 
 def _rank(products: list[dict]) -> tuple[list[dict], list[dict]]:
@@ -233,7 +288,7 @@ def build_board(runs: list[dict], data: str | Path = DEFAULT_DATA) -> dict:
     tracks = []
     for split, reader in sorted({(s["split"], _reader(s)) for s in good if _answered(s)}, key=lambda k: (order(k[0]), k)):
         rows, old = _latest([s for s in good if _answered(s) and (s["split"], _reader(s)) == (split, reader)])
-        excluded += [(s, ["replaced by a newer run"]) for s in old]
+        excluded += [(s, ["replaced by a newer version"]) for s in old]
         ceilings = [s for s in rows if is_ceiling(s)]
         products = [s for s in rows if category(s) == "branded"]
         methods = sorted((s for s in rows if category(s) == "method" and not is_ceiling(s)), key=lambda s: -s["ripple_score"])
@@ -252,7 +307,7 @@ def build_board(runs: list[dict], data: str | Path = DEFAULT_DATA) -> dict:
     retrieval = []
     for split in sorted({s["split"] for s in good if not _answered(s)}, key=order):
         rows, old = _latest([s for s in good if not _answered(s) and s["split"] == split])
-        excluded += [(s, ["replaced by a newer run"]) for s in old]
+        excluded += [(s, ["replaced by a newer version"]) for s in old]
         ceilings = [s for s in rows if is_ceiling(s)]
         rest = sorted((s for s in rows if not is_ceiling(s)), key=lambda s: -(s["overall"].get("evidence_recall") or 0))
         retrieval.append({"split": split, "ceiling": entry(ceilings[0]) if ceilings else None,
@@ -260,7 +315,7 @@ def build_board(runs: list[dict], data: str | Path = DEFAULT_DATA) -> dict:
 
     excluded.sort(key=lambda x: (order(x[0]["split"]), not _answered(x[0]), -(x[0].get("ripple_score") or 0), x[0]["run_id"]))
     return {
-        "dataset_version": SCHEMA_VERSION, "memory_budget": MEMORY_BUDGET, "max_blank_share": MAX_BLANK_SHARE,
+        "dataset_version": SCHEMA_VERSION, "memory_llm": MEMORY_LLM, "memory_budget": MEMORY_BUDGET, "max_blank_share": MAX_BLANK_SHARE,
         "bootstrap_samples": BOOTSTRAP_ITERS, "reader_prompt": SYSTEM_PROMPT, "splits": facts,
         # What fixed answering rules score on the ranked questions.
         "rules": next((rule_scores(load_split(data, k)) for k, v in facts.items() if v["ranked"]), {}),
@@ -347,6 +402,12 @@ def _track(t: dict) -> list[str]:
             ["Comparison", "Difference (95% interval)", "Clear?"],
             [[f"{p['a']} − {p['b']}", f"{100 * p['difference']:+.1f} ({100 * p['ci95'][0]:+.1f} to {100 * p['ci95'][1]:+.1f})",
               "yes" if p["separable"] else "no"] for p in t["comparisons"]])]
+    recorded = [e for e in t["products"] if e.get("versions")]
+    if recorded:
+        lines += ["What ran:", "", *_table(
+            ["System", "Version", "Its own LLM", "Runs", "Score of each run"],
+            [[_full_name(e), ", ".join(f"{k} {v}" for k, v in e["versions"].items()), e.get("llm") or "–", len(e["runs"]),
+              ", ".join(_pct(r["score"]) for r in e["runs"])] for e in recorded])]
     effort = [e for e in t["products"] + t["methods"] if e.get("effort")]
     if effort:
         lines += ["Cost and speed (medians; cost is the memory system's own LLM calls):", "", *_table(

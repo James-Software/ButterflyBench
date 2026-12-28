@@ -18,6 +18,7 @@ import json
 import sys
 from pathlib import Path
 
+from ripplebench import provenance
 from ripplebench.adapters import ADAPTERS, AdapterUnavailable, get_adapter
 from ripplebench.schema import DEFAULT_DATA
 
@@ -38,9 +39,10 @@ def _parse_options(pairs: list[str]) -> dict:
 def cmd_run(args) -> int:
     from ripplebench.readers import get_reader
     from ripplebench.runner import DEFAULT_CONTEXT_BUDGETS, RunConfig, default_run_id, run_benchmark
-    from ripplebench.schema import load_split
+    from ripplebench.schema import fingerprint, load_split
 
     scenarios = load_split(args.data, args.split)
+    dataset_sha256 = fingerprint(scenarios)
     if args.domain:
         scenarios = [s for s in scenarios if s.domain in args.domain]
     if args.shard:
@@ -78,12 +80,17 @@ def cmd_run(args) -> int:
         limit=args.limit,
         context_budget=(DEFAULT_CONTEXT_BUDGETS.get(args.split) if args.context_budget is None
                         else args.context_budget or None),
+        dataset_sha256=dataset_sha256,
+        max_cost_usd=args.max_cost,
     )
     print(f"RippleBench: {args.system} on {len(scenarios)} {args.split} scenarios ({args.answer_mode}); run {run_id}")
     try:
         summary = run_benchmark(adapter, scenarios, config, reader=reader, out_dir=args.out)
     except AdapterUnavailable as exc:
         print(f"adapter unavailable: {exc}", file=sys.stderr)
+        return 2
+    except provenance.Changed as exc:
+        print(f"can't continue run {run_id}: {exc}; start a new one", file=sys.stderr)
         return 2
     _print_summary(summary)
     return 0
@@ -231,6 +238,8 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--limit", type=int, default=None)
     r.add_argument("--context-budget", type=int, default=None,
                    help="tokens of memory the reader may see (default: 1000 on the long split, else no limit; 0 = no limit)")
+    r.add_argument("--max-cost", type=float, default=None,
+                   help="stop starting new stories once this many dollars were spent on LLM calls")
     r.add_argument("--shard", default=None, help="run every n-th scenario, as i/n (for parallel jobs)")
     r.add_argument("--domain", action="append", help="only these domains (repeatable)")
     r.add_argument("--run-id", default=None, help="reuse to resume a run")

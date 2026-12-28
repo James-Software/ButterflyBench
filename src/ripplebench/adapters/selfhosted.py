@@ -37,6 +37,7 @@ __all__ = [
     "embedding_dims",
     "LocalEmbedder",
     "UsageCounter",
+    "count_served",
 ]
 
 
@@ -113,6 +114,16 @@ class LocalEmbedder:
             return [[float(x) for x in v] for v in te.embed(list(texts))]
 
 
+def count_served(served: dict[str, int], response) -> None:
+    """Note which model, on which host, a chat completion came from. OpenRouter
+    names both, and one model slug can be served by many hosts."""
+    get = response.get if isinstance(response, dict) else (lambda k: getattr(response, k, None))
+    model, host = get("model"), get("provider")
+    if isinstance(model, str) and model:
+        key = f"{model} ({host})" if isinstance(host, str) and host else model
+        served[key] = served.get(key, 0) + 1
+
+
 class UsageCounter:
     """Token and cost totals of OpenAI-compatible chat completions.
 
@@ -122,7 +133,15 @@ class UsageCounter:
 
     def __init__(self):
         self.usage = {"prompt_tokens": 0, "completion_tokens": 0, "calls": 0, "cost_usd": 0.0}
+        self.served: dict[str, int] = {}
         self._lock = threading.Lock()
+
+    @classmethod
+    def into(cls, adapter) -> UsageCounter:
+        """A counter that adds straight into an adapter's ``usage`` and ``llm_served``."""
+        counter = cls()
+        counter.usage, counter.served = adapter.usage, adapter.llm_served
+        return counter
 
     def record(self, response) -> None:
         u = getattr(response, "usage", None)
@@ -131,6 +150,7 @@ class UsageCounter:
         get = u.get if isinstance(u, dict) else (lambda k, d=None: getattr(u, k, d))
         with self._lock:
             self.usage["calls"] += 1
+            count_served(self.served, response)
             if u is None:
                 return
             self.usage["prompt_tokens"] += int(get("prompt_tokens", 0) or 0)
