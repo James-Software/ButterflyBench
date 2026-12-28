@@ -109,8 +109,9 @@ jobs:
               python -m venv /opt/letta
               /opt/letta/bin/pip install "letta[server]==0.16.8" "letta-client==1.12.1" "pydantic<2.13" asyncpg pgvector pg8000
               echo "LETTA_SERVER_BIN=/opt/letta/bin/letta" >> "$GITHUB_ENV"
-              # Letta needs Postgres with pgvector; the runner ships Postgres 16.
-              sudo apt-get update -q && sudo apt-get install -y -q postgresql-16-pgvector
+              # Letta needs Postgres with pgvector; use whichever Postgres the runner image ships.
+              PGV=$(ls /usr/lib/postgresql | sort -n | tail -1)
+              sudo apt-get update -q && sudo apt-get install -y -q "postgresql-$PGV-pgvector"
               sudo systemctl start postgresql
               sudo -u postgres psql -c "CREATE USER letta WITH PASSWORD 'letta' SUPERUSER;" -c "CREATE DATABASE letta OWNER letta;"
               echo "LETTA_PG_URI=postgresql://letta:letta@localhost:5432/letta" >> "$GITHUB_ENV" ;;

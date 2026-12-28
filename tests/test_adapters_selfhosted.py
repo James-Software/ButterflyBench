@@ -722,3 +722,13 @@ def test_mem0_oss_real_qdrant_store(monkeypatch, real_mem0):
     assert a._client.get_all(filters={"user_id": "r1_move_01"})["results"] == []
     a.teardown()
     assert not root.exists()
+
+
+def test_graphiti_unwraps_schema_echo():
+    from ripplebench.adapters.graphiti_adapter import unwrap_schema_echo
+
+    echoed = {"properties": {"duplicate_facts": [], "contradicted_facts": [1]}, "type": "object"}
+    assert unwrap_schema_echo(echoed) == {"duplicate_facts": [], "contradicted_facts": [1]}
+    real = {"properties": {"a": 1}, "name": "x"}
+    assert unwrap_schema_echo(real) is real
+    assert unwrap_schema_echo([1]) == [1]

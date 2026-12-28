@@ -128,6 +128,13 @@ def _graphiti_classes():
     from graphiti_core.nodes import EpisodeType  # noqa: PLC0415
     from graphiti_core.utils.maintenance.graph_data_operations import clear_data  # noqa: PLC0415
 
+    class SchemaEchoTolerantClient(OpenAIGenericClient):
+        """Some models answer a JSON-schema prompt with the schema's shape,
+        wrapping the real object in {"properties": {...}}. Unwrap it."""
+
+        async def _generate_response(self, *args, **kwargs):
+            return unwrap_schema_echo(await super()._generate_response(*args, **kwargs))
+
     return {
         "Graphiti": Graphiti,
         "CrossEncoderClient": CrossEncoderClient,
@@ -136,10 +143,20 @@ def _graphiti_classes():
         "LLMRuntime": LLMRuntime,
         "LLMTransport": LLMTransport,
         "LLMConfig": LLMConfig,
-        "OpenAIGenericClient": OpenAIGenericClient,
+        "OpenAIGenericClient": SchemaEchoTolerantClient,
         "EpisodeType": EpisodeType,
         "clear_data": clear_data,
     }
+
+
+_SCHEMA_KEYS = {"properties", "required", "type", "title", "description", "$defs", "additionalProperties"}
+
+
+def unwrap_schema_echo(data):
+    """{"properties": {"a": 1}, "type": "object"} -> {"a": 1}; anything else unchanged."""
+    if isinstance(data, dict) and isinstance(data.get("properties"), dict) and set(data) <= _SCHEMA_KEYS:
+        return data["properties"]
+    return data
 
 
 def make_embedder_client(base, embed_fn):
