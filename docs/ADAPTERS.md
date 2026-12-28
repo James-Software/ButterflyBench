@@ -1,0 +1,276 @@
+# Adapters
+
+An adapter connects one memory system to RippleBench. The runner drives every
+adapter the same way, once per scenario:
+
+```
+setup()                      once per run
+start_scenario(scenario)     fresh, isolated namespace
+ingest_session(session)      each session, in date order
+finish_ingest()              wait for background processing
+retrieve(question)           once per probe -> RetrievalResult
+end_scenario()               delete what was stored
+teardown()                   once per run
+```
+
+`retrieve` returns *retrieved memory* (`context`, plus `items` when the system
+returns discrete memories), so one fixed reader model answers for every system.
+Products that answer questions themselves may also fill `native_answer`, which
+the runner scores with `--answer-mode native`.
+
+Each scenario's namespace is `"{run_id}_{scenario.id}"`, lower case with `-`
+replaced by `_` (`MemoryAdapter.namespace`). Pass a distinct `run_id` option
+per run so two runs never share stored memories.
+
+Adapters are looked up by name in `ripplebench.adapters.ADAPTERS` and imported
+lazily, so a missing SDK only matters for the adapter you use:
+
+```python
+from ripplebench.adapters import get_adapter
+adapter = get_adapter("zep", run_id="2026-12-28a", top_k=10)
+adapter.setup()   # raises AdapterUnavailable if the SDK or a key is missing
+```
+
+| name | install extra | env vars | native answer |
+|---|---|---|---|
+| `cognee` | `ripplebench[cognee]` | local: `LLM_API_KEY`; cloud: `COGNEE_API_KEY`, `COGNEE_SERVICE_URL`; `pipeline="chunks"`: none | yes, for `*_COMPLETION` query types |
+| `mem0` | `ripplebench[mem0]` | hosted: `MEM0_API_KEY`; oss: `OPENAI_API_KEY` | no |
+| `zep` | `ripplebench[zep]` | `ZEP_API_KEY` | no |
+| `letta` | `ripplebench[letta]` | `LETTA_API_KEY` (or `LETTA_BASE_URL` for a self-hosted server); optional `RIPPLEBENCH_LETTA_MODEL` | yes, with `native=True` |
+
+Baselines (`null`, `full-context`, `recency`, `bm25`) need nothing.
+
+Adapters were written against cognee 1.6.19, mem0ai 2.2.1, zep-cloud 4.2.0 and
+letta-client 1.12.1. Every SDK call they make was checked against those
+installed packages' signatures; they have not yet been run against the live
+services.
+
+Never put keys in files in this repository. Export them in your shell, or keep
+them in an untracked `.env` that you source.
+
+---
+
+## Cognee (`cognee`)
+
+Cognee turns text into a knowledge graph and answers from it.
+
+**Modes**
+
+- `mode="local"` (default): the library runs in-process. Its SQLite, LanceDB
+  and Kuzu stores go in a new temporary directory per run (`root_dir` to pick
+  one, `keep_data=True` to keep it), set through
+  `cognee.config.data_root_directory` / `system_root_directory`. Needs
+  `LLM_API_KEY`. The adapter sets `ENABLE_BACKEND_ACCESS_CONTROL=false` before
+  importing cognee (unless you set it), so one default user owns everything.
+- `mode="cloud"`: calls go to a Cognee Cloud or self-hosted instance via
+  `await cognee.serve(url=COGNEE_SERVICE_URL, api_key=COGNEE_API_KEY)`.
+  `serve()` saves the key to `~/.cognee/cloud_credentials.json`; the adapter
+  puts that file back the way it found it right after connecting (pass
+  `persist_credentials=True` to keep Cognee's behaviour), and calls
+  `cognee.disconnect()` in teardown.
+
+**Ingest.** `ingest="session"` (default) sends one text per session,
+`ingest="turn"` one per turn. Every line is prefixed with the session date,
+`[2026-03-14] user: ...`, so the graph can order facts in time. With
+`api="v2"` (default) each text goes through `cognee.remember(text,
+dataset_name=ns)` (add + cognify + improve). With `api="v1"` each text goes
+through `cognee.add`, and `finish_ingest` runs one `cognee.cognify(datasets=[ns])`.
+
+No `session_id` is ever passed. Cognee's session cache would answer from the
+raw conversation and bypass the graph, which is not what we want to measure.
+
+**Retrieval.** `cognee.recall(question, query_type=..., datasets=[ns],
+top_k=..., auto_route=False)` (or legacy `cognee.search` with `api="v1"`). The
+query type is pinned (`query_type`, default `"GRAPH_COMPLETION"`) so results
+are reproducible; the router never picks one. Memory-state markers (results
+with `source == "system"`, such as "memory still warming up") go to
+`meta["markers"]`, not the context.
+
+**Native answers.** For `*_COMPLETION` query types (and `TEMPORAL`), Cognee's
+result is an LLM answer built from graph context. The adapter returns it as
+`native_answer` **and** as `context`, so in reader mode the reader sees Cognee's
+conclusion rather than raw triples. That makes reader-mode Cognee scores partly
+a measure of Cognee's own completion model. For a pure-retrieval comparison use
+a non-completion type such as `query_type="CHUNKS"`, where the retrieved chunk
+texts are the context and there is no native answer.
+
+**Keyless chunks pipeline (experimental).** `pipeline="chunks"` (local mode
+only) adds the text with `cognee.add`, then in `finish_ingest` runs only
+Cognee's indexing tasks (`get_indexing_tasks()`: classify, chunk, embed; no LLM
+call) through `cognee.run_custom_pipeline(..., skip_connection_test=True)`,
+and searches `CHUNKS`. It needs no `LLM_API_KEY`: embeddings fall back to the
+local fastembed model `perplexity-ai/pplx-embed-v1-0.6b`, a ~710 MB download
+from Hugging Face on first use, and even `cognee.add` loads that model. This
+path has not been run end to end yet: where it was developed, the network
+blocked the model download, so treat it as untested until a run on a machine
+that can reach Hugging Face confirms it.
+
+**Cleanup.** `end_scenario` calls `cognee.forget(dataset=ns)` (`reset="dataset"`,
+default). `reset="all"` (local only) calls `cognee.prune.prune_data()` and
+`cognee.prune.prune_system(metadata=True)`; `reset="none"` keeps everything.
+
+**Options:** `mode`, `api`, `pipeline`, `query_type`, `ingest`, `top_k` (10),
+`reset`, `root_dir`, `keep_data`, `persist_credentials`, `run_id`.
+
+## Mem0 (`mem0`)
+
+**Modes.** `mode="hosted"` (default) uses `mem0.MemoryClient` with
+`MEM0_API_KEY` (`host` option to override the API host). `mode="oss"` uses
+`mem0.Memory()` in-process with its default config, which needs
+`OPENAI_API_KEY`. `MEM0_TELEMETRY` is set to `False` unless you set it.
+
+**Isolation.** Each scenario is its own Mem0 `user_id` (the namespace). Writes
+pass `user_id=ns`; reads pass `filters={"user_id": ns}`, because the v3
+`search` and `get_all` endpoints reject a top-level `user_id`.
+
+**Ingest.** One `add` per session: the turns as `{"role", "content"}` messages,
+`timestamp` = the session date at noon UTC (Unix seconds; turn off with
+`use_timestamps=False`), and `metadata={"session_id", "session_date"}`.
+Hosted `add` is processed in the background, so `finish_ingest` polls
+`get_all(filters={"user_id": ns})` until the count is unchanged for
+`settle_polls` (2) polls `poll_interval` (3 s) apart, or `settle_seconds` (60)
+pass. A scenario whose memories are still processing at the timeout is scored
+on what exists, so raise `settle_seconds` if counts look low.
+
+**Retrieval.** `search(question, filters={"user_id": ns}, top_k=top_k)`
+(default 10). Each memory is rendered as `- text (created YYYY-MM-DD, updated
+YYYY-MM-DD)`, which tells the reader which memories were revised.
+
+**Cleanup.** `delete_all(user_id=ns)`.
+
+**Options:** `mode`, `top_k`, `settle_seconds`, `poll_interval`, `settle_polls`,
+`use_timestamps`, `host`, `run_id`. No native answer.
+
+## Zep (`zep`)
+
+Zep keeps a temporal knowledge graph per user. Facts are edges with `valid_at`
+and `invalid_at`, and Zep closes a fact when a later message contradicts it,
+which is exactly the behaviour RippleBench probes.
+
+**Isolation.** One Zep user per scenario: `user.create(user_id=ns,
+first_name=persona)`. One thread per session (`thread.create(user_uuid=...)`),
+or one per scenario with `thread_per_session=False`. `end_scenario` calls
+`user.delete(user_uuid)`, which removes the user's threads and graph.
+
+**Ingest.** Each turn becomes an `AddMessage(role, name, content,
+reference_time)`. `name` is the persona for user turns and `"assistant"`
+otherwise; `reference_time` is the session date (`2026-03-14T12:00:00Z`), so
+validity dates follow the story rather than the time of the run. Messages go
+in batches of `batch_size` (30). Each `thread.add_messages` returns a task;
+`finish_ingest` polls `task.get(task_uuid)` until each one is `succeeded`,
+`partial` or `failed`, or `task_timeout` (300 s) passes. Unfinished and failed
+task ids are kept in `adapter.last_ingest`.
+
+**Retrieval.**
+
+- `context_mode="edges"` (default): `graph.search_edges(graph_uuid,
+  query=question, page_size=top_k)` (the user's graph; `top_k` default 10,
+  optional `reranker`). Each edge is rendered as `- fact (valid from
+  YYYY-MM-DD)`. Edges with `invalid_at` or `expired_at` set are skipped, unless
+  `include_invalid=True`, which keeps them as `- fact (valid A to B) [no longer
+  true]`.
+- `context_mode="thread"`: `thread.get_context(latest_thread_uuid).context`,
+  Zep's own context block for the most recent thread.
+
+**Options:** `context_mode`, `include_invalid`, `top_k`, `thread_per_session`,
+`batch_size`, `task_timeout`, `poll_interval`, `reranker`, `run_id`. No native
+answer.
+
+## Letta (`letta`)
+
+Letta runs a stateful agent that manages its own memory: an in-context "human"
+block plus an archival store it writes to with tools.
+
+**Connection.** `Letta(api_key=LETTA_API_KEY)` for Letta Cloud. With
+`LETTA_BASE_URL` set (a self-hosted server), the key is optional.
+
+**Isolation.** One agent per scenario, `agents.create(name=ns, model=...,
+embedding=..., memory_blocks=[human (empty), persona], tags=["ripplebench"])`,
+deleted with `agents.delete(agent_id)` in `end_scenario`. The model comes from
+the `model` option, else `RIPPLEBENCH_LETTA_MODEL`, else
+`openai/gpt-4.1-mini`; the embedding from `embedding`
+(`openai/text-embedding-3-small`).
+
+**Ingest** (`ingest="messages"`). Each user turn is sent as a message,
+`[YYYY-MM-DD] text`, and the agent decides what to store. The scenario's
+assistant turns are not sent (the agent writes its own replies) unless
+`include_assistant=True`. Every turn is an agent step with LLM calls, so Letta
+ingest is the slowest and most expensive of the four.
+
+**Retrieval.** `context` = the current "human" block
+(`agents.blocks.retrieve("human", agent_id=...)`) + the top archival passages
+for the question (`agents.passages.search(agent_id, query=..., top_k=5)`).
+
+**Native answers** (`native=True`, default off). The question is sent to the
+agent and its `assistant_message` becomes `native_answer`. A question is itself
+a message: it joins the agent's history and may make it edit memory. The
+adapter collects the context *before* asking, so a probe's context never
+reflects its own question, but later probes in the same scenario can see
+earlier questions. Scores from native mode are therefore order-dependent.
+
+**Options:** `model`, `embedding`, `top_k`, `native`, `include_assistant`,
+`persona`, `run_id`.
+
+---
+
+## Write your own adapter
+
+Subclass `MemoryAdapter`, keep every method synchronous, and register it.
+
+```python
+# src/ripplebench/adapters/mystore_adapter.py
+import os
+
+from ripplebench.adapters.base import AdapterUnavailable, MemoryAdapter, RetrievalResult
+
+
+class MyStoreAdapter(MemoryAdapter):
+    name = "mystore"
+    required_env = ("MYSTORE_API_KEY",)
+
+    def setup(self):
+        super().setup()                       # checks required_env
+        try:
+            import mystore                    # import the SDK lazily
+        except ImportError as exc:
+            raise AdapterUnavailable("pip install mystore") from exc
+        self.client = mystore.Client(api_key=os.environ["MYSTORE_API_KEY"])
+
+    def start_scenario(self, scenario):
+        self.ns = self.namespace(scenario)    # unique per run and scenario
+
+    def ingest_session(self, session):
+        # Keep the date: temporal order is the whole point of the benchmark.
+        self.client.add(session.transcript(), user=self.ns)
+
+    def finish_ingest(self):
+        self.client.wait_until_indexed(user=self.ns)   # if writes are async
+
+    def retrieve(self, question):
+        hits = self.client.search(question, user=self.ns, limit=10)
+        items = [h.text for h in hits]
+        return RetrievalResult(context="\n".join(f"- {t}" for t in items)[:4000], items=items)
+
+    def end_scenario(self):
+        self.client.delete_user(self.ns)
+```
+
+Then add `"mystore": "ripplebench.adapters.mystore_adapter:MyStoreAdapter"` to
+`ADAPTERS` in `src/ripplebench/adapters/__init__.py`.
+
+Guidelines:
+
+- **Isolation.** Store each scenario under `self.namespace(scenario)` and filter
+  every read by it. Delete it in `end_scenario`.
+- **Async SDKs.** Create a private loop in `setup()`
+  (`self._loop = asyncio.new_event_loop()`), run calls with
+  `self._loop.run_until_complete(...)`, and close it in `teardown()`. See
+  `cognee_adapter.py`.
+- **Background processing.** If writes are processed later, wait in
+  `finish_ingest` with a timeout, so probes never run against half-built
+  memory.
+- **Context size.** Keep `context` under about 4,000 characters.
+- **Native answers.** Fill `native_answer` only when the product itself answers,
+  and say in the docstring if answering changes stored state.
+- **Tests.** Test with a fake SDK module in `sys.modules` (see
+  `tests/test_adapters_products.py`), so the tests need no network or keys.
