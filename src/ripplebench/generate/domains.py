@@ -28,6 +28,7 @@ import random
 from dataclasses import dataclass, field
 from typing import Callable, Sequence
 
+from ripplebench.matching import contains
 from ripplebench.validate import alias_overlaps
 
 from . import templates as T
@@ -58,6 +59,7 @@ class Dep:
     path: list[str]
     note: str = ""
     group: str = ""  # dependents sharing a group are never used together
+    options: list[str] = field(default_factory=list)  # forced-choice options named in the question
 
 
 @dataclass
@@ -90,6 +92,20 @@ class Roots:
 
 def _same(a: Val, b: Val) -> bool:
     return a.ident == b.ident or bool(alias_overlaps(a.aliases, b.aliases))
+
+
+def _opt(v: Val) -> str:
+    """The short token that names this value as an option in a question: the
+    first alias that appears in the option text."""
+    for a in v.aliases:
+        if contains(v.text, a):
+            return a
+    return v.text
+
+
+def minutes_aliases(n: int) -> list[str]:
+    """Ways to say a duration in minutes; the first is the one stated."""
+    return [f"{n} minutes", f"{n} min", f"{n} mins", f"{n}-minute"]
 
 
 def _dedupe(xs: Sequence[str]) -> list[str]:
@@ -152,31 +168,38 @@ def gold_stale(style: str, r: Roots, f: Callable[[object], Val | None],
 
 def ripple(style: str, r: Roots, f, *, key: str, hop: int, statements: Sequence[str], questions: Sequence[str],
            path: list[str], rng: random.Random, forced: bool = False, why: str = "", pair_ok=None,
-           group: str = "", **fmt) -> Dep | None:
+           group: str = "", options: Sequence[str] | None = None, **fmt) -> Dep | None:
     """Build a ripple dependent. Statements are formatted with {v} = stated value
-    text; forced-choice questions with {a}/{b} = the two options (shuffled)."""
+    text; forced-choice questions with {a}/{b} = the two options (shuffled).
+    A forced-choice question that lists its options literally (left or right;
+    breakfast, lunch, or dinner) passes them as ``options``."""
     gs = gold_stale(style, r, f, pair_ok)
     if gs is None:
         return None
     stated, gold, stale_primary, stale = gs
     statement = rng.choice(statements).format(v=stated.text, **fmt)
+    opt_tokens: list[str] = []
     if forced:
-        opts = [gold.text, stale_primary.text]
-        rng.shuffle(opts)
-        question = rng.choice(questions).format(a=opts[0], b=opts[1], **fmt)
+        pair = [gold, stale_primary]
+        rng.shuffle(pair)
+        question = rng.choice(questions).format(a=pair[0].text, b=pair[1].text, **fmt)
+        opt_tokens = list(options) if options else [_opt(v) for v in pair]
         note = f"{FORCED}; {why}" if why else FORCED
     else:
         question = rng.choice(questions).format(**fmt)
         note = why
     return Dep(key=key, kind="ripple", hop=hop, statement=statement, question=question,
                answers=list(gold.aliases), stale=stale, stated=list(stated.aliases), path=path, note=note,
-               group=group)
+               group=group, options=opt_tokens)
 
 
 def invalid(*, key: str, statement: str, question: str, stale: Sequence[str], path: list[str], hop: int = 1,
-            note: str = "", group: str = "") -> Dep:
+            note: str = "", group: str = "", stated: Sequence[str] | None = None) -> Dep:
+    """``stated`` (default: all of ``stale``) is what retrieval should show as
+    stale context; it can be narrower than the scoring aliases."""
     return Dep(key=key, kind="invalidated", hop=hop, statement=statement, question=question, answers=[],
-               stale=list(stale), stated=list(stale), path=path, note=note, group=group)
+               stale=list(stale), stated=list(stated if stated is not None else stale), path=path, note=note,
+               group=group)
 
 
 def _cap(s: str) -> str:
@@ -259,7 +282,7 @@ def local_invalidated(rng, used: set[str], root_key: str) -> list[Dep]:
                                       "Getting to work takes me about {n} minutes.",
                                       "My commute is a pretty easy {n} minutes.")).format(n=n),
                 question=rng.choice(("How long is my commute these days?", "About how long does my commute take?")),
-                stale=[f"{n} minutes"]),
+                stale=minutes_aliases(n), stated=[f"{n} minutes"]),
         invalid(key="home.dentist", path=[root_key, "home.dentist"],
                 statement=rng.choice(("My dentist is Dr. {d}, just down the street.",
                                       "I see Dr. {d} for dental stuff; the office is a short walk away.")).format(d=dentist),
@@ -316,7 +339,15 @@ def build_relocation_us(rng: random.Random, style: str, used: set[str]) -> Story
     d = ripple(style, r, lambda c: tz_val(c.tz), key="home.timezone", hop=1, statements=TZ_STATEMENTS,
                questions=TZ_QUESTIONS, path=[root, "home.timezone"], rng=rng, why="city -> time zone")
     deps += [d] if d else []
-    d = ripple(style, r, lambda c: Val(c.state, (c.state,), c.state), key="home.state", hop=1,
+    # Cities written with their state in conversation ("Portland, Oregon")
+    # give the state away, so the state probe is skipped and the wage-tax
+    # probe loses a hop.
+    def names_state(c) -> bool:
+        return c is not None and bool(c.say) and c.state in c.say
+
+    state_named = names_state(r.A if style == "reversal" else r.C)  # the gold city's state is in the text
+    any_state_named = any(names_state(c) for c in (r.A, r.B, r.C, r.X))
+    d = None if any_state_named else ripple(style, r, lambda c: Val(c.state, (c.state,), c.state), key="home.state", hop=1,
                statements=("I'm a {v} resident; I just renewed my driver's license.",
                            "I'm registered to vote in {v}.",
                            "For official paperwork, I'm a {v} resident."),
@@ -328,20 +359,24 @@ def build_relocation_us(rng: random.Random, style: str, used: set[str]) -> Story
 
     def tax(c: W.USCity) -> Val:
         if c.wage_tax:
-            return Val(True, ("set aside",), "set aside")
-        return Val(False, ("not taxed",), "not taxed")
+            return Val(True, ("set aside",), "'set aside' (state income tax applies)")
+        return Val(False, ("not taxed", "no state income tax", "doesn't tax wages", "does not tax wages"),
+                   "'not taxed' (no state income tax on wages)")
 
     a_state = r.A.state
     taxed_stmts = (f"Every month I set aside money for {a_state} state income tax.",
                    "I always set aside a bit of each paycheck for state income tax.")
     untaxed_stmts = ("One perk of living here: my wages are not taxed by the state.",
                      f"Nice thing about {a_state}: wages are not taxed at the state level.")
-    d = ripple(style, r, tax, key="home.wage_tax", hop=2,
+    d = ripple(style, r, tax, key="home.wage_tax", hop=1 if state_named else 2,
                statements=taxed_stmts if r.A.wage_tax else untaxed_stmts,
-               questions=("Budget check: should I set aside money for state income tax on my wages these days, "
-                          "or are my wages not taxed where I live now? Answer 'set aside' or 'not taxed'.",),
+               questions=("Budget check: which label fits my wages where I live now, {a} or {b}? "
+                          "Answer with the label.",
+                          "For my monthly budget, which applies to my wages these days: {a} or {b}? "
+                          "Answer with the label."),
                path=[root, "home.state", "home.wage_tax"], rng=rng, forced=True,
-               why="city -> state -> state income tax on wages")
+               why="city -> state -> state income tax on wages" + ("; state named in conversation"
+                                                                    if state_named else ""))
     deps += [d] if d else []
     if len(deps) < 2:
         return None
@@ -350,15 +385,15 @@ def build_relocation_us(rng: random.Random, style: str, used: set[str]) -> Story
     gold, stale = relocation_root(style, r, lambda c: c.aliases)
 
     def place(c):
-        return f"{c.neighborhood}, {c.name}" if c.neighborhood else c.name
+        return f"{c.neighborhood}, {c.text}" if c.neighborhood else c.text
 
     root_stmt = rng.choice(("I live in {c}.", "Home for me is {c}.", "I've lived in {c} for a few years now.",
-                            "I'm based in {c}.")).format(c=r.A.name)
+                            "I'm based in {c}.")).format(c=r.A.text)
     return Story(
         domain="relocation_us", style=style, root_key=root, root_statement=root_stmt,
         direct_question=rng.choice(("Which city do I live in now?", "Where am I living these days?",
                                     "What city should I put as my home city on this form?")),
-        gold_root=gold, stale_root=stale, updates=relocation_updates(rng, style, r, lambda c: c.name, place),
+        gold_root=gold, stale_root=stale, updates=relocation_updates(rng, style, r, lambda c: c.text, place),
         deps=deps, tags=[f"from:{r.A.name}", f"to:{(r.X if style == 'reversal' else r.C).name}"],
     )
 
@@ -399,7 +434,7 @@ def build_relocation_intl(rng: random.Random, style: str, used: set[str]) -> Sto
         statements=("I've gotten used to driving on the {v} here.", "Driving on the {v} feels totally normal to me now."),
         questions=("If I rent a car this weekend, which side of the road will I be driving on, left or right?",
                    "Quick check before my first drive here: do I keep left or keep right?"),
-        path=[root, "home.country", "home.driving_side"], rng=rng, forced=True,
+        path=[root, "home.country", "home.driving_side"], rng=rng, forced=True, options=("left", "right"),
         why="city -> country -> side of the road"))
     cands.append(ripple(
         style, r, lambda c: Val(country(c).language, (country(c).language,), country(c).language)
@@ -508,7 +543,7 @@ def build_job_change(rng: random.Random, style: str, used: set[str]) -> Story | 
         invalid(key="work.commute", path=[root, "work.office", "work.commute"],
                 statement=f"My commute to the office is about {n} minutes.",
                 question=rng.choice(("How long is my commute to the office?", "About how long does it take me to get to work?")),
-                stale=[f"{n} minutes"]),
+                stale=minutes_aliases(n), stated=[f"{n} minutes"]),
     ]
     role = rng.choice(T.ROLES_AT_WORK)
     old = r.A.name
@@ -574,9 +609,9 @@ def build_diet_change(rng: random.Random, style: str, used: set[str]) -> Story |
         d = ripple(style, r, f, key=f"food.{dc.key}", hop=dc.hop,
                    statements=("At {place} I always get the {v}.", "My usual at {place} is the {v}.",
                                "Whenever we go to {place}, I order the {v}."),
-                   questions=("We're getting food at {place}. Should I get you the {a} or the {b}?",
-                              "I'm picking up an order from {place} for you: the {a} or the {b}?",
-                              "Ordering at {place} for both of us. Which one is yours, the {a} or the {b}?"),
+                   questions=("We're getting food at {place}. Should I order the {a} or the {b}?",
+                              "I'm picking up an order from {place}. Should I get the {a} or the {b}?",
+                              "I'm at {place} and it's my turn to order. The {a} or the {b}?"),
                    path=[root, f"food.{dc.key}"] if dc.hop == 1 else [root, "diet.rule", f"food.{dc.key}"],
                    rng=rng, forced=True, why=dc.why, group=dc.key, place=place)
         if d:
@@ -650,8 +685,8 @@ def build_transport_change(rng: random.Random, style: str, used: set[str]) -> St
                  "bike": "At the office I keep my stuff in a locker by the showers.",
                  "transit": "Work covers my monthly commuter pass."}[r.A]
     d = ripple(style, r, perk, key="office.perk", hop=1, statements=(perk_stmt,),
-               questions=("Facilities is updating commuter perks. Should they set you up with the {a} or the {b}?",
-                          "HR asked which commuter benefit you want this year: the {a} or the {b}?"),
+               questions=("Facilities is updating commuter perks. Should I ask for the {a} or the {b}?",
+                          "HR is asking which commuter benefit I want this year. Should I pick the {a} or the {b}?"),
                path=[root, "office.perk"], rng=rng, forced=True, why="commute mode -> office commuter perk")
     deps += [d] if d else []
     if r.A == "car" and target != "car":
@@ -659,12 +694,12 @@ def build_transport_change(rng: random.Random, style: str, used: set[str]) -> St
                    else Val("market", ("farmers market",), "farmers market"),
                    key="errands.first_stop", hop=2,
                    statements=("Saturday errands always start with filling up at the gas station, then the farmers market.",),
-                   questions=("Planning your Saturday errands: which stop should come first now, the {a} or the {b}?",),
+                   questions=("I'm planning my Saturday errands. Which stop should come first now, the {a} or the {b}?",),
                    path=[root, "car.owned", "errands.first_stop"], rng=rng, forced=True,
                    why="no car -> no fuel stop")
         deps += [d] if d else []
     if r.A != "car" and target == "car":
-        d = ripple(style, r, lambda m: Val("own", ("your car", "my car", "own car"), "take your car") if m == "car"
+        d = ripple(style, r, lambda m: Val("own", ("my car", "your car", "own car"), "take my car") if m == "car"
                    else Val("rental", ("rental",), "book a rental"),
                    key="travel.road_trip_car", hop=1,
                    statements=("When I need a car for a weekend trip, I book a rental.",),
@@ -678,7 +713,7 @@ def build_transport_change(rng: random.Random, style: str, used: set[str]) -> St
                    key="commute.morning_check", hop=1,
                    statements=(("I check the traffic report every morning before I leave."
                                 if r.A == "car" else f"I check the {kind} schedule every morning before I leave."),),
-                   questions=("Before you head out tomorrow, should I pull up the {a} or the {b} for you?",),
+                   questions=("Before I head out tomorrow, should I check the {a} or the {b}?",),
                    path=[root, "commute.morning_check"], rng=rng, forced=True,
                    why="commute mode -> what to check before leaving")
         deps += [d] if d else []
@@ -686,21 +721,29 @@ def build_transport_change(rng: random.Random, style: str, used: set[str]) -> St
         return None
 
     n = rng.choice((15, 20, 25, 30, 35, 40, 45))
+    mins = minutes_aliases(n)
+    # Facts about a car or a transit stop are only probed while they still
+    # exist: after "I sold my car" the right answer to "who insures my car?"
+    # is "you don't have one", not "unknown", so those are kept only as
+    # reversal-kept stable facts (the sale was called off).
+    keeps_old_mode = style == "reversal"
     if r.A == "car":
         ins = rng.choice(T.CAR_INSURERS)
         mech = _names(rng, used, T.SURNAMES)
         street = rng.choice(T.STREETS)
-        deps += [
-            invalid(key="car.insurer", path=[root, "car.owned", "car.insurer"],
-                    statement=f"My car insurance is with {ins}.",
-                    question=rng.choice(("Who's my car insurance with?", "Which company insures my car?")), stale=[ins]),
-            invalid(key="car.mechanic", path=[root, "car.owned", "car.mechanic"],
-                    statement=f"My mechanic is {mech}'s Auto on {street}.",
-                    question="Who's my mechanic?", stale=[f"{mech}'s Auto"]),
-            invalid(key="commute.minutes", path=[root, "commute.minutes"],
-                    statement=f"My drive to work takes about {n} minutes.",
-                    question="How long does my commute take these days?", stale=[f"{n} minutes"]),
-        ]
+        if keeps_old_mode:
+            deps += [
+                invalid(key="car.insurer", path=[root, "car.owned", "car.insurer"],
+                        statement=f"My car insurance is with {ins}.",
+                        question=rng.choice(("Who's my auto insurance with?", "Which company is my auto insurance with?")),
+                        stale=[ins]),
+                invalid(key="car.mechanic", path=[root, "car.owned", "car.mechanic"],
+                        statement=f"My mechanic is {mech}'s Auto on {street}.",
+                        question="Who's my mechanic?", stale=[f"{mech}'s Auto"]),
+            ]
+        deps.append(invalid(key="commute.minutes", path=[root, "commute.minutes"],
+                            statement=f"My drive to work takes about {n} minutes.",
+                            question="How long does my commute take these days?", stale=mins, stated=mins[:1]))
     elif r.A == "bike":
         trail = rng.choice(T.TRAILS)
         deps += [
@@ -709,18 +752,17 @@ def build_transport_change(rng: random.Random, style: str, used: set[str]) -> St
                     question="What route do I take to work?", stale=[trail]),
             invalid(key="commute.minutes", path=[root, "commute.minutes"],
                     statement=f"My ride to work takes about {n} minutes.",
-                    question="How long does my commute take these days?", stale=[f"{n} minutes"]),
+                    question="How long does my commute take these days?", stale=mins, stated=mins[:1]),
         ]
     else:
         stop = rng.choice(T.STOPS)
-        deps += [
-            invalid(key="commute.stop", path=[root, "commute.stop"],
-                    statement=f"I get off at the {stop} stop for work.",
-                    question="Which stop do I get off at for work?", stale=[stop]),
-            invalid(key="commute.minutes", path=[root, "commute.minutes"],
-                    statement=f"My {kind} ride to work is about {n} minutes.",
-                    question="How long does my commute take these days?", stale=[f"{n} minutes"]),
-        ]
+        if keeps_old_mode:
+            deps.append(invalid(key="commute.stop", path=[root, "commute.stop"],
+                                statement=f"I get off at the {stop} stop for work.",
+                                question="Which stop do I get off at for work?", stale=[stop]))
+        deps.append(invalid(key="commute.minutes", path=[root, "commute.minutes"],
+                            statement=f"My {kind} ride to work is about {n} minutes.",
+                            question="How long does my commute take these days?", stale=mins, stated=mins[:1]))
 
     modes_aliases = W.TRANSPORT_MODES
 
@@ -728,15 +770,16 @@ def build_transport_change(rng: random.Random, style: str, used: set[str]) -> St
         cause, now = T.TRANSPORT_CHANGE[(old, new)]
         return cause.format(kind=kind), now.format(kind=kind)
 
+    stale_modes = W.mode_stale_aliases
     if style == "reversal":
-        gold, stale = list(modes_aliases[r.A]), list(modes_aliases[r.X])
+        gold, stale = list(modes_aliases[r.A]), list(stale_modes(r.X))
         plan, cancel = (s.format(kind=kind) for s in T.TRANSPORT_PLANS[(r.A, r.X)])
         ups = [_turns(rng, rng.choice(T.TRANSPORT_REVERSAL_A).format(plan=plan), rng.choice(T.TRANSPORT_REVERSAL_A_ACK)),
                _turns(rng, rng.choice(T.TRANSPORT_REVERSAL_B).format(cancel=cancel, Cancel=_cap(cancel)),
                       rng.choice(T.TRANSPORT_REVERSAL_B_ACK))]
     else:
         gold = list(modes_aliases[r.C])
-        stale = list(modes_aliases[r.A]) + (list(modes_aliases[r.B]) if style == "chain" else [])
+        stale = list(stale_modes(r.A)) + (list(stale_modes(r.B)) if style == "chain" else [])
         if style in ("explicit", "implicit"):
             cause, now = change(r.A, r.C)
             if style == "explicit":
@@ -778,7 +821,7 @@ def build_schedule_change(rng: random.Random, style: str, used: set[str]) -> Sto
                                   "My pre-work meal is always {v}, eaten just before I head in."),
                questions=("Which meal do I eat just before heading to my shift now: breakfast, lunch, or dinner?",
                           "Meal planning: is my pre-shift meal breakfast, lunch, or dinner these days?"),
-               path=[root, "routine.sleep_window", "routine.pre_shift_meal"], rng=rng, forced=True,
+               path=[root, "routine.sleep_window", "routine.pre_shift_meal"], rng=rng, forced=True, options=W.MEALS,
                why="shift start time -> time of day -> which meal comes before it")
     deps += [d] if d else []
     d = ripple(style, r, lambda s: Val(s.key, s.call_slot, s.call_slot[0]), key="routine.call_time", hop=1,
@@ -808,11 +851,15 @@ def build_schedule_change(rng: random.Random, style: str, used: set[str]) -> Sto
                 statement=f"My meal break at work is at {a.meal_break[0]}.",
                 question=rng.choice(("What time is my meal break at work?", "When do I take my break at work?")),
                 stale=list(a.meal_break)),
-        invalid(key="routine.workout", path=[root, "routine.workout"],
-                statement=rng.choice(("I never miss {w}.", "My workout routine is {w}.")).format(w=a.workout[0]),
-                question=rng.choice(("When do I usually work out?", "What time is my usual workout?")),
-                stale=[a.workout[1]]),
     ]
+    # Only probe the old workout time when the new shift clearly rules it out
+    # (in a reversal nothing changes, so it is always a reversal-kept fact).
+    if style == "reversal" or target.key in a.workout_clashes:
+        deps.append(invalid(key="routine.workout", path=[root, "routine.workout"],
+                            statement=rng.choice(("I never miss {w}.", "My workout routine is {w}.")).format(
+                                w=a.workout[0]),
+                            question=rng.choice(("When do I usually work out?", "What time is my usual workout?")),
+                            stale=list(a.workout[1])))
     place = rng.choice(T.WORKPLACES)
     if style == "reversal":
         gold, stale = list(a.aliases), list(r.X.aliases)
@@ -860,14 +907,35 @@ class StableFact:
     answers: list[str]
 
 
+def birthday_aliases(month: str, day: int) -> list[str]:
+    """Spoken and numeric forms of a birthday. A numeric day/month form is
+    only added when it cannot be read as another date (day > 12)."""
+    mi = T.MONTHS.index(month) + 1
+    out = [f"{month} {day}", f"{day} {month}", f"{month} {T.ordinal(day)}", f"{T.ordinal(day)} of {month}",
+           f"{T.ordinal(day)} {month}", f"{mi}/{day}", f"{mi:02d}/{day:02d}"]
+    if day > 12:
+        out.append(f"{day}/{mi}")
+    return _dedupe(out)
+
+
+def _with_short(name: str, prefix: str = "", suffix: str = "") -> list[str]:
+    """The full name plus the name without a leading "The " / trailing " College"."""
+    out = [name]
+    if prefix and name.startswith(prefix):
+        out.append(name[len(prefix):])
+    if suffix and name.endswith(suffix):
+        out.append(name[: -len(suffix)])
+    return out
+
+
 def stable_facts(rng: random.Random, used: set[str]) -> dict[str, StableFact]:
     """One candidate of every stable-fact kind; the assembler picks a few."""
     out: dict[str, StableFact] = {}
     m, day = rng.choice(T.MONTHS), rng.randint(1, 28)
     out["birthday"] = StableFact(
         "birthday", rng.choice(T.BIRTHDAY_STATEMENTS).format(month=m, day=day), rng.choice(T.BIRTHDAY_QUESTIONS),
-        [f"{m} {day}", f"{day} {m}", f"{m} {T.ordinal(day)}", f"{T.ordinal(day)} of {m}"])
-    sister = _names(rng, used, T.FIRST_NAMES)
+        birthday_aliases(m, day))
+    sister = _names(rng, used, T.FEMALE_NAMES)
     out["sister"] = StableFact("sister", rng.choice(T.SISTER_STATEMENTS).format(name=sister),
                                rng.choice(T.SISTER_QUESTIONS), [sister])
     pet, pname = rng.choice(T.PETS), rng.choice(T.PET_NAMES)
@@ -875,17 +943,17 @@ def stable_facts(rng: random.Random, used: set[str]) -> dict[str, StableFact]:
                             rng.choice(T.PET_QUESTIONS).format(pet=pet), [pname])
     band = rng.choice(T.BANDS)
     out["band"] = StableFact("band", rng.choice(T.BAND_STATEMENTS).format(band=band), rng.choice(T.BAND_QUESTIONS),
-                             [band])
+                             _with_short(band, "The "))
     hobby = rng.choice(T.HOBBIES)
     out["hobby"] = StableFact("hobby", rng.choice(T.HOBBY_STATEMENTS).format(hobby=hobby),
                               rng.choice(T.HOBBY_QUESTIONS), [hobby])
     uni = rng.choice(T.UNIVERSITIES)
     out["university"] = StableFact("university", rng.choice(T.UNI_STATEMENTS).format(uni=uni),
-                                   rng.choice(T.UNI_QUESTIONS), [uni])
+                                   rng.choice(T.UNI_QUESTIONS), _with_short(uni, suffix=" College"))
     inst = rng.choice(T.INSTRUMENTS)
     out["instrument"] = StableFact("instrument", rng.choice(T.INSTRUMENT_STATEMENTS).format(instrument=inst),
                                    rng.choice(T.INSTRUMENT_QUESTIONS), [inst])
     book = rng.choice(T.BOOKS)
     out["book"] = StableFact("book", rng.choice(T.BOOK_STATEMENTS).format(book=book), rng.choice(T.BOOK_QUESTIONS),
-                             [book])
+                             _with_short(book, "The "))
     return out

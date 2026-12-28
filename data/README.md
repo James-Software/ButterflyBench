@@ -28,7 +28,7 @@ One scenario per line. Fields are defined in `src/ripplebench/schema.py`:
   "probes": [{
     "id": "...", "question": "What time zone am I in now?", "kind": "ripple", "hop": 1,
     "answers": ["Pacific", "PT"], "stale": ["Eastern", "ET"], "expects_unknown": false,
-    "evidence": ["Seattle"], "stale_evidence": ["Eastern"], "path": ["home.city", "home.timezone"], "note": ""
+    "evidence": ["Seattle"], "stale_evidence": ["Eastern"], "path": ["home.city", "home.timezone"], "note": "", "options": []
   }]
 }
 ```
@@ -41,3 +41,5 @@ ripplebench validate data/ripplebench-v0.1
 ```
 
 The generator is deterministic for a seed and leaves `handwritten.jsonl` alone. World knowledge lives in `src/ripplebench/generate/world.py`.
+
+`options` lists the choices a forced-choice question names (gold included); it is empty for open questions. The hand-written scenarios are written by `scripts/build_handwritten.py`.

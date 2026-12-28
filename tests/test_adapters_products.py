@@ -432,7 +432,7 @@ def fake_zep(monkeypatch):
 
 
 def test_zep_edges_flow(fake_zep):
-    a = get_adapter("zep", run_id="r1", poll_interval=0)
+    a = get_adapter("zep", run_id="r1", poll_interval=0, include_invalid=False)
     a._sleep = lambda s: None
     a.setup()
     (res,) = drive(a, make_scenario())
@@ -553,7 +553,7 @@ def test_letta_flow_without_native(monkeypatch, fake_letta):
     assert sent[0][1] == "agent-1"
     assert sent[0][2] == [{"role": "user", "content": "[2026-03-14] I live in Boston."}]
 
-    assert "Lives in Seattle" in res.context and "Maya moved to Seattle (saved 2026-05-02)" in res.context
+    assert "Lives in Seattle" in res.context and "Maya moved to Seattle" in res.context and "(saved" not in res.context
     assert res.native_answer is None
     assert c.calls[-1] == ("agents.delete", "agent-1")
 
@@ -571,3 +571,11 @@ def test_letta_native_asks_after_context(monkeypatch, fake_letta):
     assert names.index("blocks.retrieve") < last_send and names.index("passages.search") < last_send
     assert c.calls[last_send][2] == [{"role": "user", "content": "Where does Maya live?"}]
     assert res.native_answer == "Seattle."
+
+
+def test_zep_keeps_invalid_edges_by_default(fake_zep):
+    a = get_adapter("zep", run_id="r1", poll_interval=0)
+    a._sleep = lambda s: None
+    a.setup()
+    (res,) = drive(a, make_scenario())
+    assert "[no longer true]" in res.context and "Boston" in res.context
