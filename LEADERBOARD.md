@@ -15,6 +15,7 @@ RippleScore is the harmonic mean of five family scores: the changed fact itself 
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Mem0 | self-hosted | mini | openrouter:deepseek/deepseek-v4.1-flash | **75.4** (59.3–85.6) | 95.8 | 81.8 | 31.8 | 59.4 | 90.6 | 95.8 | 6.4 | 188 |
 | Cognee | self-hosted | mini | openrouter:deepseek/deepseek-v4.1-flash | **45.6** (13.0–68.3) | 100.0 | 86.4 | 56.8 | 15.6 | 98.4 | 87.5 | 16.0 | 188 |
+| Graphiti | self-hosted | mini | openrouter:deepseek/deepseek-v4.1-flash | **0.0** (0.0–27.9) | 58.3 | 18.2 | 0.0 | 50.0 | 71.9 | 22.9 | 16.5 | 188 |
 
 ## Plain methods
 
@@ -50,6 +51,7 @@ Evidence recall: retrieved memory contains the current fact a question depends o
 | Keyword search (BM25) | method | all | 53.7 | 74.0 | 2913 |
 | Recent turns | method | all | 42.3 | 2.6 | 2913 |
 | No memory | method | all | 0.0 | 0.0 | 2913 |
+| Cognee (pipeline=chunks, top_k=8) | self-hosted | long | 94.8 | 92.4 | 419 |
 | Keyword search (BM25) | method | long | 43.7 | 68.1 | 419 |
 | Full conversation | method | long | can't run | can't run | 419 |
 | No memory | method | long | 0.0 | 0.0 | 419 |

@@ -128,7 +128,7 @@ class FakeCognee(types.ModuleType):
         super().__init__("cognee")
         self.calls: list[tuple] = []
         self.SearchType = enum.Enum(
-            "SearchType", ["GRAPH_COMPLETION", "CHUNKS", "RAG_COMPLETION", "SUMMARIES"]
+            "SearchType", ["GRAPH_COMPLETION", "HYBRID_COMPLETION", "CHUNKS", "RAG_COMPLETION", "SUMMARIES"]
         )
         roots = {}
         self.roots = roots
@@ -146,6 +146,7 @@ class FakeCognee(types.ModuleType):
 
         self.prune = SimpleNamespace(prune_data=prune_data, prune_system=prune_system)
         self.recall_payload: list = []
+        self.verbose_payload: list = []
 
     async def remember(self, data, dataset_name="main_dataset", **kw):
         self.calls.append(("remember", data, dataset_name, kw))
@@ -160,8 +161,14 @@ class FakeCognee(types.ModuleType):
     async def cognify(self, datasets=None, **kw):
         self.calls.append(("cognify", datasets))
 
-    async def search(self, query_text, query_type=None, datasets=None, top_k=15, **kw):
+    async def search(self, query_text, query_type=None, datasets=None, top_k=15, only_context=False,
+                     verbose=False, **kw):
         self.calls.append(("search", query_text, query_type, datasets, top_k))
+        if verbose:
+            self.calls.append(("search_flags", only_context, verbose))
+            # cognee's verbose shape: text_result is None under only_context
+            return [dict(e, text_result=None if only_context else e.get("text_result"))
+                    for e in self.verbose_payload]
         return [SimpleNamespace(search_result=[{"text": "chunk A"}, {"text": "chunk B"}], dataset_name=datasets[0])]
 
     async def forget(self, *, dataset=None, **kw):
@@ -182,11 +189,13 @@ def fake_cognee(monkeypatch):
     return mod
 
 
-def test_cognee_local_graph_completion(monkeypatch, fake_cognee, tmp_path):
+GRAPH_CONTEXT = "Maya -- lives_in -- Seattle\nMaya -- lived_in -- Boston"
+
+
+def test_cognee_local_default_reads_hybrid_context(monkeypatch, fake_cognee, tmp_path):
     monkeypatch.setenv("LLM_API_KEY", "test-not-a-key")
-    fake_cognee.recall_payload = [
-        SimpleNamespace(source="system", text="memory warming up"),
-        SimpleNamespace(source="graph", text="Maya lives in Seattle.", kind="graph_completion"),
+    fake_cognee.verbose_payload = [
+        {"text_result": "Seattle.", "context_result": GRAPH_CONTEXT, "objects_result": None},
     ]
     a = get_adapter("cognee", run_id="r1", root_dir=str(tmp_path / "cg"))
     a.setup()
@@ -206,26 +215,69 @@ def test_cognee_local_graph_completion(monkeypatch, fake_cognee, tmp_path):
     assert "[2026-03-14] assistant: Nice city!" in remembers[0][1]
     assert all("session_id" not in c[3] for c in remembers)
 
-    (recall,) = [c for c in fake_cognee.calls if c[0] == "recall"]
-    assert recall[2] is fake_cognee.SearchType.GRAPH_COMPLETION
-    assert recall[3] == ["r1_move_01"]
-    assert recall[5] is False  # auto_route pinned off
-    assert recall[6] is None  # never a session_id
+    assert not [c for c in fake_cognee.calls if c[0] == "recall"]
+    (search,) = [c for c in fake_cognee.calls if c[0] == "search"]
+    assert search[2] is fake_cognee.SearchType.HYBRID_COMPLETION  # cognee's default type
+    assert search[3] == ["r1_move_01"]
+    assert search[4] == 15  # cognee's default top_k
+    assert ("search_flags", True, True) in fake_cognee.calls  # only_context, verbose
 
-    assert res.native_answer == "Maya lives in Seattle."
-    assert res.context == "Maya lives in Seattle."
-    assert res.meta["markers"] == ["memory warming up"]
+    # The reader gets the retrieved graph context, not Cognee's answer.
+    assert res.context == GRAPH_CONTEXT
+    assert res.items == [GRAPH_CONTEXT]
+    assert res.native_answer is None
+    assert res.meta["only_context"] is True
     assert ("forget", "r1_move_01") in fake_cognee.calls
+
+
+def test_cognee_native_keeps_context_for_reader(monkeypatch, fake_cognee):
+    monkeypatch.setenv("LLM_API_KEY", "test-not-a-key")
+    fake_cognee.verbose_payload = [
+        {"text_result": "Seattle.", "context_result": GRAPH_CONTEXT, "objects_result": None},
+    ]
+    a = get_adapter("cognee", run_id="r1", native=True, query_type="graph_completion", top_k=10)
+    a.setup()
+    (res,) = drive(a, make_scenario())
+    a.teardown()
+    (search,) = [c for c in fake_cognee.calls if c[0] == "search"]
+    assert search[2] is fake_cognee.SearchType.GRAPH_COMPLETION and search[4] == 10
+    assert ("search_flags", False, True) in fake_cognee.calls  # one completion call
+    assert res.context == GRAPH_CONTEXT
+    assert res.native_answer == "Seattle."
+
+
+def test_cognee_context_list_and_dataset_errors(monkeypatch, fake_cognee):
+    monkeypatch.setenv("LLM_API_KEY", "test-not-a-key")
+    fake_cognee.verbose_payload = [
+        {"dataset_name": "r1_move_01", "context_result": ["fact one", "", "fact two"]},
+        {"dataset_name": "r1_move_01", "context_result": None, "error": "graph is empty"},
+    ]
+    a = get_adapter("cognee", run_id="r1")
+    a.setup()
+    (res,) = drive(a, make_scenario())
+    a.teardown()
+    assert res.items == ["fact one", "fact two"]
+    assert res.context == "fact one\n\nfact two"
+    assert res.meta["errors"] == ["graph is empty"]
 
 
 def test_cognee_turn_ingest_and_chunks_query(monkeypatch, fake_cognee):
     monkeypatch.setenv("LLM_API_KEY", "test-not-a-key")
-    fake_cognee.recall_payload = [{"source": "graph", "text": "I live in Boston."}, {"source": "graph", "text": "moved to Seattle"}]
+    fake_cognee.recall_payload = [
+        SimpleNamespace(source="system", text="memory warming up"),
+        {"source": "graph", "text": "I live in Boston."},
+        {"source": "graph", "text": "moved to Seattle"},
+    ]
     a = get_adapter("cognee", run_id="r1", ingest="turn", query_type="chunks")
     a.setup()
     (res,) = drive(a, make_scenario())
     a.teardown()
     assert len([c for c in fake_cognee.calls if c[0] == "remember"]) == 3  # one per turn
+    (recall,) = [c for c in fake_cognee.calls if c[0] == "recall"]
+    assert recall[2] is fake_cognee.SearchType.CHUNKS
+    assert recall[5] is False  # auto_route off: the pinned type runs
+    assert recall[6] is None  # never a session_id
+    assert res.meta["markers"] == ["memory warming up"]
     assert res.native_answer is None
     assert res.items == ["I live in Boston.", "moved to Seattle"]
     assert "moved to Seattle" in res.context
@@ -597,3 +649,53 @@ def test_cognee_chunks_pins_local_embeddings(monkeypatch):
         pass  # cognee not installed here; the env is set before the import
     assert os.environ["EMBEDDING_PROVIDER"] == "fastembed"
     assert os.environ["EMBEDDING_MODEL"] == "perplexity-ai/pplx-embed-v1-0.6b"
+
+
+def _clear_embedding_env(monkeypatch):
+    for k in ("EMBEDDING_PROVIDER", "EMBEDDING_MODEL", "EMBEDDING_DIMENSIONS",
+              "LLM_PROVIDER", "LLM_MODEL", "LLM_ENDPOINT", "RIPPLEBENCH_LLM", "RIPPLEBENCH_COGNEE_LLM"):
+        monkeypatch.delenv(k, raising=False)
+
+
+@pytest.mark.parametrize("options", [{"llm": "openrouter:deepseek/deepseek-v4.1-flash"}, {}])
+def test_cognee_graph_pipeline_pins_local_embeddings(monkeypatch, fake_cognee, options):
+    import os
+
+    _clear_embedding_env(monkeypatch)
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-openrouter-key")
+    monkeypatch.setenv("LLM_API_KEY", "test-not-a-key")
+    a = get_adapter("cognee", run_id="r1", **options)
+    a.setup()
+    a.teardown()
+    assert os.environ["EMBEDDING_PROVIDER"] == "fastembed"
+    assert os.environ["EMBEDDING_MODEL"] == "perplexity-ai/pplx-embed-v1-0.6b"
+    assert os.environ["EMBEDDING_DIMENSIONS"] == "1024"
+    if options:
+        assert os.environ["LLM_PROVIDER"] == "custom"
+        assert os.environ["LLM_MODEL"] == "openrouter/deepseek/deepseek-v4.1-flash"
+        assert os.environ["LLM_API_KEY"] == "test-openrouter-key"
+
+
+def test_cognee_reasserts_env_a_dotenv_overrode(monkeypatch, fake_cognee):
+    """cognee loads a project .env with override=True at import."""
+    import os
+
+    from ripplebench.adapters.cognee_adapter import CogneeAdapter
+
+    _clear_embedding_env(monkeypatch)
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-openrouter-key")
+
+    def import_with_dotenv():
+        os.environ["EMBEDDING_PROVIDER"] = "openai"
+        os.environ["EMBEDDING_MODEL"] = "openai/text-embedding-3-large"
+        os.environ["LLM_API_KEY"] = "key-from-dotenv"
+        return fake_cognee
+
+    monkeypatch.setattr(CogneeAdapter, "_import_cognee", staticmethod(import_with_dotenv))
+    a = get_adapter("cognee", run_id="r1", llm="openrouter:deepseek/deepseek-v4.1-flash")
+    a.setup()
+    a.teardown()
+    assert sorted(a.env_reasserted) == ["EMBEDDING_MODEL", "EMBEDDING_PROVIDER", "LLM_API_KEY"]
+    assert os.environ["EMBEDDING_PROVIDER"] == "fastembed"
+    assert os.environ["EMBEDDING_MODEL"] == "perplexity-ai/pplx-embed-v1-0.6b"
+    assert os.environ["LLM_API_KEY"] == "test-openrouter-key"

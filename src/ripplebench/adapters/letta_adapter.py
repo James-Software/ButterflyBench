@@ -39,22 +39,41 @@ Two modes, chosen with ``mode``:
 Isolation: one agent per scenario (named after the run namespace, tagged
 ``ripplebench``), deleted in ``end_scenario``.
 
+Agent: Letta's default agent type (``letta_v1_agent``) with its default tool
+set, ``memory_insert`` / ``memory_replace`` (edit core memory blocks) and
+``conversation_search`` (recall memory), and the two blocks of Letta's own
+examples, ``human`` (empty) and ``persona``. Letta 0.16 leaves
+``archival_memory_insert`` / ``archival_memory_search`` out of that set
+(``DEPRECATED_LETTA_TOOLS`` in ``letta/constants.py``); ``archival_tools=True``
+attaches them.
+
 Ingest (``ingest="messages"``, the only mode): each user turn is sent as
-``[YYYY-MM-DD] <text>`` so the agent knows when it was said. Assistant turns
-from the scenario are not sent (the agent writes its own replies) unless
+``[YYYY-MM-DD] <text>`` so the agent knows when it was said (the letta_v1 path
+does not wrap user messages with a server time). Assistant turns from the
+scenario are not sent (the agent writes its own replies) unless
 ``include_assistant=True``, which sends them as extra context in the user
 message. Ingest is synchronous, so ``finish_ingest`` does nothing.
 
-Retrieval: ``context`` = the current "human" block + the top archival
-passages for the question (``agents.passages.search``).
+Retrieval (self-hosted): ``context`` is the memory the agent itself works
+from, in this order:
 
-Native answers (``native=True``, default False): the question is then sent to
-the agent and its ``assistant_message`` becomes ``native_answer``. Asking a
-question is itself a message, so it changes the agent's state (the question
-joins its history, and the agent may even edit memory in response). The
-adapter collects the context *before* asking, so a probe's context is never
-shaped by its own question, but later probes in the same scenario can see
-earlier questions. Keep that in mind when comparing native scores.
+1. every core memory block (``agents.blocks.list``), as the agent sees them in
+   its system prompt; the ``persona`` block only when its value differs from
+   the configured persona;
+2. with ``archival_tools``, the top ``top_k`` archival passages for the
+   question (``agents.passages.search``, the archival_memory_search tool's
+   default of 5);
+3. with ``recall`` (default True), the newest in-context user and assistant
+   messages (``agents.messages.list`` filtered to the agent's
+   ``message_ids``), oldest first, as many as fit in the remaining budget.
+
+Cloud mode keeps its own retrieval: the "human" block plus the top archival
+passages, without the recall section (``recall`` defaults to False there).
+
+The whole context is capped at 4,000 characters. The recall search tool
+(``conversation_search``) is not emulated: on a self-hosted server without
+Turbopuffer it is a substring match over message text, which depends on the
+agent choosing its own query; ``native=True`` covers that path.
 
 ``usage`` totals the agent's LLM tokens and steps (one step = one LLM call) as
 Letta reports them per message.
@@ -65,10 +84,10 @@ Options (both modes)
     include_assistant also pass the scenario's assistant turns (default False).
     persona           persona block text.
     archival_tools    also give the agent ``archival_memory_insert`` and
-                      ``archival_memory_search`` (default True self-hosted,
-                      False cloud). Letta 0.16's default ``letta_v1_agent``
-                      has only core-memory tools, so without these its
-                      archival store stays empty.
+                      ``archival_memory_search`` (default False, Letta's
+                      default tool set).
+    recall            add the newest in-context messages to the context
+                      (default True self-hosted, False cloud).
 
 Options (cloud)
     model             LLM handle; option > env ``RIPPLEBENCH_LETTA_MODEL`` >
@@ -133,6 +152,8 @@ DEFAULT_PERSONA = "You are a helpful assistant that remembers facts about the us
 DEFAULT_BASE_URL = "http://localhost:8283"
 DEFAULT_CONTEXT_WINDOW = 32000
 ARCHIVAL_TOOLS = ["archival_memory_insert", "archival_memory_search"]
+RECALL_FETCH_LIMIT = 100  # newest stored messages read for the recall section
+RECALL_LINE_CHARS = 500
 MODES = ("cloud", "selfhosted")
 
 
@@ -151,6 +172,14 @@ def _content_text(content) -> str:
         if text:
             parts.append(text)
     return "\n".join(parts)
+
+
+def _page_items(page) -> list:
+    """The items of one letta-client page (iterating a page would fetch every page)."""
+    items = getattr(page, "items", None)
+    if items is None or callable(items):
+        items = list(page or [])
+    return list(items)
 
 
 def _bool(value) -> bool:
@@ -364,7 +393,8 @@ class LettaAdapter(MemoryAdapter):
         self.native = _bool(options.get("native", False))
         self.include_assistant = _bool(options.get("include_assistant", False))
         self.persona = options.get("persona", DEFAULT_PERSONA)
-        self.archival_tools = _bool(options.get("archival_tools", self.selfhosted))
+        self.archival_tools = _bool(options.get("archival_tools", False))
+        self.recall = _bool(options.get("recall", self.selfhosted))
         self.usage = {"prompt_tokens": 0, "completion_tokens": 0, "calls": 0, "messages": 0}
         self._client = None
         self._agent_id: str | None = None
@@ -574,12 +604,25 @@ class LettaAdapter(MemoryAdapter):
                 pending_assistant = []
             self._send(text)
 
-    def _human_block(self) -> str:
+    def _human_block(self) -> list[tuple[str, str]]:
+        """Cloud mode: only the "human" block."""
         try:
             block = self._client.agents.blocks.retrieve("human", agent_id=self._agent_id)
         except Exception:  # noqa: BLE001 - a missing block just means no context
-            return ""
-        return (getattr(block, "value", None) or "").strip()
+            return []
+        value = (getattr(block, "value", None) or "").strip()
+        return [("human", value)] if value else []
+
+    def _core_blocks(self) -> list[tuple[str, str]]:
+        """(label, value) of every core memory block the agent holds, in creation order."""
+        out = []
+        for block in _page_items(self._client.agents.blocks.list(self._agent_id)):
+            label = getattr(block, "label", None) or "block"
+            value = (getattr(block, "value", None) or "").strip()
+            if not value or (label == "persona" and value == (self.persona or "").strip()):
+                continue
+            out.append((label, value))
+        return out
 
     def _passages(self, question: str) -> list[str]:
         resp = self._client.agents.passages.search(self._agent_id, query=question, top_k=self.top_k)
@@ -590,6 +633,46 @@ class LettaAdapter(MemoryAdapter):
                 continue
             out.append(content)  # creation time is the run date, not the story date, so leave it out
         return out
+
+    def _recent_messages(self, budget: int) -> list[str]:
+        """Newest in-context user / assistant messages that fit in ``budget`` characters, oldest first.
+
+        Order comes from the agent's ``message_ids`` (its context window, oldest
+        first); the list endpoint's own order differs between server versions.
+        """
+        if budget <= 0:
+            return []
+        agent = self._client.agents.retrieve(self._agent_id)
+        ids = list(getattr(agent, "message_ids", None) or [])
+        position = {mid: i for i, mid in enumerate(ids)}
+        page = self._client.agents.messages.list(
+            self._agent_id,
+            order="desc",
+            limit=RECALL_FETCH_LIMIT,
+            include_return_message_types=["user_message", "assistant_message"],
+        )
+        names = {"user_message": "User", "assistant_message": "Assistant"}
+        found = []
+        for n, m in enumerate(_page_items(page)):
+            role = names.get(getattr(m, "message_type", None))
+            mid = getattr(m, "id", None)
+            if role is None or (position and mid not in position):
+                continue
+            text = " ".join(_content_text(getattr(m, "content", None)).split())
+            if text:
+                key = (position[mid], n) if position else (str(getattr(m, "date", "") or ""), n)
+                found.append((key, f"- {role}: {text}"))
+        found.sort(key=lambda kv: kv[0], reverse=True)  # newest first
+        lines: list[str] = []
+        used = 0
+        for _, line in found:
+            if len(line) > RECALL_LINE_CHARS:
+                line = line[: RECALL_LINE_CHARS - 3].rstrip() + "..."
+            if used + len(line) + 1 > budget:
+                break
+            lines.append(line)
+            used += len(line) + 1
+        return lines[::-1]
 
     def _ask(self, question: str) -> str | None:
         resp = self._send(question)
@@ -602,20 +685,30 @@ class LettaAdapter(MemoryAdapter):
         return "\n".join(answers) or None
 
     def retrieve(self, question: str) -> RetrievalResult:
-        human = self._human_block()
-        passages = self._passages(question)
-        parts = []
-        if human:
-            parts.append("Core memory (human block):\n" + human)
+        blocks = self._core_blocks() if self.selfhosted else self._human_block()
+        passages = self._passages(question) if self.archival_tools or not self.selfhosted else []
+        parts = [f"Core memory ({label} block):\n{value}" for label, value in blocks]
         if passages:
             parts.append("Archival memory:\n" + "\n".join(f"- {p}" for p in passages))
-        items = ([human] if human else []) + passages
+        recent: list[str] = []
+        if self.recall:
+            header = "Recent conversation (in-context messages):\n"
+            used = len("\n\n".join(parts)) + (2 if parts else 0)
+            recent = self._recent_messages(MAX_CONTEXT_CHARS - used - len(header))
+            if recent:
+                parts.append(header + "\n".join(recent))
+        items = [value for _, value in blocks] + passages + recent
         native = self._ask(question) if self.native else None  # after context, see docstring
         return RetrievalResult(
             context=_truncate("\n\n".join(parts)),
             items=items,
             native_answer=native,
-            meta={"agent_id": self._agent_id, "n_passages": len(passages)},
+            meta={
+                "agent_id": self._agent_id,
+                "blocks": [label for label, _ in blocks],
+                "n_passages": len(passages),
+                "n_recent": len(recent),
+            },
         )
 
     def end_scenario(self) -> None:

@@ -7,8 +7,9 @@ without declaring it, so the install line names it:
 
 * LLM: ``langchain_openai.ChatOpenAI`` pointed at OpenRouter's OpenAI-compatible
   API with ``OPENROUTER_API_KEY`` and the model from ``llm="openrouter:<slug>"``
-  (or env ``RIPPLEBENCH_LLM``; one of them is required), ``temperature=0``,
-  Chat Completions (not the Responses API).
+  (or env ``RIPPLEBENCH_LLM``; one of them is required), Chat Completions
+  (not the Responses API). No temperature is sent unless the ``temperature``
+  option is set, as with LangMem's own ``init_chat_model`` from a model string.
 * Embeddings: the local fastembed model Cognee uses,
   ``perplexity-ai/pplx-embed-v1-0.6b`` (1024 dims), wrapped as a LangChain
   ``Embeddings`` for a LangGraph ``InMemoryStore(index={"dims", "embed"})``.
@@ -18,8 +19,10 @@ without declaring it, so the install line names it:
   instructions. Per session the manager searches the store for related
   memories (``query_limit`` of them), asks the LLM (through trustcall) to
   insert new memories and patch existing ones, then writes the result back to
-  the store. ``enable_deletes`` follows the factory's default (False);
-  ``enable_deletes=true`` also lets it remove outdated memories.
+  the store. ``enable_deletes`` follows the factory's signature default
+  (False, ``extraction.py`` ``create_memory_store_manager``; its docstring
+  still says True); ``enable_deletes=true`` also lets it remove outdated
+  memories. Updates to an existing memory are patches either way.
 
 Isolation: one store namespace per scenario, ``("ripplebench", <run namespace>)``,
 passed to LangMem as ``configurable.langgraph_user_id``. ``end_scenario``
@@ -42,6 +45,7 @@ Options
     enable_inserts  allow new memories, default True.
     enable_deletes  allow removing memories, default False (LangMem's default).
     max_tokens      LLM output cap per call (default: the model's own).
+    temperature     sampling temperature (default: not sent, the model's own).
     embedding_model fastembed model, default pplx-embed-v1-0.6b.
     date_prefix     prefix each turn with "[date] ", default True.
 
@@ -156,6 +160,7 @@ class LangMemAdapter(MemoryAdapter):
         self.enable_inserts = bool(options.get("enable_inserts", True))
         self.enable_deletes = bool(options.get("enable_deletes", False))
         self.max_tokens = int(options["max_tokens"]) if options.get("max_tokens") else None
+        self.temperature = float(options["temperature"]) if options.get("temperature") is not None else None
         self.embedding_model = options.get("embedding_model") or PPLX_EMBED_MODEL
         self.date_prefix = bool(options.get("date_prefix", True))
         self.usage = {"prompt_tokens": 0, "completion_tokens": 0, "calls": 0, "cost_usd": 0.0}
@@ -202,9 +207,10 @@ class LangMemAdapter(MemoryAdapter):
             "model": self.llm,
             "base_url": self._llm_base_url(),
             "api_key": os.environ["OPENROUTER_API_KEY"],
-            "temperature": 0,
             "use_responses_api": False,
         }
+        if self.temperature is not None:
+            kwargs["temperature"] = self.temperature
         if self.max_tokens:
             kwargs["max_tokens"] = self.max_tokens
         return kwargs

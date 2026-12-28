@@ -155,7 +155,8 @@ def test_counting_client_adds_routing_and_counts():
         if kw.get("model") == "boom":
             raise ConnectionError("down")
         usage = SimpleNamespace(prompt_tokens=10, completion_tokens=4, cost=0.5)
-        return SimpleNamespace(choices=[], usage=usage)
+        message = SimpleNamespace(content=kw.get("_content", '{"keywords": []}'))
+        return SimpleNamespace(choices=[SimpleNamespace(message=message, finish_reason="stop")], usage=usage)
 
     inner = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)), base_url="u")
     counter = UsageCounter()
@@ -173,6 +174,13 @@ def test_counting_client_adds_routing_and_counts():
     off = CountingOpenAI(inner, UsageCounter(), stats, require_parameters=False)
     off.chat.completions.create(model="m", response_format={"type": "json_schema"})
     assert "extra_body" not in sent[-1]
+    # replies A-MEM cannot parse are counted as errors (A-MEM itself would drop them silently)
+    off.chat.completions.create(model="m", response_format={"type": "json_schema"}, _content="")
+    assert stats["errors"] == 2 and "empty completion" in stats["last_error"]
+    off.chat.completions.create(model="m", response_format={"type": "json_schema"}, _content="```json\n{}```")
+    assert stats["errors"] == 3 and "not JSON" in stats["last_error"]
+    off.chat.completions.create(model="m", _content="plain text is fine without a JSON format")
+    assert stats["ok"] == 4 and stats["errors"] == 3
 
 
 def test_embedding_function_wraps_embed_fn():
@@ -362,6 +370,33 @@ def test_real_amem_all_llm_calls_failing(monkeypatch, amem_lib, llm_server):
     with pytest.raises(RuntimeError, match="all 3 LLM calls failed"):
         a.finish_ingest()
     assert a.usage["calls"] == 0
+    a.end_scenario()
+    a.teardown()
+
+
+def test_real_amem_unusable_replies_and_swallowed_search_errors(monkeypatch, amem_lib, llm_server):
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-not-a-key")
+
+    def empty(body):  # what a reasoning model that ran out of tokens returns
+        reply = amem_reply(body)
+        reply["choices"][0]["message"]["content"] = ""
+        reply["choices"][0]["finish_reason"] = "length"
+        return reply
+
+    llm_server.chat_reply = empty
+    a, _ = make_amem(llm_server)
+    a.start_scenario(make_scenario())
+    a.ingest_session(make_scenario().sessions[0])
+    assert a.last_ingest["notes"] == 2 and a.last_ingest["llm_errors"] == 3
+    with pytest.raises(RuntimeError, match="empty completion"):
+        a.finish_ingest()
+
+    def broken_search(query, k=5):
+        raise ValueError("index unreadable")
+
+    monkeypatch.setattr(a._system.retriever, "search", broken_search)
+    with pytest.raises(ValueError, match="index unreadable"):
+        a.retrieve("Where does Maya live?")  # search_agentic alone would return []
     a.end_scenario()
     a.teardown()
 

@@ -75,11 +75,14 @@ def bag_of_words(texts, dims=256):
 def test_options_and_env(monkeypatch):
     a = ma.MemoryOSAdapter(llm=LLM)
     assert a.name == "memoryos" and a.required_env == ("OPENROUTER_API_KEY",)
-    assert a.llm == SLUG and a.top_k == 10 and a.retrieval_queue_capacity == 10
+    assert a.llm == SLUG and a.top_k is None
+    # MemoryOS's own retrieval defaults (Memoryos.__init__, Retriever.retrieve_context)
+    assert (a.retrieval_queue_capacity, a.top_k_knowledge, a.top_k_sessions) == (7, 20, 5)
     assert a.short_term_capacity == 10 and a.mid_term_heat_threshold == 5.0
     assert a.embedding_model == "perplexity-ai/pplx-embed-v1-0.6b"
     assert a.base_url == "https://openrouter.ai/api/v1"
-    assert ma.MemoryOSAdapter(llm=LLM, top_k=4, retrieval_queue_capacity=7).retrieval_queue_capacity == 7
+    b = ma.MemoryOSAdapter(llm=LLM, top_k=4, retrieval_queue_capacity=9)
+    assert (b.retrieval_queue_capacity, b.top_k_knowledge) == (9, 4)
     monkeypatch.setenv("RIPPLEBENCH_LLM", "openrouter:openai/gpt-6-luna")
     assert ma.MemoryOSAdapter().llm == "openai/gpt-6-luna"
     with pytest.raises(ValueError, match="openrouter:<model slug>"):
@@ -235,13 +238,15 @@ def test_real_memoryos_pipeline(fake_llm):
         "User: [2026-05-02] I just moved to Seattle. | Assistant: [2026-05-02] (no reply)",
         "User: [2026-03-14] I live in Boston. | Assistant: [2026-03-14] Nice city! "
         "(conversation overview: Maya talks about home.)",
+        "Travel Interest ( Medium ): Maya talks about the cities they live in.",
         "Maya lives in Boston: home city",
         "Assistant welcomed Maya to Boston",
-        "Travel Interest ( Medium ): Maya talks about the cities they live in.",
     ]
     assert res.context.startswith("[Recent conversation]\n- User: [2026-04-01]")
-    for header in ("[Retrieved history]", "[User knowledge]", "[Assistant knowledge]", "[User profile]"):
-        assert header in res.context
+    headers = ["[Recent conversation]", "[Retrieved history]", "[User profile]", "[User knowledge]",
+               "[Assistant knowledge]"]
+    assert [res.context.index(h) for h in headers] == sorted(res.context.index(h) for h in headers)
+    assert "[User profile]\nTravel Interest" in res.context and not res.meta["lines_dropped"]
     assert res.native_answer is None
     assert res.meta["mid_term_pages"] == 1 and res.meta["has_profile"] is True
     assert len(chats) == len([r for r in fake_llm.requests if r["path"].endswith("/chat/completions")])
@@ -315,3 +320,41 @@ def test_memoryos_raises_small_max_tokens():
     adapter.min_max_tokens = 0
     _CountingCompletions(Inner(), adapter).create(model="m", max_tokens=10)
     assert seen[-1]["max_tokens"] == 10
+
+
+def test_fit_keeps_every_section_within_budget():
+    recent = ma._Section("Recent conversation", [f"old pair {i} " + "x" * 80 for i in range(30)], drop_oldest=True)
+    pages = ma._Section("Retrieved history", [f"page {i} " + "y" * 80 for i in range(30)])
+    profile = ma._Section("User profile", ["Lives in Seattle.", "Has a cat."], bullets=False)
+    know = ma._Section("User knowledge", ["Maya lives in Seattle"])
+    text = ma._fit([recent, pages, profile, know], 1500)
+    assert len(text) <= 1500
+    # the two long sections were trimmed (oldest pairs, lowest-ranked pages); the short ones are whole
+    assert "old pair 29" in text and "old pair 0 " not in text
+    assert "page 0 " in text and "page 29" not in text
+    assert text.endswith("[User profile]\nLives in Seattle.\nHas a cat.\n\n[User knowledge]\n- Maya lives in Seattle")
+    assert recent.dropped and pages.dropped and not profile.dropped and not know.dropped
+    assert ma._fit([ma._Section("Empty", [])], 10) == ""
+
+
+def test_real_memoryos_swallowed_retrieval_error_raises(fake_llm):
+    _need_memoryos()
+    a, _ = make_adapter(fake_llm)
+    a.setup()
+    a.start_scenario(make_scenario())
+    for s in make_scenario().sessions:
+        a.ingest_session(s)
+
+    def broken(text, *args, **kwargs):
+        raise OSError("embedder gone")
+
+    a._embed = lambda texts: broken(texts)
+    a._cache.clear()
+    # retrieve_context turns each failed search into [] and only prints the error
+    with pytest.raises(RuntimeError, match="Error in retrieval task .*embedder gone"):
+        a.retrieve("Where does Maya live now?")
+    a.strict = False
+    res = a.retrieve("Where does Maya live now?")
+    assert res.meta["mid_term_pages"] == 0 and res.meta["user_knowledge"] == 0
+    a.end_scenario()
+    a.teardown()

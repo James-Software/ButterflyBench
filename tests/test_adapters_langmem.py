@@ -129,10 +129,10 @@ def test_chat_model_kwargs(monkeypatch):
         "model": SLUG,
         "base_url": "https://openrouter.ai/api/v1",
         "api_key": KEY,
-        "temperature": 0,
         "use_responses_api": False,
     }
     assert make_adapter(llm=LLM, max_tokens=4000).chat_model_kwargs()["max_tokens"] == 4000
+    assert make_adapter(llm=LLM, temperature=0).chat_model_kwargs()["temperature"] == 0.0
 
 
 def test_usage_handler_reads_llm_output_and_usage_metadata():
@@ -254,7 +254,7 @@ def test_real_langmem_flow(monkeypatch, server):
     reqs = chat_requests(server)
     assert len(reqs) == 3  # one extraction call per non-empty session
     first = reqs[0]["body"]
-    assert first["model"] == SLUG and first["temperature"] == 0
+    assert first["model"] == SLUG and "temperature" not in first  # the model's own default
     assert reqs[0]["auth"] == f"Bearer {KEY}"
     prompt = "\n".join(m["content"] for m in first["messages"] if isinstance(m.get("content"), str))
     assert "[2026-03-14] I live in Boston." in prompt and "[2026-03-14] Nice city!" in prompt

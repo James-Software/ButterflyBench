@@ -95,6 +95,17 @@ def post_json(url: str, body: dict) -> dict:
 # ---------------------------------------------------------------- fakes
 class FakeLetta:
     instances: list[FakeLetta] = []
+    blocks = [
+        SimpleNamespace(label="human", value="Lives in Seattle."),
+        SimpleNamespace(label="persona", value=la.DEFAULT_PERSONA),
+    ]
+    history = [  # newest first, as messages.list(order="desc") returns them
+        SimpleNamespace(id="m4", message_type="assistant_message", content="Noted."),
+        SimpleNamespace(id="m3", message_type="user_message", content="[2026-05-02] I just moved to Seattle."),
+        SimpleNamespace(id="m2", message_type="tool_call_message", content=None),
+        SimpleNamespace(id="m1", message_type="user_message", content="[2026-03-14] I live in Boston."),
+        SimpleNamespace(id="m0", message_type="user_message", content="evicted from the context window"),
+    ]
 
     def __init__(self, **kw):
         self.init_kwargs = kw
@@ -105,6 +116,9 @@ class FakeLetta:
             calls.append(("agents.create", kw))
             return SimpleNamespace(id="agent-1")
 
+        def retrieve(agent_id):
+            return SimpleNamespace(id=agent_id, message_ids=["m1", "m2", "m3", "m4"])
+
         def messages_create(agent_id, *, messages):
             calls.append(("messages.create", agent_id, messages))
             return SimpleNamespace(
@@ -112,8 +126,13 @@ class FakeLetta:
                 usage=SimpleNamespace(prompt_tokens=3000, completion_tokens=40, step_count=2),
             )
 
-        def blocks_retrieve(label, *, agent_id):
-            return SimpleNamespace(value="Lives in Seattle.")
+        def messages_list(agent_id, *, order, limit, include_return_message_types):
+            calls.append(("messages.list", agent_id, order, limit, tuple(include_return_message_types)))
+            return SimpleNamespace(items=list(FakeLetta.history))
+
+        def blocks_list(agent_id):
+            calls.append(("blocks.list", agent_id))
+            return SimpleNamespace(items=list(FakeLetta.blocks))
 
         def passages_search(agent_id, *, query, top_k):
             calls.append(("passages.search", agent_id, query, top_k))
@@ -124,9 +143,10 @@ class FakeLetta:
 
         self.agents = SimpleNamespace(
             create=create,
+            retrieve=retrieve,
             delete=delete,
-            messages=SimpleNamespace(create=messages_create),
-            blocks=SimpleNamespace(retrieve=blocks_retrieve),
+            messages=SimpleNamespace(create=messages_create, list=messages_list),
+            blocks=SimpleNamespace(list=blocks_list),
             passages=SimpleNamespace(search=passages_search),
         )
         FakeLetta.instances.append(self)
@@ -154,7 +174,7 @@ def test_registry_and_mode_preset():
     a = get_adapter("letta-selfhosted", llm="openrouter:deepseek/deepseek-v4.1-flash")
     assert a.name == "letta-selfhosted" and a.mode == "selfhosted" and a.selfhosted
     assert a.required_env == ("OPENROUTER_API_KEY",)
-    assert a.archival_tools is True
+    assert a.archival_tools is False and a.recall is True
     b = get_adapter("letta", mode="selfhosted", llm="openrouter:x/y")
     assert b.selfhosted and b.name == "letta"
     cloud = get_adapter("letta")
@@ -239,11 +259,20 @@ def test_selfhosted_flow(monkeypatch, fake_sdk):
     assert create["embedding_config"]["embedding_endpoint_type"] == "openai"
     assert create["embedding_config"]["embedding_endpoint"] == emb_url
     assert create["embedding_config"]["embedding_dim"] == 8
-    assert create["tools"] == ["archival_memory_insert", "archival_memory_search"]
+    assert "tools" not in create  # Letta's default tool set for letta_v1_agent
     sent = [x for x in c.calls if x[0] == "messages.create"]
     assert sent[0][2] == [{"role": "user", "content": "[2026-03-14] I live in Boston."}]
     assert len(sent) == 3  # two user turns + the native question
-    assert "Lives in Seattle" in res.context and "User moved to Seattle" in res.context
+    assert not [x for x in c.calls if x[0] == "passages.search"]  # no archival tools, no archival store
+    assert ("messages.list", "agent-1", "desc", la.RECALL_FETCH_LIMIT, ("user_message", "assistant_message")) in c.calls
+    assert res.context == (
+        "Core memory (human block):\nLives in Seattle.\n\n"
+        "Recent conversation (in-context messages):\n"
+        "- User: [2026-03-14] I live in Boston.\n"
+        "- User: [2026-05-02] I just moved to Seattle.\n"
+        "- Assistant: Noted."
+    )
+    assert res.meta["blocks"] == ["human"] and res.meta["n_recent"] == 3
     assert res.native_answer == "Seattle."
     assert a.usage == {"prompt_tokens": 9000, "completion_tokens": 120, "calls": 6, "messages": 3}
     assert c.calls[-1] == ("agents.delete", "agent-1")
@@ -260,7 +289,7 @@ def test_selfhosted_options(monkeypatch, fake_sdk):
     monkeypatch.setenv("LETTA_BASE_URL", "http://127.0.0.1:9999/")
     a = get_adapter(
         "letta-selfhosted", run_id="r1", llm="openrouter:a/b", context_window=64000, temperature=0.2,
-        max_tokens=2048, archival_tools=False, embedding_endpoint="http://emb:1/v1", embedding_dim=1024,
+        max_tokens=2048, archival_tools=True, embedding_endpoint="http://emb:1/v1", embedding_dim=1024,
         openrouter_base_url="http://fake:1/v1",
     )
     a.setup()
@@ -269,7 +298,7 @@ def test_selfhosted_options(monkeypatch, fake_sdk):
     a.teardown()
     create = FakeLetta.instances[0].calls[0][1]
     assert FakeLetta.instances[0].init_kwargs == {"base_url": "http://127.0.0.1:9999", "api_key": "ripplebench-local"}
-    assert "tools" not in create
+    assert create["tools"] == ["archival_memory_insert", "archival_memory_search"]
     llm = create["llm_config"]
     assert (llm["context_window"], llm["temperature"], llm["max_tokens"]) == (64000, 0.2, 2048)
     assert llm["model_endpoint"] == "http://fake:1/v1"
@@ -285,6 +314,37 @@ def test_selfhosted_server_handle_without_llm(monkeypatch, fake_sdk):
     a.teardown()
     create = FakeLetta.instances[0].calls[0][1]
     assert create["model"] == "openrouter/some/model" and "llm_config" not in create
+
+
+def test_retrieve_archival_blocks_and_budget(monkeypatch, fake_sdk):
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-not-a-key")
+    monkeypatch.setattr(FakeLetta, "blocks", [
+        SimpleNamespace(label="human", value="Lives in Seattle."),
+        SimpleNamespace(label="persona", value="I keep notes on Maya's moves."),  # edited by the agent
+        SimpleNamespace(label="notes", value="   "),
+    ])
+    a = get_adapter("letta-selfhosted", run_id="r1", llm="openrouter:a/b", archival_tools=True, recall=False, top_k=3)
+    a.setup()
+    a.start_scenario(make_scenario())
+    res = a.retrieve("Where does Maya live?")
+    c = FakeLetta.instances[0]
+    assert ("passages.search", "agent-1", "Where does Maya live?", 3) in c.calls
+    assert not [x for x in c.calls if x[0] == "messages.list"]
+    assert res.context == (
+        "Core memory (human block):\nLives in Seattle.\n\n"
+        "Core memory (persona block):\nI keep notes on Maya's moves.\n\n"
+        "Archival memory:\n- User moved to Seattle"
+    )
+    assert res.items == ["Lives in Seattle.", "I keep notes on Maya's moves.", "User moved to Seattle"]
+
+    # the recall section takes only what is left of the 4,000-character budget, newest messages first
+    monkeypatch.setattr(FakeLetta, "blocks", [SimpleNamespace(label="human", value="x" * 3900)])
+    a.archival_tools, a.recall = False, True
+    res = a.retrieve("Where does Maya live?")
+    assert len(res.context) <= la.MAX_CONTEXT_CHARS
+    assert res.context.endswith("- Assistant: Noted.") and "Boston" not in res.context
+    a.end_scenario()
+    a.teardown()
 
 
 # ---------------------------------------------------------------- embed server
@@ -439,6 +499,7 @@ def test_integration_real_letta_server_with_fake_llm(monkeypatch):
         openrouter_base_url=fake.base_url,
         embedding_endpoint=fake.base_url,
         embedding_dim=1024,
+        archival_tools=True,
         native=True,
     )
     try:
@@ -456,5 +517,7 @@ def test_integration_real_letta_server_with_fake_llm(monkeypatch):
     tools = {t["function"]["name"] for t in chats[0]["body"]["tools"]}
     assert {"archival_memory_insert", "archival_memory_search"} <= tools
     assert "User said: [2026-05-02] I just moved to Seattle." in res.context
+    assert "Recent conversation (in-context messages):\n- User: [2026-03-14] I live in Boston." in res.context
+    assert res.context.endswith("- User: [2026-05-02] I just moved to Seattle.\n- Assistant: Noted.")
     assert res.native_answer == "Noted."
     assert a.usage["messages"] == 3 and a.usage["calls"] == len(chats)

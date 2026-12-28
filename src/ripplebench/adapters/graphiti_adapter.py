@@ -39,7 +39,9 @@ Options
     include_invalid   keep invalidated edges, marked (default True).
     structured_output "json_schema" (default) or "json_object".
     max_tokens        LLM output cap per call, default Graphiti's 16384.
-    max_coroutines    Graphiti concurrency cap, default 4.
+    max_coroutines    Graphiti concurrency cap, default 4 (Graphiti's own default is
+                      20; its README advises a lower value when the provider
+                      returns 429s). It limits parallel calls only.
     embedding_model   fastembed model, default pplx-embed-v1-0.6b.
     root_dir          storage directory (default: a new temp dir per run).
     keep_data         keep the temp dir after teardown (default False).

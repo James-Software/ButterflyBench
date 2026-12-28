@@ -297,15 +297,33 @@ def test_mem0_oss_config_and_flow(monkeypatch, fake_mem0_oss, fake_fastembed):
     assert kw["metadata"] == {"session_id": "s1", "session_date": "2026-03-14",
                               "created_at": "2026-03-14T12:00:00+00:00"}
     (search,) = [c for c in mem.calls if c[0] == "search"]
-    assert search[2] == {"filters": {"user_id": "r1_move_01"}, "top_k": 10}
+    assert search[2] == {"filters": {"user_id": "r1_move_01"}, "top_k": 20}  # Memory.search's default
     assert res.items == ["Maya lives in Seattle (created 2026-05-02)", "Maya lives in Boston (created 2026-03-14)"]
     assert res.native_answer is None and res.meta["mode"] == "oss"
+    assert res.meta["search_features"] == {"bm25": None, "spacy": None}  # fake SDK: unknown
     assert mem.calls[-1] == ("delete_all", {"user_id": "r1_move_01"})
     assert a.usage == {"prompt_tokens": 200, "completion_tokens": 40, "calls": 2, "cost_usd": 0.001}
 
     a.teardown()
     assert mem.calls[-1] == ("close",)
     assert not os.path.exists(root)
+
+
+def test_mem0_oss_refuses_search_without_bm25(monkeypatch, fake_mem0_oss):
+    class Store:
+        _has_bm25_slot = True
+
+        def _get_bm25_encoder(self):
+            return None  # Mem0's sentinel for "BM25 model failed to load"
+
+    monkeypatch.setattr(FakeMemory, "vector_store", Store(), raising=False)
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-not-a-key")
+    with pytest.raises(AdapterUnavailable, match="bm25"):
+        get_adapter("mem0-oss", llm=LLM, run_id="r1").setup()
+    a = get_adapter("mem0-oss", llm=LLM, run_id="r1", require_hybrid_search=False)
+    a.setup()
+    assert a.search_features["bm25"] is False
+    a.teardown()
 
 
 def test_mem0_oss_without_llm_uses_openai_and_options(monkeypatch, fake_mem0_oss, tmp_path):
@@ -690,8 +708,12 @@ def real_mem0(monkeypatch, tmp_path):
 
 def test_mem0_oss_real_qdrant_store(monkeypatch, real_mem0):
     monkeypatch.setenv("OPENROUTER_API_KEY", "test-not-a-key")
-    a = get_adapter("mem0-oss", llm=LLM, run_id="r1")
+    with pytest.raises(AdapterUnavailable, match="bm25"):  # this test blocks the BM25 model
+        get_adapter("mem0-oss", llm=LLM, run_id="r0").setup()
+    real_mem0.made.clear()
+    a = get_adapter("mem0-oss", llm=LLM, run_id="r1", require_hybrid_search=False)
     a.setup()
+    assert a.search_features["bm25"] is False
     root = Path(a._root)
     assert real_mem0.made == ["perplexity-ai/pplx-embed-v1-0.6b"]
     assert (root / "qdrant").is_dir() and (root / "history.db").exists()

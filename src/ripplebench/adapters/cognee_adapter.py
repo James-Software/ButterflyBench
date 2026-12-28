@@ -1,4 +1,4 @@
-"""Cognee adapter (verified against cognee 1.6.19).
+"""Cognee adapter (verified against cognee 1.6.19 and 1.6.20, whose library code is the same).
 
 Cognee turns text into a knowledge graph. Two ways to run it:
 
@@ -24,34 +24,53 @@ Options
     pipeline     "graph" (default) or "chunks". "chunks" adds the text and runs
                  only Cognee's indexing tasks (classify, chunk, embed; no LLM
                  call), then searches ``CHUNKS``. Local mode only, needs no
-                 ``LLM_API_KEY``; embeddings fall back to local fastembed, which
-                 downloads a ~700 MB model on first use. Experimental.
-    query_type   Cognee ``SearchType`` name, default "GRAPH_COMPLETION" ("CHUNKS"
-                 when pipeline="chunks"). Pinned so runs are reproducible
-                 (``auto_route`` is turned off when the installed cognee has it).
+                 ``LLM_API_KEY``. Experimental.
+    query_type   Cognee ``SearchType`` name, default "HYBRID_COMPLETION" ("CHUNKS"
+                 when pipeline="chunks"). HYBRID_COMPLETION is the default of
+                 ``cognee.search`` and the type ``recall``'s rule-based router
+                 picks for any question no rule matches (every RippleBench
+                 question); it reads document chunks, entities and graph facts.
+                 The type is passed explicitly, so the router never runs.
+    native       also return Cognee's own LLM answer as ``native_answer``
+                 (default False; one completion call per question).
     ingest       "session" (default, one call per session) or "turn".
-    top_k        retrieval breadth, default 10.
+    top_k        retrieval breadth, default 15 (Cognee's ``recall`` / ``search``
+                 default).
     reset        what ``end_scenario`` deletes: "dataset" (default,
                  ``forget(dataset=ns)``), "all" (local only: ``prune_data`` +
                  ``prune_system(metadata=True)``), or "none".
     llm          "openrouter:<model slug>", e.g. "openrouter:openai/gpt-5-mini".
                  Sends Cognee's LLM calls to OpenRouter with ``OPENROUTER_API_KEY``
                  (sets LLM_PROVIDER=custom, LLM_MODEL=openrouter/<slug>,
-                 LLM_ENDPOINT=https://openrouter.ai/api/v1) and keeps embeddings
-                 on the local fastembed model, so embeddings stay the same
-                 whichever LLM is tested. Env RIPPLEBENCH_COGNEE_LLM works too.
+                 LLM_ENDPOINT=https://openrouter.ai/api/v1). Env
+                 RIPPLEBENCH_COGNEE_LLM works too.
     root_dir     local storage directory (default: a new temp dir per run).
     keep_data    keep the temp dir after teardown (default False).
 
-Every text is prefixed with its session date ("[2026-03-14] user: ...") so the
-graph can order facts in time. No ``session_id`` is ever passed: Cognee's
-session cache would answer from the raw conversation and bypass the graph.
+Embeddings: in local mode they are always the local fastembed model
+``perplexity-ai/pplx-embed-v1-0.6b`` (1024 dims, ~700 MB download on first
+use), the same model every self-hosted adapter uses. EMBEDDING_* variables set
+before ``setup()`` take precedence. Cognee loads a project ``.env`` at import
+with ``override=True``; ``setup()`` puts the LLM and embedding variables back to
+the values it chose when that file changed them, and clears Cognee's cached
+LLM and embedding settings.
 
-Native answers: for ``*_COMPLETION`` query types Cognee's result *is* an LLM
-answer grounded in the graph. It is returned both as ``native_answer`` and as
-``context`` so the shared reader sees what Cognee concluded. For non-completion
-types (CHUNKS, SUMMARIES, ...) the retrieved texts are the context and there is
-no native answer.
+Every text is prefixed with its session date ("[2026-03-14] user: ...") so the
+graph can order facts in time; cognify turns dates into Timestamp nodes. No
+``session_id`` is ever passed: Cognee's session cache would answer from the raw
+conversation and bypass the graph.
+
+Retrieval for ``*_COMPLETION`` types (and TEMPORAL, NATURAL_LANGUAGE,
+FEELING_LUCKY) follows Cognee's own agent-memory integration
+(``cognee/modules/agent_memory/runtime.py``): ``cognee.search(...,
+only_context=True, verbose=True)`` and its ``context_result``, the bare
+retrieval context the completion would have answered from. ``recall`` with
+``only_context=True`` returns the full templated prompt (question framing
+included) instead, which that integration avoids handing to an agent. With
+``native=True`` the search runs without ``only_context`` and the same call
+returns both ``context_result`` (the reader's context) and ``text_result``
+(``native_answer``). For non-completion types (CHUNKS, SUMMARIES, ...) the
+retrieved texts from ``recall`` (v2) or ``search`` (v1) are the context.
 """
 
 from __future__ import annotations
@@ -120,6 +139,18 @@ LOCAL_EMBEDDINGS = {
     "EMBEDDING_MODEL": "perplexity-ai/pplx-embed-v1-0.6b",
     "EMBEDDING_DIMENSIONS": "1024",
 }
+# Variables whose values setup() chooses; a project .env must not change them.
+PINNED_ENV = ("LLM_PROVIDER", "LLM_MODEL", "LLM_ENDPOINT", "LLM_API_KEY", *LOCAL_EMBEDDINGS)
+
+
+def pin_local_embeddings(environ=os.environ) -> None:
+    """Point Cognee's embeddings at the local fastembed model (no key needed).
+
+    Cognee's default embedding provider is OpenAI whenever an LLM key is set.
+    EMBEDDING_* variables that are already set take precedence.
+    """
+    for k, v in LOCAL_EMBEDDINGS.items():
+        environ.setdefault(k, v)
 
 
 def configure_openrouter_env(slug: str, environ=os.environ) -> None:
@@ -134,8 +165,35 @@ def configure_openrouter_env(slug: str, environ=os.environ) -> None:
     environ["LLM_MODEL"] = f"openrouter/{slug}"
     environ["LLM_ENDPOINT"] = OPENROUTER_ENDPOINT
     environ["LLM_API_KEY"] = environ["OPENROUTER_API_KEY"]
-    for k, v in LOCAL_EMBEDDINGS.items():
-        environ.setdefault(k, v)
+    pin_local_embeddings(environ)
+
+
+def reassert_env(chosen: dict[str, str | None], environ=os.environ) -> list[str]:
+    """Put back variables that changed since ``chosen`` was taken; return their names.
+
+    A name mapped to None was unset and is removed again.
+    """
+    changed = [k for k, v in chosen.items() if environ.get(k) != v]
+    for k in changed:
+        if chosen[k] is None:
+            environ.pop(k, None)
+        else:
+            environ[k] = chosen[k]
+    return changed
+
+
+def _context_texts(value) -> list[str]:
+    """The strings in a search payload's ``context_result`` (str, list or nested)."""
+    if value is None:
+        return []
+    if isinstance(value, str):
+        return [value] if value.strip() else []
+    if isinstance(value, (list, tuple)):
+        out: list[str] = []
+        for v in value:
+            out.extend(_context_texts(v))
+        return out
+    return _texts_from_result(value)
 
 
 class CogneeAdapter(MemoryAdapter):
@@ -155,13 +213,15 @@ class CogneeAdapter(MemoryAdapter):
         self.api = options.get("api", "v2")
         if self.api not in ("v1", "v2"):
             raise ValueError(f"cognee api must be 'v1' or 'v2', not {self.api!r}")
-        default_qt = "CHUNKS" if self.pipeline == "chunks" else "GRAPH_COMPLETION"
+        default_qt = "CHUNKS" if self.pipeline == "chunks" else "HYBRID_COMPLETION"
         self.query_type_name = str(options.get("query_type", default_qt)).upper()
         self.ingest_mode = options.get("ingest", "session")
         if self.ingest_mode not in ("session", "turn"):
             raise ValueError(f"cognee ingest must be 'session' or 'turn', not {self.ingest_mode!r}")
-        self.top_k = int(options.get("top_k", 10))
+        self.top_k = int(options.get("top_k", 15))
         self.reset = options.get("reset", "dataset")
+        native = options.get("native", False)
+        self.native = native if isinstance(native, bool) else str(native).strip().lower() in ("1", "true", "yes", "on")
 
         self.llm = options.get("llm") or os.environ.get("RIPPLEBENCH_COGNEE_LLM") or ""
         if not self.llm and self.pipeline != "chunks" and options.get("mode", "local") == "local":
@@ -186,6 +246,7 @@ class CogneeAdapter(MemoryAdapter):
         self._owns_root = False
         self._ns: str | None = None
         self._pending: list[str] = []  # v1 / chunks: datasets that need processing
+        self.env_reasserted: list[str] = []  # variables a project .env changed at import
 
     # ---- plumbing ------------------------------------------------------
     def _run(self, coro):
@@ -213,18 +274,16 @@ class CogneeAdapter(MemoryAdapter):
         super().setup()  # env check against the mode-specific required_env
         if self.mode == "local":
             os.environ.setdefault("ENABLE_BACKEND_ACCESS_CONTROL", "false")
-        if self.llm:
-            configure_openrouter_env(self.llm.split(":", 1)[1])
-        elif self.pipeline == "chunks":
-            # No LLM in this pipeline; keep embeddings local so Cognee never
-            # sends text to a hosted embedding API with whatever key is set.
-            for k, v in LOCAL_EMBEDDINGS.items():
-                os.environ.setdefault(k, v)
+            if self.llm:
+                configure_openrouter_env(self.llm.split(":", 1)[1])
+            else:
+                pin_local_embeddings()
+        chosen = {k: os.environ.get(k) for k in PINNED_ENV} if self.mode == "local" else {}
         self._track_llm_usage()
-        try:
-            import cognee  # noqa: PLC0415
-        except ImportError as exc:
-            raise AdapterUnavailable(f"cognee is not installed: {INSTALL_HINT}") from exc
+        cognee = self._import_cognee()
+        self.env_reasserted = reassert_env(chosen)
+        if self.env_reasserted:
+            self._clear_config_caches()
         self._cognee = cognee
         self._loop = asyncio.new_event_loop()
 
@@ -243,6 +302,29 @@ class CogneeAdapter(MemoryAdapter):
                 cfg.system_root_directory(os.path.join(self._root, "system"))
         else:
             self._connect_cloud()
+
+    @staticmethod
+    def _import_cognee():
+        try:
+            import cognee  # noqa: PLC0415
+        except ImportError as exc:
+            raise AdapterUnavailable(f"cognee is not installed: {INSTALL_HINT}") from exc
+        return cognee
+
+    @staticmethod
+    def _clear_config_caches() -> None:
+        """Drop Cognee's cached LLM / embedding settings so they are read again."""
+        for module, getter in (
+            ("cognee.infrastructure.llm.config", "get_llm_config"),
+            ("cognee.infrastructure.databases.vector.embeddings.config", "get_embedding_config"),
+        ):
+            try:
+                fn = getattr(__import__(module, fromlist=[getter]), getter)
+            except (ImportError, AttributeError):
+                continue
+            clear = getattr(fn, "cache_clear", None)
+            if callable(clear):
+                clear()
 
     def _connect_cloud(self) -> None:
         cognee = self._cognee
@@ -378,6 +460,8 @@ class CogneeAdapter(MemoryAdapter):
         await cognee.run_custom_pipeline(**kwargs)
 
     def retrieve(self, question: str) -> RetrievalResult:
+        if self.is_completion:
+            return self._retrieve_context(question)
         cognee = self._cognee
         qtype = self._search_type()
         if self.api == "v2":
@@ -411,15 +495,51 @@ class CogneeAdapter(MemoryAdapter):
         meta = {"query_type": self.query_type_name, "n_results": len(raw), "sources": sources}
         if markers:
             meta["markers"] = markers
-        if self.is_completion:
-            answer = "\n".join(texts).strip()
-            return RetrievalResult(
-                context=_truncate(answer),
-                items=texts,
-                native_answer=answer or None,
-                meta=meta,
-            )
         return RetrievalResult(context=_truncate("\n\n".join(texts)), items=texts, meta=meta)
+
+    def _retrieve_context(self, question: str) -> RetrievalResult:
+        """Completion types: the retrieved context for the reader, Cognee's answer optionally.
+
+        ``search(..., verbose=True)`` returns one dict per searched dataset with
+        ``context_result`` (what the completion reads) and ``text_result`` (the
+        completion, absent with ``only_context=True``).
+        """
+        raw = self._run(
+            self._cognee.search(
+                question,
+                query_type=self._search_type(),
+                datasets=[self._ns],
+                top_k=self.top_k,
+                only_context=not self.native,
+                verbose=True,
+            )
+        )
+        raw = raw if isinstance(raw, list) else [raw]
+
+        contexts: list[str] = []
+        answers: list[str] = []
+        errors: list[str] = []
+        for entry in raw:
+            if entry is None:
+                continue
+            if not isinstance(entry, dict):
+                raise TypeError(f"cognee search(verbose=True) returned {type(entry).__name__}, expected dict")
+            if entry.get("error"):
+                errors.append(str(entry["error"]))
+            contexts.extend(t.strip() for t in _context_texts(entry.get("context_result")) if t.strip())
+            if self.native:
+                answers.extend(t.strip() for t in _context_texts(entry.get("text_result")) if t.strip())
+
+        meta = {"query_type": self.query_type_name, "n_results": len(raw), "only_context": not self.native}
+        if errors:
+            meta["errors"] = errors
+        answer = "\n".join(answers).strip()
+        return RetrievalResult(
+            context=_truncate("\n\n".join(contexts)),
+            items=contexts,
+            native_answer=answer or None,
+            meta=meta,
+        )
 
     def end_scenario(self) -> None:
         cognee = self._cognee

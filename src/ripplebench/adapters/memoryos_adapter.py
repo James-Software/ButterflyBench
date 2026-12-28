@@ -56,30 +56,44 @@ short-term overflow to mid-term, heat-based profile and knowledge extraction.
 Timestamps of mid-term sessions, heat recency and knowledge entries come from
 the wall clock (MemoryOS sets them itself).
 
-Retrieve: ``retriever.retrieve_context(question, user_id, top_k_knowledge=top_k)``
-(MemoryOS's retriever, not ``get_response``) plus the short-term queue and the
-raw user profile, rendered in the order of MemoryOS's own response prompt:
+Retrieve: ``retriever.retrieve_context(question, user_id)`` with MemoryOS's own
+defaults (5 mid-term sessions searched, ``retrieval_queue_capacity`` = 7 pages,
+20 user and 20 assistant knowledge entries), plus the short-term queue and the
+raw user profile: the inputs of MemoryOS's own ``get_response`` prompt, in its
+order (short-term history, retrieved pages, user profile and user knowledge;
+assistant knowledge sits in its system prompt):
 
     [Recent conversation]      short-term QA pairs, oldest first
     [Retrieved history]        mid-term pages, best first, with chain overview
+    [User profile]             profile text, capped at ``profile_chars``
     [User knowledge]           retrieved user knowledge entries
     [Assistant knowledge]      retrieved assistant knowledge entries
-    [User profile]             profile text, capped at ``profile_chars``
 
-The whole context is capped at 4,000 characters.
+The context is capped at 4,000 characters. When the sections do not fit, lines
+are dropped from the longest section first (the oldest recent pair, else the
+lowest-ranked entry or the last profile line), so every tier keeps a share of
+the budget instead of the tail sections being cut off.
+
+MemoryOS reports many failures only by printing (``retrieve_context`` turns a
+failed search into an empty list, the long-term update skips itself on an
+exception). Those messages are recorded with the LLM failures, so with
+``strict`` they raise instead of passing silently.
 
 Options
     llm                          "openrouter:<model slug>" (required unless env RIPPLEBENCH_LLM).
-    top_k                        mid-term pages and knowledge entries per question, default 10.
+    retrieval_queue_capacity     mid-term pages per question, default 7 (MemoryOS's default).
+    top_k_knowledge              user and assistant knowledge entries per question, default 20
+                                 (``retrieve_context``'s default).
+    top_k_sessions               mid-term sessions searched per question, default 5 (MemoryOS's default).
+    top_k                        when set, overrides both ``retrieval_queue_capacity`` and ``top_k_knowledge``.
     short_term_capacity          default 10 (MemoryOS's default).
     mid_term_capacity            default 2000.
     long_term_knowledge_capacity default 100.
     mid_term_heat_threshold      default 5.0.
     mid_term_similarity_threshold default 0.6.
-    retrieval_queue_capacity     mid-term pages per question, default ``top_k``.
     profile_chars                cap on the rendered profile, default 1200.
     date_prefix                  prefix each turn with "[date] ", default True.
-    strict                       raise on failed LLM calls, default True.
+    strict                       raise on failed LLM calls and printed library errors, default True.
     min_max_tokens               raise every call's max_tokens to at least this, default 4096
                                  (0 keeps MemoryOS's own limits, as low as 10).
     verbose                      keep MemoryOS's progress prints, default False.
@@ -181,6 +195,41 @@ def qa_pairs(session: Session) -> list[tuple[str, str]]:
     return [(u if u is not None else NO_MESSAGE, a if a is not None else NO_REPLY) for u, a in pairs]
 
 
+class _Section:
+    """One titled block of the rendered context."""
+
+    def __init__(self, title: str, lines: list[str], *, bullets: bool = True, drop_oldest: bool = False):
+        self.title = title
+        self.lines = [ln for ln in lines if ln.strip()]
+        self.bullets = bullets
+        self.drop_oldest = drop_oldest
+        self.dropped = 0
+
+    def render(self) -> str:
+        if not self.lines:
+            return ""
+        body = "\n".join(f"- {ln}" if self.bullets else ln for ln in self.lines)
+        return f"[{self.title}]\n{body}"
+
+    def drop_one(self) -> None:
+        self.lines.pop(0 if self.drop_oldest else -1)
+        self.dropped += 1
+
+
+def _fit(sections: list[_Section], limit: int) -> str:
+    """Render ``sections``, dropping lines from the longest section until the text fits ``limit``."""
+
+    def render() -> str:
+        return "\n\n".join(r for r in (sec.render() for sec in sections) if r)
+
+    text = render()
+    while len(text) > limit:
+        longest = max((sec for sec in sections if sec.lines), key=lambda sec: len(sec.render()))
+        longest.drop_one()
+        text = render()
+    return text
+
+
 # ---- loading the MemoryOS package ---------------------------------------
 def _stub_sentence_transformers() -> types.ModuleType:
     mod = types.ModuleType("sentence_transformers")
@@ -254,8 +303,8 @@ def load_memoryos(src: str | None = None) -> types.ModuleType:
         return pkg
 
 
-def _quiet_print(*args, **kwargs):
-    return None
+# printed by OpenAIClient.chat_completion; the counting client already records these
+_REPORTED_BY_CLIENT = "Error calling OpenAI API"
 
 
 # ---- LLM accounting -------------------------------------------------------
@@ -321,13 +370,15 @@ class MemoryOSAdapter(MemoryAdapter):
         )
 
         self.llm = resolve_llm(options, self.name)
-        self.top_k = int(options.get("top_k", 10))
+        self.top_k = int(options["top_k"]) if options.get("top_k") is not None else None
         self.short_term_capacity = int(options.get("short_term_capacity", 10))
         self.mid_term_capacity = int(options.get("mid_term_capacity", 2000))
         self.long_term_knowledge_capacity = int(options.get("long_term_knowledge_capacity", 100))
         self.mid_term_heat_threshold = float(options.get("mid_term_heat_threshold", 5.0))
         self.mid_term_similarity_threshold = float(options.get("mid_term_similarity_threshold", 0.6))
-        self.retrieval_queue_capacity = int(options.get("retrieval_queue_capacity") or self.top_k)
+        self.retrieval_queue_capacity = int(options.get("retrieval_queue_capacity") or self.top_k or 7)
+        self.top_k_knowledge = int(options.get("top_k_knowledge") or self.top_k or 20)
+        self.top_k_sessions = int(options.get("top_k_sessions") or 5)
         self.profile_chars = int(options.get("profile_chars", 1200))
         self.date_prefix = bool(options.get("date_prefix", True))
         self.strict = bool(options.get("strict", True))
@@ -335,8 +386,9 @@ class MemoryOSAdapter(MemoryAdapter):
         self.verbose = bool(options.get("verbose", False))
         self.embedding_model = options.get("embedding_model") or PPLX_EMBED_MODEL
         self.base_url = options.get("openrouter_base_url") or OPENROUTER_ENDPOINT
-        if self.short_term_capacity < 1 or self.top_k < 1:
-            raise ValueError("memoryos short_term_capacity and top_k must be at least 1")
+        if min(self.short_term_capacity, self.retrieval_queue_capacity, self.top_k_knowledge,
+               self.top_k_sessions, 1 if self.top_k is None else self.top_k) < 1:
+            raise ValueError("memoryos capacities and top_k values must be at least 1")
         self.usage = {"prompt_tokens": 0, "completion_tokens": 0, "calls": 0, "cost_usd": 0.0}
         self._counter = UsageCounter()
         self._counter.usage = self.usage  # count straight into self.usage
@@ -382,11 +434,18 @@ class MemoryOSAdapter(MemoryAdapter):
     def _install_hooks(self, pkg) -> None:
         for mod in (pkg.utils, pkg.mid_term, pkg.long_term):
             mod.get_embedding = self.get_embedding
-        if not self.verbose:
-            prefix = pkg.__name__ + "."
-            for name, mod in list(sys.modules.items()):
-                if (name == pkg.__name__ or name.startswith(prefix)) and mod is not None:
-                    mod.print = _quiet_print
+        prefix = pkg.__name__ + "."
+        for name, mod in list(sys.modules.items()):
+            if (name == pkg.__name__ or name.startswith(prefix)) and mod is not None:
+                mod.print = self._library_print
+
+    def _library_print(self, *args, **kwargs):
+        """MemoryOS's ``print``: records its error messages, echoes everything when ``verbose``."""
+        text = " ".join(str(a) for a in args).strip()
+        if text.startswith("Error") and not text.startswith(_REPORTED_BY_CLIENT):
+            self._llm_errors.append(text[:300])
+        if self.verbose:
+            print(*args, **kwargs)
 
     # ---- lifecycle -----------------------------------------------------
     def setup(self) -> None:
@@ -453,7 +512,7 @@ class MemoryOSAdapter(MemoryAdapter):
                 errors = list(self._llm_errors)
                 self._llm_errors.clear()
                 raise RuntimeError(
-                    f"memoryos: {len(errors)} LLM call(s) failed while adding a pair of session {session.id}: "
+                    f"memoryos: {len(errors)} failure(s) while adding a pair of session {session.id}: "
                     f"{errors[0]} (an empty completion usually means a reasoning model spent its small "
                     "max_tokens budget; raise min_max_tokens or pick a non-reasoning model)"
                 )
@@ -462,42 +521,52 @@ class MemoryOSAdapter(MemoryAdapter):
         if self._memo is None:
             raise RuntimeError("start_scenario() was not called")
         memo = self._memo
-        ctx = memo.retriever.retrieve_context(user_query=question, user_id=self._ns, top_k_knowledge=self.top_k)
+        self._llm_errors.clear()
+        ctx = memo.retriever.retrieve_context(
+            user_query=question,
+            user_id=self._ns,
+            top_k_sessions=self.top_k_sessions,
+            top_k_knowledge=self.top_k_knowledge,
+        )
+        if self.strict and self._llm_errors:
+            errors = list(self._llm_errors)
+            self._llm_errors.clear()
+            raise RuntimeError(f"memoryos: retrieval failed: {errors[0]}")
         short = memo.short_term_memory.get_all()
         pages = list(ctx.get("retrieved_pages") or [])[: self.retrieval_queue_capacity]
-        user_kn = list(ctx.get("retrieved_user_knowledge") or [])[: self.top_k]
-        asst_kn = list(ctx.get("retrieved_assistant_knowledge") or [])[: self.top_k]
+        user_kn = list(ctx.get("retrieved_user_knowledge") or [])[: self.top_k_knowledge]
+        asst_kn = list(ctx.get("retrieved_assistant_knowledge") or [])[: self.top_k_knowledge]
         profile = memo.user_long_term_memory.get_raw_user_profile(self._ns)
         profile = "" if not profile or str(profile).strip().lower() == "none" else str(profile).strip()
 
         def qa_line(p) -> str:
             return f"User: {_clip(p.get('user_input', ''), 400)} | Assistant: {_clip(p.get('agent_response', ''), 400)}"
 
-        sections: list[tuple[str, list[str]]] = [
-            ("Recent conversation", [qa_line(p) for p in short]),
-            (
+        profile_lines = [ln.strip() for ln in _truncate(profile, self.profile_chars).splitlines()] if profile else []
+        sections = [
+            _Section("Recent conversation", [qa_line(p) for p in short], drop_oldest=True),
+            _Section(
                 "Retrieved history",
                 [
                     qa_line(p) + (f" (conversation overview: {_clip(p['meta_info'], 200)})" if p.get("meta_info") else "")
                     for p in pages
                 ],
             ),
-            ("User knowledge", [_knowledge(k) for k in user_kn]),
-            ("Assistant knowledge", [_knowledge(k) for k in asst_kn]),
+            _Section("User profile", profile_lines, bullets=False),
+            _Section("User knowledge", [_knowledge(k) for k in user_kn]),
+            _Section("Assistant knowledge", [_knowledge(k) for k in asst_kn]),
         ]
+        context = _fit(sections, MAX_CONTEXT_CHARS)
         items: list[str] = []
-        blocks: list[str] = []
-        for title, lines in sections:
-            lines = [ln for ln in lines if ln.strip()]
-            if lines:
-                items.extend(lines)
-                blocks.append(f"[{title}]\n" + "\n".join(f"- {ln}" for ln in lines))
-        if profile:
-            text = _truncate(profile, self.profile_chars)
-            items.append(text)
-            blocks.append("[User profile]\n" + text)
+        for sec in sections:
+            if not sec.lines:
+                continue
+            if sec.bullets:
+                items.extend(sec.lines)
+            else:
+                items.append("\n".join(sec.lines))
         return RetrievalResult(
-            context=_truncate("\n\n".join(blocks), MAX_CONTEXT_CHARS),
+            context=context,
             items=items,
             meta={
                 "user_id": self._ns,
@@ -507,6 +576,7 @@ class MemoryOSAdapter(MemoryAdapter):
                 "assistant_knowledge": len(asst_kn),
                 "has_profile": bool(profile),
                 "mid_term_sessions": len(memo.mid_term_memory.sessions),
+                "lines_dropped": {sec.title: sec.dropped for sec in sections if sec.dropped},
             },
         )
 

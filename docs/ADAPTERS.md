@@ -92,20 +92,17 @@ through `cognee.add`, and `finish_ingest` runs one `cognee.cognify(datasets=[ns]
 No `session_id` is ever passed. Cognee's session cache would answer from the
 raw conversation and bypass the graph, which is not what we want to measure.
 
-**Retrieval.** `cognee.recall(question, query_type=..., datasets=[ns],
-top_k=..., auto_route=False)` (or legacy `cognee.search` with `api="v1"`). The
-query type is pinned (`query_type`, default `"GRAPH_COMPLETION"`) so results
-are reproducible; the router never picks one. Memory-state markers (results
-with `source == "system"`, such as "memory still warming up") go to
-`meta["markers"]`, not the context.
-
-**Native answers.** For `*_COMPLETION` query types (and `TEMPORAL`), Cognee's
-result is an LLM answer built from graph context. The adapter returns it as
-`native_answer` **and** as `context`, so in reader mode the reader sees Cognee's
-conclusion rather than raw triples. That makes reader-mode Cognee scores partly
-a measure of Cognee's own completion model. For a pure-retrieval comparison use
-a non-completion type such as `query_type="CHUNKS"`, where the retrieved chunk
-texts are the context and there is no native answer.
+**Retrieval.** For completion query types (default `"HYBRID_COMPLETION"`,
+Cognee's own default search type, `top_k` 15) the adapter calls
+`cognee.search(question, query_type=..., datasets=[ns], top_k=...,
+only_context=True, verbose=True)` and gives the reader Cognee's retrieved
+context (`context_result`), the way Cognee's agent-memory runtime feeds an
+external agent. With `native=True` the same call also returns Cognee's own
+answer as `native_answer`. Other query types (such as `"CHUNKS"`) use
+`cognee.recall(..., auto_route=False)`. The query type is pinned so results
+are reproducible. Memory-state markers (results with `source == "system"`) go
+to `meta["markers"]`, not the context. After import, `setup()` restores any
+LLM or embedding variable that a project `.env` overrode.
 
 **Keyless chunks pipeline.** `pipeline="chunks"` (local mode
 only) adds the text with `cognee.add`, then in `finish_ingest` runs only
@@ -123,7 +120,7 @@ should not be read as Cognee's full score.
 default). `reset="all"` (local only) calls `cognee.prune.prune_data()` and
 `cognee.prune.prune_system(metadata=True)`; `reset="none"` keeps everything.
 
-**Options:** `mode`, `api`, `pipeline`, `query_type`, `ingest`, `top_k` (10),
+**Options:** `mode`, `api`, `pipeline`, `query_type`, `native`, `ingest`, `top_k` (15),
 `reset`, `root_dir`, `keep_data`, `persist_credentials`, `run_id`.
 
 ## Mem0 (`mem0`)
@@ -147,7 +144,10 @@ pass. A scenario whose memories are still processing at the timeout is scored
 on what exists, so raise `settle_seconds` if counts look low.
 
 **Retrieval.** `search(question, filters={"user_id": ns}, top_k=top_k)`
-(default 10). Each memory is rendered as `- text (created YYYY-MM-DD, updated
+(default 10 hosted, 20 for `mem0-oss`, the library's default). `mem0-oss`
+checks at setup that Mem0's BM25 model and spaCy entity model load, since Mem0
+otherwise falls back silently to plain vector search
+(`require_hybrid_search=false` skips the check). Each memory is rendered as `- text (created YYYY-MM-DD, updated
 YYYY-MM-DD)`, which tells the reader which memories were revised.
 
 **Cleanup.** `delete_all(user_id=ns)`.
@@ -212,16 +212,13 @@ assistant turns are not sent (the agent writes its own replies) unless
 `include_assistant=True`. Every turn is an agent step with LLM calls, so Letta
 ingest is the slowest and most expensive of the four.
 
-**Retrieval.** `context` = the current "human" block
-(`agents.blocks.retrieve("human", agent_id=...)`) + the top archival passages
-for the question (`agents.passages.search(agent_id, query=..., top_k=5)`).
-
-**Native answers** (`native=True`, default off). The question is sent to the
-agent and its `assistant_message` becomes `native_answer`. A question is itself
-a message: it joins the agent's history and may make it edit memory. The
-adapter collects the context *before* asking, so a probe's context never
-reflects its own question, but later probes in the same scenario can see
-earlier questions. Scores from native mode are therefore order-dependent.
+**Retrieval.** Hosted mode: the current "human" block plus the top archival
+passages (`agents.passages.search`, `top_k=5`). Self-hosted mode follows what
+a default `letta_v1_agent` sees: every core memory block, plus the newest
+in-context user and assistant messages (`recall`, default on) up to the
+4,000-character budget. A default agent has only `conversation_search`,
+`memory_insert` and `memory_replace`, so archival passages are added only
+with `archival_tools=true`.
 
 **Options:** `model`, `embedding`, `top_k`, `native`, `include_assistant`,
 `persona`, `run_id`.
@@ -243,7 +240,9 @@ A-MEM stores each turn as a Zettelkasten-style note: the LLM writes its
 keywords, context and tags, then decides whether to link it to its nearest
 notes and rewrite their context and tags ("memory evolution"). The adapter
 runs A-mem-sys (pinned commit `f303dfc`) in-process with an on-disk Chroma
-store per scenario. The PyPI package named `agentic-memory` is a different
+store per scenario, `top_k` 10 (the paper's `retrieve_k`). Empty or
+unparseable model replies, which A-MEM drops silently, count as errors. The
+PyPI package named `agentic-memory` is a different
 project, so the extra installs from git. Retrieval uses A-MEM's link-following
 search and returns one line per note with its date, context and tags.
 
@@ -254,8 +253,11 @@ overflow is summarised into mid-term topic sessions, and sessions that get
 "hot" feed an LLM-built user profile and knowledge lists. The adapter loads
 `memoryos-pypi` from a git checkout pinned to `587ed77` (`MEMORYOS_SRC`); the
 PyPI packages named `memoryos`/`MemoryOS` are a different project. Retrieval
-returns MemoryOS's short-term history, retrieved mid-term pages, knowledge
-entries and profile, not its generated answer. MemoryOS sets mid-term and
+returns what MemoryOS's `get_response` builds its prompt from, in that order:
+short-term history, retrieved mid-term pages (7), profile, and user and
+assistant knowledge (20 each), not its generated answer. Over the
+4,000-character budget, the longest section loses its lowest-ranked lines
+first. MemoryOS sets mid-term and
 knowledge timestamps from the wall clock; only page timestamps follow the
 story's dates.
 

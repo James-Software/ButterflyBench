@@ -56,7 +56,8 @@ consolidated: "- [date] Name: text (context: ...; tags: a, b)".
 
 Options
     llm              "openrouter:<model slug>" (required unless env RIPPLEBENCH_LLM).
-    top_k            notes per question, default 10.
+    top_k            notes per question, default 10 (``retrieve_k`` of the A-MEM paper's
+                     LoCoMo runs; the library's own ``search`` default is 5).
     search           "agentic" (default) or "vector".
     include_assistant  store assistant turns too, default True.
     show_metadata    append context and tags to each line, default True.
@@ -67,15 +68,19 @@ Options
     keep_data        keep scenario stores and the temp dir (default False).
 
 ``usage`` counts LLM calls and tokens (and OpenRouter's reported cost).
-A-MEM catches LLM errors itself and stores the note without metadata or
-evolution; ``last_ingest["llm_errors"]`` counts them, and ``finish_ingest``
-raises when every LLM call of a scenario failed. A-MEM returns notes, not
-answers, so ``native_answer`` is always None.
+A-MEM catches LLM errors and unparseable replies itself and stores the note
+without metadata or evolution; ``last_ingest["llm_errors"]`` counts failed
+calls and completions that are empty or not JSON, and ``finish_ingest`` raises
+when no LLM call of a scenario gave usable output. ``search_agentic`` also
+swallows errors (it logs them and returns no hits); ``retrieve`` re-raises
+them through the retriever's own search. A-MEM returns notes, not answers, so
+``native_answer`` is always None.
 """
 
 from __future__ import annotations
 
 import contextlib
+import json
 import os
 import re
 import shutil
@@ -231,6 +236,23 @@ def make_memory_system_class(memory_system_module):
     return LocalAgenticMemorySystem
 
 
+def _unusable_output(response, want_json: bool) -> str:
+    """Why A-MEM cannot use a completion's text, or "" when it can."""
+    try:
+        choice = response.choices[0]
+        content = choice.message.content
+    except (AttributeError, IndexError, TypeError):
+        return "completion has no message"
+    if not (content or "").strip():
+        return f"empty completion (finish_reason={getattr(choice, 'finish_reason', None)})"
+    if want_json:
+        try:
+            json.loads(content)
+        except ValueError:
+            return f"completion is not JSON: {content[:120]!r}"
+    return ""
+
+
 class _CountingCompletions:
     def __init__(self, inner, counter, stats, require_parameters: bool):
         self._inner = inner
@@ -250,14 +272,23 @@ class _CountingCompletions:
         try:
             response = self._inner.create(**kwargs)
         except Exception as exc:
-            with self._stats["lock"]:
-                self._stats["errors"] += 1
-                self._stats["last_error"] = f"{type(exc).__name__}: {exc}"[:300]
+            self._fail(f"{type(exc).__name__}: {exc}")
             raise
         self._counter.record(response)
-        with self._stats["lock"]:
-            self._stats["ok"] += 1
+        problem = _unusable_output(response, rf.get("type") in ("json_schema", "json_object"))
+        if problem:
+            # A-MEM parses this text itself and, when it cannot, silently keeps the
+            # note without metadata or skips the evolution step.
+            self._fail(problem)
+        else:
+            with self._stats["lock"]:
+                self._stats["ok"] += 1
         return response
+
+    def _fail(self, message: str) -> None:
+        with self._stats["lock"]:
+            self._stats["errors"] += 1
+            self._stats["last_error"] = message[:300]
 
 
 class _CountingChat:
@@ -448,6 +479,11 @@ class AMemAdapter(MemoryAdapter):
             return RetrievalResult(context="", items=[], meta={"namespace": self._ns, "search": self.search})
         if self.search == "agentic":
             hits = self._system.search_agentic(question, k=self.top_k)
+            if not hits:
+                # search_agentic logs and swallows every error, returning []; the
+                # retriever's own search raises it instead.
+                if self._system.retriever.search(question, 1).get("ids", [[]])[0]:
+                    raise RuntimeError("a-mem: search_agentic returned nothing although the index has notes")
         else:
             hits = self._system.search(question, k=self.top_k)
         items: list[str] = []

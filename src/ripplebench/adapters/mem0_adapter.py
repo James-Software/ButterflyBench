@@ -35,10 +35,22 @@ role/content messages (``infer=True``: one LLM call extracts the facts).
   date (noon UTC) is passed as the ``created_at`` metadata, which Mem0 keeps as
   the memory's creation time. OSS 2.x extraction is add-only: it never updates
   or deletes an older memory, so old and new facts both stay searchable.
+  Mem0's extraction prompt also carries an "Observation Date" for resolving
+  relative dates; OSS ``add`` has no parameter for it, so it is the day of the
+  run, and the date prefix is the only place the session date appears.
+
+Retrieval is ``search(question, filters={"user_id": ns}, top_k=top_k)`` with
+Mem0's defaults otherwise (threshold 0.1, no reranker). OSS search is hybrid:
+vector similarity plus BM25 (Qdrant's ``Qdrant/bm25`` sparse model through
+fastembed) and an entity boost (spaCy ``en_core_web_sm``, from
+``mem0ai[nlp]``). Mem0 drops BM25 or the entity boost with only a log warning
+when a model cannot load; ``setup()`` checks both and raises unless
+``require_hybrid_search=False``.
 
 Options
     mode            "hosted" (default for ``mem0``) or "oss".
-    top_k           memories returned per question, default 10.
+    top_k           memories returned per question, default 10 (hosted) or
+                    20 (oss, ``Memory.search``'s default).
     settle_seconds  max wait for background processing, default 60 (hosted).
     poll_interval   seconds between polls, default 3 (hosted).
     settle_polls    stable polls needed, default 2 (hosted).
@@ -49,6 +61,8 @@ Options
     embedding_model fastembed model (oss only), default pplx-embed-v1-0.6b.
     date_prefix     prefix each turn with "[date] " (oss only), default True.
     max_tokens      LLM output cap (oss only), Mem0's default 2000.
+    require_hybrid_search  fail setup when BM25 or spaCy cannot load (oss only),
+                    default True.
     root_dir        storage directory (oss only; default: new temp dir per run).
     keep_data       keep the temp dir after teardown (default False).
 
@@ -135,7 +149,9 @@ class Mem0Adapter(MemoryAdapter):
             if options.get("llm"):
                 raise ValueError("mem0 llm=openrouter:... applies to mode='oss' (use the mem0-oss adapter)")
             self.required_env = ("MEM0_API_KEY",)
-        self.top_k = int(options.get("top_k", 10))
+        self.top_k = int(options.get("top_k", 20 if self.mode == "oss" else 10))
+        self.require_hybrid_search = bool(options.get("require_hybrid_search", True))
+        self.search_features: dict = {}
         self.settle_seconds = float(options.get("settle_seconds", 60))
         self.poll_interval = float(options.get("poll_interval", 3))
         self.settle_polls = int(options.get("settle_polls", 2))
@@ -242,6 +258,30 @@ class Mem0Adapter(MemoryAdapter):
         except ImportError as exc:
             raise AdapterUnavailable(f"mem0ai is not installed: {OSS_INSTALL_HINT}") from exc
         self._client = Memory.from_config(self.oss_config(self._root))
+        self.search_features = self._hybrid_search_features()
+        missing = [k for k, ok in self.search_features.items() if ok is False]
+        if missing and self.require_hybrid_search:
+            self.teardown()
+            raise AdapterUnavailable(
+                f"mem0-oss: {', '.join(missing)} unavailable, so Mem0 search would run without it. "
+                "BM25 needs fastembed's Qdrant/bm25 model (downloaded on first use); the entity boost "
+                "needs spaCy and en_core_web_sm (pip install 'mem0ai[nlp]'; python -m spacy download "
+                "en_core_web_sm). Pass require_hybrid_search=False to run without them."
+            )
+
+    def _hybrid_search_features(self) -> dict:
+        """Which of Mem0's hybrid-search signals loaded: True, False, or None (unknown)."""
+        features: dict = {"bm25": None, "spacy": None}
+        store = getattr(self._client, "vector_store", None)
+        get_encoder = getattr(store, "_get_bm25_encoder", None)
+        if callable(get_encoder):
+            features["bm25"] = bool(getattr(store, "_has_bm25_slot", False)) and get_encoder() is not None
+        try:
+            from mem0.utils import spacy_models  # noqa: PLC0415
+        except ImportError:
+            return features
+        features["spacy"] = spacy_models.get_nlp_full() is not None and spacy_models.get_nlp_lemma() is not None
+        return features
 
     def teardown(self) -> None:
         if self.mode == "oss" and self._client is not None:
@@ -327,7 +367,8 @@ class Mem0Adapter(MemoryAdapter):
         return RetrievalResult(
             context=_truncate("\n".join(lines)),
             items=items,
-            meta={"scores": scores, "user_id": self._ns, "mode": self.mode},
+            meta={"scores": scores, "user_id": self._ns, "mode": self.mode,
+                  **({"search_features": self.search_features} if self.mode == "oss" else {})},
         )
 
     def end_scenario(self) -> None:
