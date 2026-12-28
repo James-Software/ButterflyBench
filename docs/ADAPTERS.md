@@ -94,16 +94,17 @@ a measure of Cognee's own completion model. For a pure-retrieval comparison use
 a non-completion type such as `query_type="CHUNKS"`, where the retrieved chunk
 texts are the context and there is no native answer.
 
-**Keyless chunks pipeline (experimental).** `pipeline="chunks"` (local mode
+**Keyless chunks pipeline.** `pipeline="chunks"` (local mode
 only) adds the text with `cognee.add`, then in `finish_ingest` runs only
 Cognee's indexing tasks (`get_indexing_tasks()`: classify, chunk, embed; no LLM
 call) through `cognee.run_custom_pipeline(..., skip_connection_test=True)`,
 and searches `CHUNKS`. It needs no `LLM_API_KEY`: embeddings fall back to the
 local fastembed model `perplexity-ai/pplx-embed-v1-0.6b`, a ~710 MB download
-from Hugging Face on first use, and even `cognee.add` loads that model. This
-path has not been run end to end yet: where it was developed, the network
-blocked the model download, so treat it as untested until a run on a machine
-that can reach Hugging Face confirms it.
+from Hugging Face on first use, and even `cognee.add` loads that model. It has
+run end to end on GitHub Actions runners (about 20–35 seconds per scenario).
+This measures Cognee's vector layer only, not its knowledge graph, so its
+results are labeled `cognee (pipeline=chunks, ...)` on the leaderboard and
+should not be read as Cognee's full score.
 
 **Cleanup.** `end_scenario` calls `cognee.forget(dataset=ns)` (`reset="dataset"`,
 default). `reset="all"` (local only) calls `cognee.prune.prune_data()` and
