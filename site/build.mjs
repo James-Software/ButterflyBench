@@ -10,7 +10,7 @@ const out = join(here, 'dist');
 
 const NAMES = {
   cognee: 'Cognee', mem0: 'Mem0', zep: 'Zep', letta: 'Letta', graphiti: 'Graphiti',
-  'mem0-oss': 'Mem0 (open source)', 'letta-selfhosted': 'Letta (self-hosted)',
+  'mem0-oss': 'Mem0', 'letta-selfhosted': 'Letta',
   bm25: 'Keyword search', recency: 'Last 8 turns',
   'full-context': 'Whole conversation', null: 'No memory',
 };
