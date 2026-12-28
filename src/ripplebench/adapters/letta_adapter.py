@@ -450,9 +450,10 @@ class LettaAdapter(MemoryAdapter):
                 )
             if not self.embedding_endpoint:
                 self._start_embed_server()
-            kwargs = {"base_url": self.base_url}
-            if os.environ.get("LETTA_SERVER_PASSWORD"):  # a server started with --secure
-                kwargs["api_key"] = os.environ["LETTA_SERVER_PASSWORD"]
+            # letta-client always sends "Authorization: Bearer <key>", and httpx
+            # rejects an empty value; a server without --secure ignores the key.
+            kwargs = {"base_url": self.base_url,
+                      "api_key": os.environ.get("LETTA_SERVER_PASSWORD") or "ripplebench-local"}
             self._client = Letta(**kwargs)
         except BaseException:
             self.teardown()
