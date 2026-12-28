@@ -85,7 +85,7 @@ You don't need to run anything on your own computer. Add your keys as repository
 
 | Secret | Used by |
 |---|---|
-| `OPENROUTER_API_KEY` | Cognee's LLM (with the workflow's `cognee_llm` input, e.g. `openrouter:<model slug>`) and the `openrouter:<model slug>` reader |
+| `OPENROUTER_API_KEY` (or an OpenRouter key saved as `LLM_API_KEY`) | Cognee's LLM (with the workflow's `cognee_llm` input, e.g. `openrouter:<model slug>`) and the `openrouter:<model slug>` reader |
 | `LLM_API_KEY` | Cognee (local mode) and, if no `OPENAI_API_KEY` is set, the OpenAI reader |
 | `OPENAI_API_KEY` | OpenAI reader |
 | `ANTHROPIC_API_KEY` | Anthropic reader |
