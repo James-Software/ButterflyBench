@@ -75,7 +75,7 @@ jobs:
           ripplebench "${args[@]}"
       - name: Leaderboard for this run
         if: always()
-        run: ripplebench leaderboard results --out results/LEADERBOARD.md && cat results/LEADERBOARD.md >> "$GITHUB_STEP_SUMMARY"
+        run: mkdir -p results && ripplebench leaderboard results --no-floors --out results/LEADERBOARD.md && cat results/LEADERBOARD.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

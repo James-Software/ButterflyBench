@@ -10,8 +10,11 @@ License: CC BY 4.0. All people and conversations are fictional. Company names in
 | `dev.jsonl` | 54 | tuning and debugging |
 | `test.jsonl` | 306 | reported results |
 | `handwritten.jsonl` | 12 | messier, hand-written conversations; report separately |
+| `long.jsonl` | 54 | every dev scenario (id + `-long`) buried in 30-40 extra filler sessions, at least 10 of them after the last update; same probes; for retrieval at scale |
 
-`ripplebench run --split all` loads dev, test and handwritten (not mini, which is inside dev).
+`ripplebench run --split all` loads dev, test and handwritten (not mini, which is inside dev, and not long, which repeats dev's probes).
+
+In `long.jsonl` every original session keeps its id, date and place in the order; the added filler sessions have ids ending `-fNN` and are drawn without repeats from `FILLERS` and `LONG_FILLERS` in `src/ripplebench/generate/templates.py`, skipping any that mention a probe alias or a name from `world.py`. `ask_date` moves later only when added sessions run past it. The validator checks each long scenario against its dev original.
 
 ## Format
 

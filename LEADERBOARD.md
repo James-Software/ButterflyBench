@@ -21,7 +21,10 @@ Evidence recall: retrieved memory contains the current fact a question depends o
 | System | Split | Evidence recall | Stale contamination | Questions |
 |---|---|---|---|---|
 | full-context | all | 100.0 | 94.7 | 2913 |
+| full-context | long | 100.0 | 92.4 | 419 |
 | bm25 | all | 53.7 | 74.0 | 2913 |
+| bm25 | long | 43.7 | 68.1 | 419 |
 | recency | all | 42.3 | 2.6 | 2913 |
 | null | all | 0.0 | 0.0 | 2913 |
+| recency | long | 0.0 | 0.0 | 419 |
 

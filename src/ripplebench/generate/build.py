@@ -2,8 +2,9 @@
 
     python -m ripplebench.generate.build --seed 1234 --out data/ripplebench-v0.1
 
-Writes dev.jsonl (~15%), test.jsonl (the rest) and mini.jsonl (one dev
-scenario per domain x style), then prints counts. Every scenario is checked
+Writes dev.jsonl (~15%), test.jsonl (the rest), mini.jsonl (one dev
+scenario per domain x style) and long.jsonl (every dev scenario with 30-40
+extra filler sessions, see ``build_long``), then prints counts. Every scenario is checked
 with ``ripplebench.validate`` as it is built; a draw that fails is redrawn
 from the same deterministic random stream.
 """
@@ -11,6 +12,7 @@ from the same deterministic random stream.
 from __future__ import annotations
 
 import argparse
+import copy
 import datetime as dt
 import random
 import sys
@@ -20,10 +22,13 @@ from pathlib import Path
 from ripplebench.schema import UPDATE_STYLES, Probe, Scenario, Session, Turn, dump_scenarios
 from ripplebench.validate import (
     FORCED_CHOICE,
+    LONG_SUFFIX,
+    LONG_TAG,
     REVERSAL_KEPT,
     contains_any,
     summarize,
     validate,
+    validate_long,
     validate_scenario,
 )
 
@@ -33,6 +38,8 @@ from . import templates as T
 DEFAULT_PER_CELL = 15
 DEV_FRACTION = 0.15
 MAX_ATTEMPTS = 400
+LONG_EXTRA = (30, 40)  # extra filler sessions per long scenario
+LONG_AFTER = (10, 14)  # how many of them go after the last update session
 
 
 class GenerationError(RuntimeError):
@@ -306,6 +313,100 @@ def split(scenarios: list[Scenario], seed: int) -> tuple[list[Scenario], list[Sc
     return dev, test, mini
 
 
+def _long_pool(base: Scenario) -> list[tuple[str, tuple[str, ...]]]:
+    """Filler that may be added to ``base``: FILLERS + LONG_FILLERS minus the
+    topics banned for its domain, minus any filler mentioning one of its
+    probe aliases (the same test the normal build applies), minus fillers
+    already in the scenario and any that names something from world.py."""
+    banned = T.FILLER_EXCLUDE.get(base.domain, set()) | T.LONG_FILLER_EXCLUDE.get(base.domain, set())
+    all_aliases = [a for p in base.probes for a in p.answers + p.stale]
+    present = {tuple(t.content for t in s.turns) for s in base.sessions if s.kind == "filler"}
+    dirty = set(T.filler_world_hits(T.FILLERS + T.LONG_FILLERS))
+    return [f for f in T.FILLERS + T.LONG_FILLERS
+            if f[0] not in banned and f[0] not in dirty and tuple(f[1]) not in present
+            and not any(contains_any(t, all_aliases) for t in f[1])]
+
+
+def build_long_scenario(base: Scenario, seed: int) -> Scenario:
+    """Bury one scenario in extra filler.
+
+    Every original session keeps its id, date, kind, turns and place in the
+    order; probes are copied unchanged. 30-40 new filler sessions go into the
+    date gaps between sessions and after the last one, with 10-14 of them
+    after the last update so the update is not the most recent thing said.
+    Dates stay strictly ascending; ask_date moves later only when a new
+    session would land on or after it."""
+    rng = random.Random(f"ripplebench/{seed}/long/{base.id}")
+    pool = _long_pool(base)
+    n_extra = rng.randint(*LONG_EXTRA)
+    if len(pool) < n_extra:
+        raise GenerationError(f"{base.id}: only {len(pool)} usable fillers for a long variant, want {n_extra}")
+    chosen = rng.sample(pool, n_extra)
+
+    n = len(base.sessions)
+    dates = [dt.date.fromisoformat(s.date) for s in base.sessions]
+    last_update = max(i for i, s in enumerate(base.sessions) if s.kind == "update")
+    # Gap j sits after session j; the last gap (the tail) has no upper bound.
+    cap: list[int | None] = [(dates[j + 1] - dates[j]).days - 1 for j in range(n - 1)] + [None]
+    counts = [0] * n
+
+    def room(j: int) -> bool:
+        c = cap[j]
+        return c is None or counts[j] < c
+
+    n_after = rng.randint(*LONG_AFTER)
+    before = [j for j in range(last_update)]
+    after = [j for j in range(last_update, n)]
+    overflow = 0
+    for _ in range(n_extra - n_after):
+        open_gaps = [j for j in before if room(j)]
+        if not open_gaps:
+            overflow += 1
+            continue
+        weights = [cap[j] - counts[j] for j in open_gaps]
+        counts[rng.choices(open_gaps, weights)[0]] += 1
+    for _ in range(n_after + overflow):
+        counts[rng.choice([j for j in after if room(j)])] += 1
+
+    long_id = base.id + LONG_SUFFIX
+    sessions: list[Session] = []
+    fillers = iter(chosen)
+    k = 0
+    for j, original in enumerate(base.sessions):
+        sessions.append(copy.deepcopy(original))
+        if not counts[j]:
+            continue
+        if cap[j] is None:
+            day, offsets = dates[j], []
+            for _ in range(counts[j]):
+                day += dt.timedelta(days=rng.randint(2, 5))
+                offsets.append(day)
+        else:
+            offsets = [dates[j] + dt.timedelta(days=d) for d in sorted(rng.sample(range(1, cap[j] + 1), counts[j]))]
+        for day in offsets:
+            k += 1
+            _, turns = next(fillers)
+            sessions.append(Session(id=f"{long_id}-f{k:02d}", date=day.isoformat(), kind="filler",
+                                    turns=[Turn("user" if i % 2 == 0 else "assistant", t)
+                                           for i, t in enumerate(turns)]))
+    last = dt.date.fromisoformat(sessions[-1].date)
+    ask = dt.date.fromisoformat(base.ask_date)
+    if ask <= last:
+        ask = last + dt.timedelta(days=rng.randint(1, 7))
+    sc = Scenario(id=long_id, domain=base.domain, update_style=base.update_style, persona=base.persona,
+                  ask_date=ask.isoformat(), sessions=sessions, probes=copy.deepcopy(base.probes),
+                  schema_version=base.schema_version, tags=list(base.tags) + [LONG_TAG], source=base.source)
+    errs = validate_scenario(sc) + validate_long([sc], [base])
+    if errs:
+        raise GenerationError(f"{long_id}: long variant failed validation: {errs[:5]}")
+    return sc
+
+
+def build_long(dev: list[Scenario], seed: int) -> list[Scenario]:
+    """The long split: one long variant (id + "-long") per dev scenario."""
+    return [build_long_scenario(s, seed) for s in dev]
+
+
 def _counts(scenarios: list[Scenario]) -> str:
     lines = []
     by = Counter((s.domain, s.update_style) for s in scenarios)
@@ -337,7 +438,12 @@ def main(argv: list[str] | None = None) -> int:
     dump_scenarios(dev, out / "dev.jsonl")
     dump_scenarios(test, out / "test.jsonl")
     dump_scenarios(mini, out / "mini.jsonl")
-    print(f"wrote {len(dev)} dev, {len(test)} test, {len(mini)} mini scenarios to {out}")
+    long = build_long(dev, args.seed)
+    dump_scenarios(long, out / "long.jsonl")
+    n_fill = [sum(se.kind == "filler" for se in s.sessions) for s in long]
+    print(f"wrote {len(dev)} dev, {len(test)} test, {len(mini)} mini, {len(long)} long scenarios to {out}")
+    print(f"long: {min(n_fill)}-{max(n_fill)} filler sessions per scenario, "
+          f"{sum(len(s.sessions) for s in long)} sessions in all")
     print(summarize(scenarios))
     print(_counts(scenarios))
     print("draws per domain (attempts incl. redraws): " + ", ".join(f"{k}={v}" for k, v in attempts.items()))
