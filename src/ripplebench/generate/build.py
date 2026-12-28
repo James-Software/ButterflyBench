@@ -1,10 +1,11 @@
 """Generate the RippleBench dataset.
 
-    python -m ripplebench.generate.build --seed 1234 --out data/ripplebench-v0.2
+    python -m ripplebench.generate.build --seed 1234 --out data/ripplebench-v0.3
 
 Writes dev.jsonl (~15%), test.jsonl (the rest), mini.jsonl (one dev
 scenario per domain x style) and long.jsonl (three test scenarios per domain x
-style, each with 30-40 extra filler sessions, see ``build_long``), then prints
+style, each with 30-40 extra filler sessions and three conversations about
+other people, see ``build_long``), then prints
 counts. Every scenario is checked with ``ripplebench.validate`` as it is built;
 a draw that fails is redrawn from the same deterministic random stream.
 """
@@ -34,6 +35,7 @@ from ripplebench.validate import (
 )
 
 from . import domains as D
+from . import others
 from . import templates as T
 
 DEFAULT_PER_CELL = 15
@@ -42,6 +44,7 @@ MAX_ATTEMPTS = 400
 LONG_PER_CELL = 3  # test scenarios per domain x style that get a long variant
 LONG_EXTRA = (30, 40)  # extra filler sessions per long scenario
 LONG_AFTER = (10, 14)  # how many of them go after the last update session
+LONG_OTHERS = (1, 2)  # conversations about other people before and after the last update
 
 
 class GenerationError(RuntimeError):
@@ -337,12 +340,14 @@ def _long_pool(base: Scenario) -> list[tuple[str, tuple[str, ...]]]:
 
 
 def build_long_scenario(base: Scenario, seed: int) -> Scenario:
-    """Bury one scenario in extra filler.
+    """Bury one scenario in extra filler and in news about other people.
 
     Every original session keeps its id, date, kind, turns and place in the
     order; probes are copied unchanged. 30-40 new filler sessions go into the
     date gaps between sessions and after the last one, with 10-14 of them
     after the last update so the update is not the most recent thing said.
+    Three conversations about other people (see ``others``) join them, one
+    before the last update and two after it.
     Dates stay strictly ascending; ask_date moves later only when a new
     session would land on or after it."""
     rng = random.Random(f"ripplebench/{seed}/long/{base.id}")
@@ -363,11 +368,12 @@ def build_long_scenario(base: Scenario, seed: int) -> Scenario:
         c = cap[j]
         return c is None or counts[j] < c
 
-    n_after = rng.randint(*LONG_AFTER)
+    n_after = rng.randint(*LONG_AFTER) + LONG_OTHERS[1]
+    n_before = n_extra - n_after + sum(LONG_OTHERS)
     before = [j for j in range(last_update)]
     after = [j for j in range(last_update, n)]
     overflow = 0
-    for _ in range(n_extra - n_after):
+    for _ in range(n_before):
         open_gaps = [j for j in before if room(j)]
         if not open_gaps:
             overflow += 1
@@ -379,7 +385,12 @@ def build_long_scenario(base: Scenario, seed: int) -> Scenario:
 
     long_id = base.id + LONG_SUFFIX
     sessions: list[Session] = []
-    fillers = iter(chosen)
+    # Which of the new sessions, counted in order, are about someone else.
+    split_at = sum(counts[:last_update])
+    about_others = set(rng.sample(range(split_at), LONG_OTHERS[0]))
+    about_others |= set(rng.sample(range(split_at, sum(counts)), LONG_OTHERS[1]))
+    fillers = iter([turns for _, turns in chosen])
+    people = others.conversations(base, rng, len(about_others))
     k = 0
     for j, original in enumerate(base.sessions):
         sessions.append(copy.deepcopy(original))
@@ -393,9 +404,11 @@ def build_long_scenario(base: Scenario, seed: int) -> Scenario:
         else:
             offsets = [dates[j] + dt.timedelta(days=d) for d in sorted(rng.sample(range(1, cap[j] + 1), counts[j]))]
         for day in offsets:
+            other = k in about_others
+            turns = next(people if other else fillers)
             k += 1
-            _, turns = next(fillers)
-            sessions.append(Session(id=f"{long_id}-f{k:02d}", date=day.isoformat(), kind="filler",
+            sessions.append(Session(id=f"{long_id}-{'o' if other else 'f'}{k:02d}", date=day.isoformat(),
+                                    kind="other" if other else "filler",
                                     turns=[Turn("user" if i % 2 == 0 else "assistant", t)
                                            for i, t in enumerate(turns)]))
     last = dt.date.fromisoformat(sessions[-1].date)

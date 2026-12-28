@@ -2,7 +2,7 @@
 
 RippleScore is the mean of five scores out of 100: the changed fact itself, facts whose new value *follows* from it, facts it makes *unknown*, facts it leaves alone (*unrelated*), and dependent facts when a change is *called off*. Forced-choice questions are corrected for guessing, so a coin flip scores 0 on them. Brackets show the 95% interval over scenarios.
 
-Dataset v0.2.
+Dataset v0.3.
 
 **No product is ranked yet.** A ranking needs complete runs on the `long` split of the current dataset.
 
@@ -12,14 +12,14 @@ Evidence recall: retrieved memory contains the current fact a question depends o
 
 | System | Type | Split | Evidence recall | Stale contamination | Memory shown (tokens) | Questions |
 |---|---|---|---|---|---|---|
-| Keyword search (BM25) | method | long | 56.9 | 75.6 | 171 | 557 |
-| Recent turns | method | long | 21.4 | 0.0 | 991 | 557 |
-| No memory | method | long | 0.0 | 0.0 | 0 | 557 |
-| Full conversation | method | long | can't run | can't run | – | 557 |
-| Recent turns | method | all | 100.0 | 94.7 | 656 | 2,901 |
-| Keyword search (BM25) | method | all | 53.9 | 73.6 | 66 | 2,901 |
-| No memory | method | all | 0.0 | 0.0 | 0 | 2,901 |
-| Full conversation | method | all | 100.0 | 94.7 | 656 | 2,901 |
+| Keyword search (BM25) | method | long | 56.7 | 75.0 | 260 | 559 |
+| Recent turns | method | long | 0.7 | 0.0 | 990 | 559 |
+| No memory | method | long | 0.0 | 0.0 | 0 | 559 |
+| Full conversation | method | long | can't run | can't run | – | 559 |
+| Recent turns | method | all | 100.0 | 94.6 | 658 | 2,899 |
+| Keyword search (BM25) | method | all | 54.0 | 73.5 | 66 | 2,899 |
+| No memory | method | all | 0.0 | 0.0 | 0 | 2,899 |
+| Full conversation | method | all | 100.0 | 94.6 | 658 | 2,899 |
 
 ## Runs that are not compared
 

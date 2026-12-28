@@ -1,8 +1,8 @@
 {
-  "n_probes": 2901,
+  "n_probes": 2899,
   "n_scenarios": 372,
   "overall": {
-    "n": 2901,
+    "n": 2899,
     "evidence_recall": 0.0,
     "stale_contamination": 0.0
   },
@@ -24,29 +24,29 @@
       "stale_contamination": 0.0
     },
     "ripple": {
-      "n": 915,
+      "n": 912,
       "evidence_recall": 0.0,
       "stale_contamination": 0.0
     },
     "stable": {
-      "n": 1124,
+      "n": 1125,
       "evidence_recall": 0.0,
       "stale_contamination": null
     }
   },
   "by_hop": {
     "0": {
-      "n": 1314,
+      "n": 1315,
       "evidence_recall": 0.0,
       "stale_contamination": 0.0
     },
     "1": {
-      "n": 1231,
+      "n": 1226,
       "evidence_recall": 0.0,
       "stale_contamination": 0.0
     },
     "2": {
-      "n": 356,
+      "n": 358,
       "evidence_recall": 0.0,
       "stale_contamination": 0.0
     }
@@ -68,12 +68,12 @@
       "stale_contamination": null
     },
     "ripple": {
-      "n": 685,
+      "n": 682,
       "evidence_recall": 0.0,
       "stale_contamination": 0.0
     },
     "stable": {
-      "n": 942,
+      "n": 943,
       "evidence_recall": 0.0,
       "stale_contamination": null
     }
@@ -90,7 +90,7 @@
       "stale_contamination": 0.0
     },
     "relocation_intl": {
-      "n": 503,
+      "n": 501,
       "evidence_recall": 0.0,
       "stale_contamination": 0.0
     },
@@ -112,7 +112,7 @@
   },
   "by_update_style": {
     "chain": {
-      "n": 739,
+      "n": 740,
       "evidence_recall": 0.0,
       "stale_contamination": 0.0
     },
@@ -122,7 +122,7 @@
       "stale_contamination": 0.0
     },
     "implicit": {
-      "n": 703,
+      "n": 700,
       "evidence_recall": 0.0,
       "stale_contamination": 0.0
     },
@@ -138,15 +138,25 @@
   "reader": null,
   "run_id": "null-all-context",
   "errors": 0,
-  "dataset_version": "0.2",
-  "ripplebench_version": "0.2.0",
-  "finished_at": "2026-12-28T21:39:18+00:00",
+  "dataset_version": "0.3",
+  "ripplebench_version": "0.3.0",
+  "finished_at": "2026-12-28T22:46:07+00:00",
   "reader_model_version": null,
   "reader_usage": null,
   "reader_providers": null,
   "adapter_usage": null,
   "adapter_options": {},
   "context_budget": null,
+  "provenance": {
+    "versions": {},
+    "llm": null,
+    "llm_served": {},
+    "embedding_model": null,
+    "reader": null,
+    "dataset_sha256": "944e7c984284b52c1d66ada4913cc14e968fa9e996b93e2b9e53f8a423f7cdce",
+    "method": "5e1aba91fa1e8347",
+    "ripplebench_commit": "246b5c340e294b98284752ac667ee8a71a64e4e1-dirty"
+  },
   "name": "No memory",
   "category": "method",
   "deployment": "method",

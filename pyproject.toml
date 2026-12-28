@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ripplebench"
-version = "0.2.0"
+version = "0.3.0"
 description = "A benchmark for how AI agent memory handles changing facts and their knock-on effects."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -29,7 +29,7 @@ a-mem = [
 # MemoryOS itself comes from a pinned git checkout (MEMORYOS_SRC); see docs/ADAPTERS.md.
 memoryos = ["faiss-cpu==1.16.1", "openai>=1.77.0,<4", "numpy>=1.26", "fastembed>=0.9.1,<0.10"]
 local-embeddings = ["fastembed>=0.9.1,<0.10"]
-dev = ["pytest>=8", "ruff>=0.6"]
+dev = ["pytest>=8", "ruff>=0.6", "tzdata>=2026.3"]
 
 [project.scripts]
 ripplebench = "ripplebench.cli:main"

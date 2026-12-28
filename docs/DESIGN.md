@@ -9,6 +9,7 @@ Memory systems for agents are usually tested on recall: was a fact stored, and c
 ```
 background  (2–3 sessions)  root fact R = r0, dependent facts D1..Dn stated outright, stable facts S1..Sm
 filler      (2–5 sessions)  unrelated topics; never mention R, D or S values
+other       (long: 3)       someone the user knows goes through the same kind of change
 update      (1–2 sessions)  R changes to r1; D values are NOT restated
 probes      asked on ask_date, after the last session
 ```
@@ -20,7 +21,8 @@ Design rules, all enforced by `ripplebench validate`:
 3. **Questions never contain their own answer or the root value.** "What time zone am I in?", not "What time zone is Seattle in?". Forced-choice questions (marked `forced-choice` in the probe note) name both options by design.
 4. **Gold and stale aliases never overlap**, as whole-word sequences after normalization.
 5. **Filler is clean**: no gold or stale alias appears in it, and no filler topic is a second answer to a stable question. A chat about learning guitar never appears in a scenario that asks which hobby or instrument the user took up.
-6. **Dates ascend** and questions are asked after the last session.
+6. **Other people's facts are wrong answers.** In `long`, a friend, a cousin and an old roommate go through the same kind of change, with their own dentist, manager or alarm. Nothing said about them is an accepted answer, an outdated one or an option of any question, so a memory that mixes people up is marked wrong and never right by accident.
+7. **Dates ascend** and questions are asked after the last session.
 
 ## Probe kinds
 

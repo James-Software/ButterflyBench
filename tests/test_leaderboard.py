@@ -16,6 +16,8 @@ from ripplebench.scoring import summarize
 
 ROOT = Path(__file__).resolve().parents[1]
 
+QUESTIONS = sum(len(s.probes) for s in load_split(DEFAULT_DATA, "long"))
+
 
 def _ran(**over):
     return {"versions": {"product": "1.0"}, "llm": MEMORY_LLM, "method": "m1", **over}
@@ -81,7 +83,7 @@ def test_short_conversations_are_never_ranked(tmp_path):
     [
         ({"dataset_version": "0.1"}, "run on dataset v0.1"),
         ({"dataset_version": None}, "run on dataset v0.1"),
-        ({"blank_answers": 6}, "6 of 557 answers came back blank"),
+        ({"blank_answers": 6}, f"6 of {QUESTIONS} answers came back blank"),
         ({"errors": 1}, "72 of 72 scenarios finished"),
         ({"context_budget": 4000}, "memory budget 4000, not 1000"),
         ({"context_budget": None}, "memory budget off, not 1000"),
@@ -130,7 +132,7 @@ def test_repeats_of_a_setup_are_averaged(tmp_path):
     by_name = {e["name"]: e for e in board["tracks"][0]["products"]}
     cognee = by_name["Cognee"]
     assert cognee["score"] == 0.8 and [r["score"] for r in cognee["runs"]] == [1.0, 0.6]
-    assert cognee["cost_usd_per_scenario"] == 0.15 and cognee["n_probes"] == 557
+    assert cognee["cost_usd_per_scenario"] == 0.15 and cognee["n_probes"] == QUESTIONS
     assert cognee["families"]["ripple"] == 0.5
     assert cognee["ci95"] == (0.6, 1.0)  # the interval covers how far apart the runs were
     (pair,) = board["tracks"][0]["comparisons"]

@@ -1,5 +1,5 @@
 {
- "dataset_version": "0.2",
+ "dataset_version": "0.3",
  "memory_llm": "openrouter:deepseek/deepseek-v4.1-flash-1214",
  "memory_budget": 1000,
  "max_blank_share": 0.01,
@@ -11,30 +11,30 @@
    "n_probes": 419,
    "families": {
     "direct": 54,
-    "ripple": 98,
-    "invalidated": 69,
+    "ripple": 99,
+    "invalidated": 68,
     "stable": 141,
     "reversal": 57
    },
    "tokens_min": 408,
    "tokens_median": 582,
    "ranked": false,
-   "sha256": "1f70793ee9cfaadbeee388121ffc4a46b37cc7d67b7ff571a8fc6a1f378a74b4"
+   "sha256": "196cab47cab1c4492f1da2effea23cd6a167f8ae4609cef15abd93b93b90de58"
   },
   "test": {
    "n_scenarios": 306,
-   "n_probes": 2405,
+   "n_probes": 2403,
    "families": {
     "direct": 306,
-    "ripple": 565,
-    "invalidated": 409,
-    "stable": 777,
+    "ripple": 561,
+    "invalidated": 410,
+    "stable": 778,
     "reversal": 348
    },
    "tokens_min": 359,
    "tokens_median": 582,
    "ranked": false,
-   "sha256": "82915dbfe62df55a42e38df800df9c541807b2abd2a165ddd76d742daf7a5af8"
+   "sha256": "5b0859f9b08ab32cd5123b02d0d00619b9c92853eff354dc7b1922ec0d14389b"
   },
   "handwritten": {
    "n_scenarios": 12,
@@ -49,52 +49,52 @@
    "tokens_min": 350,
    "tokens_median": 420,
    "ranked": false,
-   "sha256": "9a20edc4d41c0d0af320bf035290f85717b1abcd6b082cb7a9b080d463961eb2"
+   "sha256": "a18ee73472681c7afd5fd014ba4b672b90414c55f17bca76aaa256097e7a888c"
   },
   "mini": {
    "n_scenarios": 24,
    "n_probes": 188,
    "families": {
     "direct": 24,
-    "ripple": 45,
-    "invalidated": 31,
+    "ripple": 46,
+    "invalidated": 30,
     "stable": 64,
     "reversal": 24
    },
    "tokens_min": 408,
    "tokens_median": 595,
    "ranked": false,
-   "sha256": "1f90c9c590cc51dc79ecd8a30e4a4f7467d70a9fdfc934737076fd903aaf4127"
+   "sha256": "fd5438210569a9de2e024d2a82f01fcb4abdf355e3c445c4c5c97f64773d2fc5"
   },
   "long": {
    "n_scenarios": 72,
-   "n_probes": 557,
+   "n_probes": 559,
    "families": {
     "direct": 72,
     "ripple": 128,
-    "invalidated": 92,
+    "invalidated": 94,
     "stable": 182,
     "reversal": 83
    },
-   "tokens_min": 2456,
-   "tokens_median": 2895,
+   "tokens_min": 2755,
+   "tokens_median": 3201,
    "ranked": true,
-   "sha256": "5f0eed77e8e43c94f5dea8dc0f5bafbb99d0edfe70e3a35d79a7ef1147485f04"
+   "sha256": "cc20a746c55b9e8c7ed53caf2b722aa1e175709aebfacad73f60a73d6db1cfed"
   },
   "all": {
    "n_scenarios": 372,
-   "n_probes": 2901,
+   "n_probes": 2899,
    "families": {
     "direct": 372,
-    "ripple": 685,
+    "ripple": 682,
     "invalidated": 490,
-    "stable": 942,
+    "stable": 943,
     "reversal": 412
    },
    "tokens_min": 350,
-   "tokens_median": 573,
+   "tokens_median": 576,
    "ranked": false,
-   "sha256": "610fdefeb086d7347108bda570afb0101416bb46df552d1329b4bfba1e34b45d"
+   "sha256": "944e7c984284b52c1d66ada4913cc14e968fa9e996b93e2b9e53f8a423f7cdce"
   }
  },
  "rules": {
@@ -161,7 +161,7 @@
     "run_id": "full-context-long-context",
     "split": "long",
     "n_scenarios": 72,
-    "n_probes": 557,
+    "n_probes": 559,
     "cannot_run": true,
     "status": "can't run: 72 of 72 conversations are longer than the 1,000-token memory budget, and this method needs the whole conversation"
    },
@@ -174,12 +174,12 @@
      "run_id": "bm25-long-context",
      "split": "long",
      "n_scenarios": 72,
-     "n_probes": 557,
-     "evidence_recall": 0.5691,
-     "stale_contamination": 0.7555,
+     "n_probes": 559,
+     "evidence_recall": 0.5671,
+     "stale_contamination": 0.75,
      "effort": {
-      "context_tokens_median": 171,
-      "context_share_median": 0.0582,
+      "context_tokens_median": 260,
+      "context_share_median": 0.0788,
       "search_s_median": 0.0,
       "ingest_s_median": 0.0
      },
@@ -201,12 +201,12 @@
      "run_id": "recency-long-context",
      "split": "long",
      "n_scenarios": 72,
-     "n_probes": 557,
-     "evidence_recall": 0.2136,
+     "n_probes": 559,
+     "evidence_recall": 0.0072,
      "stale_contamination": 0.0,
      "effort": {
-      "context_tokens_median": 991,
-      "context_share_median": 0.3411,
+      "context_tokens_median": 990,
+      "context_share_median": 0.309,
       "search_s_median": 0.0,
       "ingest_s_median": 0.0
      },
@@ -228,7 +228,7 @@
      "run_id": "null-long-context",
      "split": "long",
      "n_scenarios": 72,
-     "n_probes": 557,
+     "n_probes": 559,
      "evidence_recall": 0.0,
      "stale_contamination": 0.0,
      "effort": {
@@ -259,12 +259,12 @@
     "run_id": "full-context-all-context",
     "split": "all",
     "n_scenarios": 372,
-    "n_probes": 2901,
+    "n_probes": 2899,
     "evidence_recall": 1.0,
-    "stale_contamination": 0.947,
+    "stale_contamination": 0.9461,
     "effort": {
-     "context_tokens_median": 656,
-     "context_share_median": 1.1337,
+     "context_tokens_median": 658,
+     "context_share_median": 1.1333,
      "search_s_median": 0.0,
      "ingest_s_median": 0.0
     },
@@ -287,12 +287,12 @@
      "run_id": "recency-all-context",
      "split": "all",
      "n_scenarios": 372,
-     "n_probes": 2901,
+     "n_probes": 2899,
      "evidence_recall": 1.0,
-     "stale_contamination": 0.947,
+     "stale_contamination": 0.9461,
      "effort": {
-      "context_tokens_median": 656,
-      "context_share_median": 1.1337,
+      "context_tokens_median": 658,
+      "context_share_median": 1.1333,
       "search_s_median": 0.0,
       "ingest_s_median": 0.0
      },
@@ -314,12 +314,12 @@
      "run_id": "bm25-all-context",
      "split": "all",
      "n_scenarios": 372,
-     "n_probes": 2901,
-     "evidence_recall": 0.5388,
-     "stale_contamination": 0.7364,
+     "n_probes": 2899,
+     "evidence_recall": 0.5395,
+     "stale_contamination": 0.7348,
      "effort": {
       "context_tokens_median": 66,
-      "context_share_median": 0.1119,
+      "context_share_median": 0.1131,
       "search_s_median": 0.0,
       "ingest_s_median": 0.0
      },
@@ -341,7 +341,7 @@
      "run_id": "null-all-context",
      "split": "all",
      "n_scenarios": 372,
-     "n_probes": 2901,
+     "n_probes": 2899,
      "evidence_recall": 0.0,
      "stale_contamination": 0.0,
      "effort": {

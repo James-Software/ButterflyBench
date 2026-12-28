@@ -11,7 +11,7 @@ from ripplebench.generate import build
 from ripplebench.schema import Probe, Session, Turn, load_scenarios
 from ripplebench.validate import contains, normalize, overlaps, validate, validate_path
 
-DATA = Path(__file__).resolve().parents[1] / "data" / "ripplebench-v0.2"
+DATA = Path(__file__).resolve().parents[1] / "data" / "ripplebench-v0.3"
 
 
 @pytest.fixture(scope="module")

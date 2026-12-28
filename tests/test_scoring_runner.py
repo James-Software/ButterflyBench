@@ -9,7 +9,7 @@ from ripplebench.cli import main as cli_main
 from ripplebench.leaderboard import build_board, collect, render
 from ripplebench.readers import FunctionReader, get_reader
 from ripplebench.runner import RunConfig, load_records, publish, reanswer, rescore, run_benchmark
-from ripplebench.schema import Probe, Scenario, Session, Turn, load_split
+from ripplebench.schema import SCHEMA_VERSION, Probe, Scenario, Session, Turn, load_split
 from ripplebench.scoring import (
     ScenarioTotals,
     bootstrap_ci,
@@ -22,7 +22,7 @@ from ripplebench.scoring import (
     summarize,
 )
 
-DATA = Path(__file__).resolve().parents[1] / "data" / "ripplebench-v0.2"
+DATA = Path(__file__).resolve().parents[1] / "data" / "ripplebench-v0.3"
 
 
 def probe(**kw):
@@ -304,7 +304,7 @@ def test_publish_keeps_answers_that_can_be_rescored(tmp_path):
     before = json.loads((dest / "summary.json").read_text())
     after = rescore(dest)
     assert after["outcomes"] == before["outcomes"]
-    assert (after["system"], after["reader"], after["dataset_version"]) == ("full-context", "fake", "0.2")
+    assert (after["system"], after["reader"], after["dataset_version"]) == ("full-context", "fake", SCHEMA_VERSION)
 
 
 def test_records_keep_what_the_reader_saw(tmp_path):

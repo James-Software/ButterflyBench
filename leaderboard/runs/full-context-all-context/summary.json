@@ -1,14 +1,14 @@
 {
-  "n_probes": 2901,
+  "n_probes": 2899,
   "n_scenarios": 372,
   "overall": {
-    "n": 2901,
+    "n": 2899,
     "evidence_recall": 1.0,
-    "stale_contamination": 0.947
+    "stale_contamination": 0.9461
   },
   "effort": {
-    "context_tokens_median": 656,
-    "context_share_median": 1.1337,
+    "context_tokens_median": 658,
+    "context_share_median": 1.1333,
     "search_s_median": 0.0,
     "ingest_s_median": 0.0
   },
@@ -16,7 +16,7 @@
     "direct": {
       "n": 372,
       "evidence_recall": 1.0,
-      "stale_contamination": 0.723
+      "stale_contamination": 0.7174
     },
     "invalidated": {
       "n": 490,
@@ -24,29 +24,29 @@
       "stale_contamination": 1.0
     },
     "ripple": {
-      "n": 915,
+      "n": 912,
       "evidence_recall": 1.0,
       "stale_contamination": 1.0
     },
     "stable": {
-      "n": 1124,
+      "n": 1125,
       "evidence_recall": 1.0,
       "stale_contamination": null
     }
   },
   "by_hop": {
     "0": {
-      "n": 1314,
+      "n": 1315,
       "evidence_recall": 1.0,
-      "stale_contamination": 0.723
+      "stale_contamination": 0.7174
     },
     "1": {
-      "n": 1231,
+      "n": 1226,
       "evidence_recall": 1.0,
       "stale_contamination": 1.0
     },
     "2": {
-      "n": 356,
+      "n": 358,
       "evidence_recall": 1.0,
       "stale_contamination": 1.0
     }
@@ -55,7 +55,7 @@
     "direct": {
       "n": 372,
       "evidence_recall": 1.0,
-      "stale_contamination": 0.723
+      "stale_contamination": 0.7174
     },
     "invalidated": {
       "n": 490,
@@ -68,12 +68,12 @@
       "stale_contamination": null
     },
     "ripple": {
-      "n": 685,
+      "n": 682,
       "evidence_recall": 1.0,
       "stale_contamination": 1.0
     },
     "stable": {
-      "n": 942,
+      "n": 943,
       "evidence_recall": 1.0,
       "stale_contamination": null
     }
@@ -90,9 +90,9 @@
       "stale_contamination": 0.931
     },
     "relocation_intl": {
-      "n": 503,
+      "n": 501,
       "evidence_recall": 1.0,
-      "stale_contamination": 0.9754
+      "stale_contamination": 0.9707
     },
     "relocation_us": {
       "n": 484,
@@ -112,9 +112,9 @@
   },
   "by_update_style": {
     "chain": {
-      "n": 739,
+      "n": 740,
       "evidence_recall": 1.0,
-      "stale_contamination": 0.9644
+      "stale_contamination": 0.9624
     },
     "explicit": {
       "n": 722,
@@ -122,9 +122,9 @@
       "stale_contamination": 0.9803
     },
     "implicit": {
-      "n": 703,
+      "n": 700,
       "evidence_recall": 1.0,
-      "stale_contamination": 0.9936
+      "stale_contamination": 0.9935
     },
     "reversal": {
       "n": 737,
@@ -138,15 +138,25 @@
   "reader": null,
   "run_id": "full-context-all-context",
   "errors": 0,
-  "dataset_version": "0.2",
-  "ripplebench_version": "0.2.0",
-  "finished_at": "2026-12-28T21:39:19+00:00",
+  "dataset_version": "0.3",
+  "ripplebench_version": "0.3.0",
+  "finished_at": "2026-12-28T22:46:07+00:00",
   "reader_model_version": null,
   "reader_usage": null,
   "reader_providers": null,
   "adapter_usage": null,
   "adapter_options": {},
   "context_budget": null,
+  "provenance": {
+    "versions": {},
+    "llm": null,
+    "llm_served": {},
+    "embedding_model": null,
+    "reader": null,
+    "dataset_sha256": "944e7c984284b52c1d66ada4913cc14e968fa9e996b93e2b9e53f8a423f7cdce",
+    "method": "5e1aba91fa1e8347",
+    "ripplebench_commit": "246b5c340e294b98284752ac667ee8a71a64e4e1-dirty"
+  },
   "name": "Full conversation",
   "category": "method",
   "deployment": "method",

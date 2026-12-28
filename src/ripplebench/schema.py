@@ -19,11 +19,13 @@ from pathlib import Path
 from typing import Iterable, Iterator
 
 # Version of the dataset. Scores are only comparable within one version.
-SCHEMA_VERSION = "0.2"
+SCHEMA_VERSION = "0.3"
 DEFAULT_DATA = Path(__file__).resolve().parents[2] / "data" / f"ripplebench-v{SCHEMA_VERSION}"
 
 ROLES = ("user", "assistant")
-SESSION_KINDS = ("background", "filler", "update")
+# "other" sessions, in the long split only, are about someone the user knows who
+# goes through the same kind of change.
+SESSION_KINDS = ("background", "filler", "update", "other")
 
 # What a probe tests.
 #   direct       the changed root fact itself (hop 0)

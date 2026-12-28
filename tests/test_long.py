@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from ripplebench.generate import build
+from ripplebench.generate import build, others
 from ripplebench.generate import templates as T
 from ripplebench.matching import contains_any
 from ripplebench.runner import MEMORY_BUDGET, history_tokens
@@ -24,7 +24,7 @@ from ripplebench.validate import (
     validate_path,
 )
 
-DATA = Path(__file__).resolve().parents[1] / "data" / "ripplebench-v0.2"
+DATA = Path(__file__).resolve().parents[1] / "data" / "ripplebench-v0.3"
 needs_data = pytest.mark.skipif(not (DATA / "long.jsonl").exists(), reason="long split not generated")
 
 
@@ -35,6 +35,10 @@ def _dump(scenarios):
 def _added(sc):
     """Filler sessions the long build added (the base scenario's keep their ids)."""
     return [s for s in sc.sessions if s.kind == "filler" and s.id.startswith(sc.id + "-f")]
+
+
+def _others(sc):
+    return [s for s in sc.sessions if s.kind == "other"]
 
 
 @pytest.fixture(scope="module")
@@ -160,7 +164,7 @@ def test_long_preserves_base(long, bases):
     for sc in long:
         b = base[sc.id[: -len(LONG_SUFFIX)]]
         assert [p.__dict__ for p in sc.probes] == [p.__dict__ for p in b.probes]
-        kept = [s for s in sc.sessions if not s.id.startswith(sc.id + "-f")]
+        kept = [s for s in sc.sessions if not s.id.startswith((sc.id + "-f", sc.id + "-o"))]
         assert [s.__dict__ for s in kept] == [s.__dict__ for s in b.sessions]
         assert (sc.domain, sc.update_style, sc.persona) == (b.domain, b.update_style, b.persona)
 
@@ -274,3 +278,59 @@ def test_merge_cannot_run_counts_all_shards(tmp_path):
     m = merge_runs(dirs, tmp_path / "m")
     assert m["n_probes"] == sum(len(s.probes) for s in scns) and m["n_scenarios"] == 4
     assert m["status"].startswith("can't run: 4 of 4")
+
+
+# ---- other people -----------------------------------------------------------
+
+
+def test_every_long_story_has_news_about_three_other_people(long):
+    for sc in long:
+        kinds = [s.kind for s in sc.sessions]
+        last_update = len(kinds) - 1 - kinds[::-1].index("update")
+        assert kinds[:last_update].count("other") == build.LONG_OTHERS[0]
+        assert kinds[last_update:].count("other") == build.LONG_OTHERS[1]
+
+
+def test_other_people_never_hold_an_answer(long):
+    for sc in long:
+        banned = others.forbidden(sc)
+        for s in _others(sc):
+            assert not contains_any(" ".join(t.content for t in s.turns), banned), s.id
+
+
+def test_every_fact_about_someone_else_says_whose_it_is(long):
+    for sc in long:
+        rest = " ".join(t.content for s in sc.sessions if s.kind != "other" for t in s.turns)
+        names = []
+        for s in _others(sc):
+            news, facts = s.turns[0].content, s.turns[2].content
+            name = next(n for n in T.FIRST_NAMES if any(f"y {r} {n} " in news for r in others.RELATIONS))
+            names.append(name)
+            assert not contains_any(rest, [name]) and name != sc.persona
+            told = [x for x in facts.replace("Dr. ", "Dr ").split(". ") if x and not any(q in x for q, _ in others.ASKS)]
+            assert told and all(name in x for x in told), (s.id, told)
+        assert len(set(names)) == 3
+
+
+def test_other_people_have_the_kinds_of_facts_the_user_is_asked_about(long):
+    """Without that, they would be filler with a name in it."""
+    words = {"home.commute": "commute", "home.dentist": "dentist", "home.gym": "gym", "home.landlord": "landlord",
+             "home.coffee_shop": "coffee shop", "work.manager": "manager", "work.team": "team", "work.laptop": "laptop",
+             "work.desk_floor": "floor", "work.commute": "commute", "commute.minutes": "commute", "routine.alarm": "alarm"}
+    assert set(words) <= set(others.DETAILS)
+    rival = []
+    for sc in long:
+        said = " ".join(t.content for s in _others(sc) for t in s.turns)
+        rival += [words[p.path[-1]] in said for p in sc.probes if p.path[-1] in words]
+    assert len(rival) > 50 and sum(rival) / len(rival) > 0.75
+
+
+def test_validator_catches_news_that_holds_an_answer(long, bases):
+    sc = copy.deepcopy(long[0])
+    gold = next(p for p in sc.probes if p.kind == "direct").answers[0]
+    _others(sc)[0].turns[2].content += f" {gold}!"
+    assert any("about someone else mentions" in e for e in validate([sc]))
+    sc = copy.deepcopy(long[0])
+    sc.sessions = [s for s in sc.sessions if s is not _others(sc)[0]]
+    assert any("sessions about other people" in e for e in validate([sc]))
+    assert any("both before and after" in e for e in validate_long([sc], bases))

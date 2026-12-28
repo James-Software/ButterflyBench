@@ -1,8 +1,8 @@
 """World-knowledge tables used to derive ripple answers.
 
-Every row here was hand-checked (Dec 2026) against standard references
-(state revenue departments for wage taxes, IANA tz data for time zones,
-central-bank names for currencies, national emergency-number pages). Only
+Every row was checked in December 2026. ``tests/test_facts.py`` compares the
+time zones with the IANA database, ``scripts/check_facts.py`` compares countries,
+cities and companies with Wikidata, and data/README.md lists the other sources. Only
 facts that are common, stable and unambiguous are kept; anything with a
 real exception was left out rather than hedged:
 
@@ -12,6 +12,8 @@ real exception was left out rather than hedged:
 * Area codes are not used (overlays and number portability make them unsafe).
 * Cities spanning two states or time zones are left out (Kansas City, El Paso,
   Phoenix with its no-DST rule, New York where city and state share a name).
+  Dublin and Vancouver are used without a time zone: what theirs is called no
+  longer says which hours it means.
 * Emergency numbers are only used where the old country's main number is
   not also an official number in the new one (112 also works in the UK and
   Australia, so those pairs are skipped by ``emergency_ok``).
@@ -231,7 +233,7 @@ INTL_CITIES: dict[str, IntlCity] = {
         IntlCity("Seoul", ("Seoul",), "South Korea", "Asia/Seoul", "Mapo"),
         IntlCity("Singapore", ("Singapore",), "Singapore", "Asia/Singapore", "Tiong Bahru"),
         IntlCity("Toronto", ("Toronto",), "Canada", "US/Eastern", "the Annex"),
-        IntlCity("Vancouver", ("Vancouver",), "Canada", "US/Pacific", "Kitsilano"),
+        IntlCity("Vancouver", ("Vancouver",), "Canada", None, "Kitsilano"),  # UTC-7 all year, still called Pacific
         IntlCity("Mexico City", ("Mexico City", "CDMX"), "Mexico", "America/Mexico_City", "Coyoacán"),
         IntlCity("Sydney", ("Sydney",), "Australia", "Australia/Sydney", "Newtown"),
         IntlCity("Melbourne", ("Melbourne",), "Australia", "Australia/Sydney", "Fitzroy"),

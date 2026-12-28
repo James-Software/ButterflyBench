@@ -29,16 +29,16 @@ Changes are phrased four ways: **explicit** ("I moved to Seattle"), **implicit**
 
 **Ranking.** Products are ranked on the `long` split only, where every conversation is more than twice the 1,000 tokens of memory a system may show the reader. A rank is 1 plus the number of products that score clearly higher in a paired comparison, so products the data can't tell apart share a rank.
 
-## Dataset (v0.2)
+## Dataset (v0.3)
 
 | | |
 |---|---|
 | Scenarios | 372 (360 generated, 12 hand-written) |
-| Questions | 2,901: 372 direct, 915 ripple (559 hop 1, 356 hop 2), 490 invalidated, 1,124 stable (182 of them reversal checks) |
+| Questions | 2,899: 372 direct, 912 ripple (554 hop 1, 358 hop 2), 490 invalidated, 1,125 stable (182 of them reversal checks) |
 | Domains | US moves, international moves, job changes, diet changes, transport changes, work-schedule changes |
-| Splits | `mini` (24, one per domain × style), `dev` (54), `test` (306), `handwritten` (12), `long` (72 of the test scenarios, each with 30-40 extra filler sessions; 557 questions; not part of `all`). `long` conversations run about 2,500-3,300 tokens. Tune on `mini` and `dev`; no `long` scenario comes from them |
+| Splits | `mini` (24, one per domain × style), `dev` (54), `test` (306), `handwritten` (12), `long` (72 of the test scenarios, each with 30-40 extra filler sessions and three about other people going through the same kind of change; 559 questions; not part of `all`). `long` conversations run about 2,800-3,700 tokens. Tune on `mini` and `dev`; no `long` scenario comes from them |
 
-Scenarios are generated from hand-checked world-knowledge tables (time zones, which states tax wages, currencies, driving side, company headquarters) and pass a validator that checks, among other things, that no question leaks its answer, that the update never restates a dependent fact, that filler never mentions one, and that no filler topic is a second answer to a question. See [data/README.md](data/README.md).
+Scenarios are generated from world-knowledge tables (time zones, which states tax wages, currencies, driving side, company headquarters), checked by hand, against the IANA time zone database and against Wikidata, and pass a validator that checks, among other things, that no question leaks its answer, that the update never restates a dependent fact, that neither filler nor news about other people mentions one, and that no filler topic is a second answer to a question. See [data/README.md](data/README.md).
 
 ## Quick start
 
@@ -153,7 +153,7 @@ What RippleBench adds: ripples that follow from **common world knowledge rather 
 ## Repository layout
 
 ```
-data/ripplebench-v0.2/     the dataset (JSONL)
+data/ripplebench-v0.3/     the dataset (JSONL)
 src/ripplebench/           schema, generator, validator, adapters, runner, scoring, CLI
 tests/                     pytest suite (no network, no keys)
 docs/DESIGN.md             design and scoring

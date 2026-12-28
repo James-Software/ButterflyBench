@@ -1,7 +1,7 @@
 """Validate RippleBench scenario files.
 
 Usage:
-    python -m ripplebench.validate data/ripplebench-v0.2
+    python -m ripplebench.validate data/ripplebench-v0.3
     python -m ripplebench.validate path/to/file.jsonl
 
 Exit code 0 when everything passes (a summary is printed), 1 otherwise.
@@ -29,7 +29,8 @@ Other checks worth knowing about:
   alias is named in an update.
 * ``long.jsonl``, when present, holds long variants of test scenarios
   (id + ``-long``, tag ``long``): the test scenario buried in 30-40 more filler
-  sessions. Long scenarios use ``LONG_LIMITS`` and must keep the base
+  sessions and three about other people going through the same kind of change,
+  which mention no answer, old or new, and no option. Long scenarios use ``LONG_LIMITS`` and must keep the base
   scenario's non-filler sessions and probes exactly (``validate_long``).
 """
 
@@ -57,9 +58,9 @@ FORCED_CHOICE = "forced-choice"
 REVERSAL_KEPT = "reversal-kept"
 
 # Ranges the generator promises; hand-written scenarios get the loose ones.
-GENERATED_LIMITS = {"background": (2, 3), "filler": (2, 5), "probes": (6, 12)}
-LOOSE_LIMITS = {"background": (1, 4), "filler": (1, 6), "probes": (5, 14)}
-LONG_LIMITS = {"background": (2, 3), "filler": (30, 45), "probes": (6, 12)}
+GENERATED_LIMITS = {"background": (2, 3), "filler": (2, 5), "other": (0, 0), "probes": (6, 12)}
+LOOSE_LIMITS = {"background": (1, 4), "filler": (1, 6), "other": (0, 0), "probes": (5, 14)}
+LONG_LIMITS = {"background": (2, 3), "filler": (30, 45), "other": (3, 3), "probes": (6, 12)}
 LONG_TAG = "long"
 LONG_SUFFIX = "-long"
 LONG_FILE = "long.jsonl"
@@ -160,6 +161,9 @@ def validate_scenario(sc: Scenario) -> list[str]:
     lo, hi = limits["filler"]
     if not lo <= counts["filler"] <= hi:
         err(f"{counts['filler']} filler sessions, want {lo}-{hi}")
+    lo, hi = limits["other"]
+    if not lo <= counts["other"] <= hi:
+        err(f"{counts['other']} sessions about other people, want {lo}-{hi}")
     lo, hi = UPDATE_COUNT.get(sc.update_style, (1, 2))
     if not lo <= counts["update"] <= hi:
         err(f"{counts['update']} update sessions for style {sc.update_style}, want {lo}-{hi}")
@@ -329,6 +333,14 @@ def validate_scenario(sc: Scenario) -> list[str]:
         hits = contains_any(_session_text(s), all_aliases)
         if hits:
             err(f"filler session {s.id} mentions probe alias(es) {sorted(set(hits))}")
+    options = [o for p in sc.probes for o in p.options]
+    for s in sc.sessions:
+        if s.kind == "other":
+            hits = contains_any(_session_text(s), all_aliases + options)
+            if hits:
+                err(f"session {s.id} about someone else mentions probe alias(es) {sorted(set(hits))}")
+            if contains(_session_text(s), sc.persona):
+                err(f"session {s.id} about someone else names the user")
     return errs
 
 
@@ -385,8 +397,9 @@ def validate_long(long: Sequence[Scenario], bases: Sequence[Scenario]) -> list[s
                 err(f"{attr} {getattr(sc, attr)!r} differs from base {getattr(base, attr)!r}")
         if [t for t in sc.tags if t != LONG_TAG] != list(base.tags):
             err("tags differ from the base scenario's (apart from 'long')")
-        want = [_session_dict(s) for s in base.sessions if s.kind != "filler"]
-        if [_session_dict(s) for s in sc.sessions if s.kind != "filler"] != want:
+        added = ("filler", "other")
+        want = [_session_dict(s) for s in base.sessions if s.kind not in added]
+        if [_session_dict(s) for s in sc.sessions if s.kind not in added] != want:
             err("non-filler sessions differ from the base scenario's")
         ids = [s.id for s in sc.sessions]
         positions = []
@@ -406,9 +419,11 @@ def validate_long(long: Sequence[Scenario], bases: Sequence[Scenario]) -> list[s
             after = kinds[last_update + 1:].count("filler")
             if after < LONG_MIN_FILLER_AFTER_UPDATE:
                 err(f"{after} filler sessions after the last update, want >= {LONG_MIN_FILLER_AFTER_UPDATE}")
-        convs = Counter(tuple(t.content for t in s.turns) for s in sc.sessions if s.kind == "filler")
+            if not 1 <= kinds[:last_update].count("other") < kinds.count("other"):
+                err("needs news about other people both before and after the last update")
+        convs = Counter(tuple(t.content for t in s.turns) for s in sc.sessions if s.kind in added)
         if any(n > 1 for n in convs.values()):
-            err("a filler conversation is repeated")
+            err("an added conversation is repeated")
     return errs
 
 

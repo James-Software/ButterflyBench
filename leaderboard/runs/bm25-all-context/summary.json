@@ -1,65 +1,65 @@
 {
-  "n_probes": 2901,
+  "n_probes": 2899,
   "n_scenarios": 372,
   "overall": {
-    "n": 2901,
-    "evidence_recall": 0.5388,
-    "stale_contamination": 0.7364
+    "n": 2899,
+    "evidence_recall": 0.5395,
+    "stale_contamination": 0.7348
   },
   "effort": {
     "context_tokens_median": 66,
-    "context_share_median": 0.1119,
+    "context_share_median": 0.1131,
     "search_s_median": 0.0,
     "ingest_s_median": 0.0
   },
   "by_kind": {
     "direct": {
       "n": 372,
-      "evidence_recall": 0.4355,
-      "stale_contamination": 0.3561
+      "evidence_recall": 0.4301,
+      "stale_contamination": 0.3551
     },
     "invalidated": {
       "n": 490,
-      "evidence_recall": 0.3122,
+      "evidence_recall": 0.3143,
       "stale_contamination": 0.8388
     },
     "ripple": {
-      "n": 915,
-      "evidence_recall": 0.4459,
-      "stale_contamination": 0.8175
+      "n": 912,
+      "evidence_recall": 0.4485,
+      "stale_contamination": 0.8138
     },
     "stable": {
-      "n": 1124,
-      "evidence_recall": 0.7473,
+      "n": 1125,
+      "evidence_recall": 0.7476,
       "stale_contamination": null
     }
   },
   "by_hop": {
     "0": {
-      "n": 1314,
-      "evidence_recall": 0.6461,
-      "stale_contamination": 0.3561
+      "n": 1315,
+      "evidence_recall": 0.6449,
+      "stale_contamination": 0.3551
     },
     "1": {
-      "n": 1231,
-      "evidence_recall": 0.4135,
-      "stale_contamination": 0.8141
+      "n": 1226,
+      "evidence_recall": 0.416,
+      "stale_contamination": 0.8108
     },
     "2": {
-      "n": 356,
-      "evidence_recall": 0.5758,
-      "stale_contamination": 0.8684
+      "n": 358,
+      "evidence_recall": 0.5754,
+      "stale_contamination": 0.8694
     }
   },
   "by_family": {
     "direct": {
       "n": 372,
-      "evidence_recall": 0.4355,
-      "stale_contamination": 0.3561
+      "evidence_recall": 0.4301,
+      "stale_contamination": 0.3551
     },
     "invalidated": {
       "n": 490,
-      "evidence_recall": 0.3122,
+      "evidence_recall": 0.3143,
       "stale_contamination": 0.8388
     },
     "reversal": {
@@ -68,13 +68,13 @@
       "stale_contamination": null
     },
     "ripple": {
-      "n": 685,
-      "evidence_recall": 0.3314,
-      "stale_contamination": 0.8175
+      "n": 682,
+      "evidence_recall": 0.3343,
+      "stale_contamination": 0.8138
     },
     "stable": {
-      "n": 942,
-      "evidence_recall": 0.7293,
+      "n": 943,
+      "evidence_recall": 0.7296,
       "stale_contamination": null
     }
   },
@@ -90,9 +90,9 @@
       "stale_contamination": 0.6379
     },
     "relocation_intl": {
-      "n": 503,
-      "evidence_recall": 0.4076,
-      "stale_contamination": 0.5984
+      "n": 501,
+      "evidence_recall": 0.4112,
+      "stale_contamination": 0.5858
     },
     "relocation_us": {
       "n": 484,
@@ -112,19 +112,19 @@
   },
   "by_update_style": {
     "chain": {
-      "n": 739,
-      "evidence_recall": 0.456,
-      "stale_contamination": 0.772
+      "n": 740,
+      "evidence_recall": 0.4527,
+      "stale_contamination": 0.7704
     },
     "explicit": {
       "n": 722,
-      "evidence_recall": 0.4986,
-      "stale_contamination": 0.7686
+      "evidence_recall": 0.5028,
+      "stale_contamination": 0.7659
     },
     "implicit": {
-      "n": 703,
-      "evidence_recall": 0.4481,
-      "stale_contamination": 0.7441
+      "n": 700,
+      "evidence_recall": 0.45,
+      "stale_contamination": 0.7435
     },
     "reversal": {
       "n": 737,
@@ -138,15 +138,25 @@
   "reader": null,
   "run_id": "bm25-all-context",
   "errors": 0,
-  "dataset_version": "0.2",
-  "ripplebench_version": "0.2.0",
-  "finished_at": "2026-12-28T21:39:19+00:00",
+  "dataset_version": "0.3",
+  "ripplebench_version": "0.3.0",
+  "finished_at": "2026-12-28T22:46:07+00:00",
   "reader_model_version": null,
   "reader_usage": null,
   "reader_providers": null,
   "adapter_usage": null,
   "adapter_options": {},
   "context_budget": null,
+  "provenance": {
+    "versions": {},
+    "llm": null,
+    "llm_served": {},
+    "embedding_model": null,
+    "reader": null,
+    "dataset_sha256": "944e7c984284b52c1d66ada4913cc14e968fa9e996b93e2b9e53f8a423f7cdce",
+    "method": "5e1aba91fa1e8347",
+    "ripplebench_commit": "246b5c340e294b98284752ac667ee8a71a64e4e1-dirty"
+  },
   "name": "Keyword search (BM25)",
   "category": "method",
   "deployment": "method",
