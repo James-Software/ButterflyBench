@@ -232,5 +232,9 @@
   },
   "adapter_options": {
     "llm": "openrouter:deepseek/deepseek-v4.1-flash"
-  }
+  },
+  "category": "branded",
+  "deployment": "self-hosted",
+  "is_ceiling": false,
+  "ceiling": false
 }

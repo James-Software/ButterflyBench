@@ -136,5 +136,9 @@
   "adapter_options": {
     "pipeline": "chunks",
     "top_k": 8
-  }
+  },
+  "category": "branded",
+  "deployment": "self-hosted",
+  "is_ceiling": false,
+  "ceiling": false
 }

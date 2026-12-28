@@ -44,6 +44,18 @@ class RunConfig:
     notes: str = ""
 
 
+def tag_summary(summary: dict) -> dict:
+    """Add the fields the leaderboard and site group by: category (method or
+    branded), deployment (method, self-hosted or hosted) and is_ceiling."""
+    from ripplebench.leaderboard import category, is_ceiling, kind
+
+    if "system" in summary:
+        summary["category"] = category(summary)
+        summary["deployment"] = kind(summary)
+        summary["ceiling"] = summary["is_ceiling"] = is_ceiling(summary)
+    return summary
+
+
 def default_run_id(system: str, split: str) -> str:
     stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d-%H%M%S")
     return f"{system}-{split}-{stamp}"
@@ -142,6 +154,7 @@ def run_benchmark(
             "adapter_options": config.adapter_options,
         }
     )
+    tag_summary(summary)
     (run_dir / "summary.json").write_text(json.dumps(summary, indent=2))
     return summary
 
@@ -253,6 +266,7 @@ def merge_runs(run_dirs: list[str | Path], out_dir: str | Path) -> dict:
     for k in ("system", "split", "answer_mode", "reader", "reader_model_version", "adapter_options"):
         if k in meta:
             summary[k] = meta[k]
+    tag_summary(summary)
     summary.update({"run_id": out.name, "errors": errors, "reader_usage": usage_r or None,
                     "adapter_usage": usage_a or None, "merged_from": [Path(d).name for d in run_dirs]})
     (out / "summary.json").write_text(json.dumps(summary, indent=2))

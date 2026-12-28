@@ -61,7 +61,7 @@ A stale value the answer explicitly rejects doesn't count against it: "Pacific n
 
 - **Families.** Each question counts toward one of five families: direct, ripple, invalidated, stable, and reversal (ripple and kept-fact questions in scenarios where the change was called off).
 - **Guessing correction.** A forced-choice question with *n* options earns (correct − 1/n) / (1 − 1/n), so a random pick averages 0. Family scores are clamped to [0, 1].
-- **RippleScore** = harmonic mean of the family scores. The harmonic mean is low whenever any family is low. This is deliberate: an earlier version used a plain mean of three families, and a reviewer showed that a rule which recalled the root and stable facts, answered UNKNOWN to everything dependent and guessed on forced choices scored 85% without doing any ripple reasoning. Under the current score, every fixed rule in `ripplebench/floors.py` (always unknown, never update, update the root only, cautious guesser) scores 0, and the oracle scores 100.
+- **RippleScore** = harmonic mean of the family scores. The harmonic mean is low whenever any family is low. This keeps fixed answering rules from scoring well: every fixed rule in `ripplebench/floors.py` (always unknown, never update, update the root only, cautious guesser) scores 0, and the oracle scores 100.
 - **95% interval**: bootstrap over scenarios (1,000 resamples), since questions within a scenario are correlated.
 - **Stale rate**: share of answers that are stale or mixed.
 - **Ripple gap**: direct accuracy minus ripple accuracy — how much a system loses on the facts it was *not* told about.
@@ -86,10 +86,3 @@ A stale value the answer explicitly rejects doesn't count against it: "Pacific n
 - Scenarios are templated. The 12 hand-written ones are messier; report them separately (`--split handwritten`) as a check that results carry over.
 - World facts were checked by hand when the tables were written, not looked up automatically; corrections are welcome as issues.
 - English only.
-
-## Roadmap
-
-- ~~Longer histories to stress retrieval at scale.~~ Done: the `long` split (`long.jsonl`) puts each of the 54 dev scenarios among 30-40 extra filler sessions (about 170 turns per scenario instead of about 30), with at least 10 after the last update so recency alone no longer finds it. Probes are unchanged, so scores compare directly with `dev`.
-- Free-form ripple questions with an LLM judge, alongside the string scorer.
-- More domains: contact details, pets, school programs, relationships.
-- Cost and latency per system on the leaderboard (timings are already recorded per question).

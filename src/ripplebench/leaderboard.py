@@ -19,14 +19,26 @@ def label(s: dict) -> str:
 
 
 BASELINES = {"null", "recency", "bm25", "full-context"}
+CEILINGS = {"full-context"}
 HOSTED = {"mem0", "zep", "letta"}
 
 
+def category(s: dict) -> str:
+    """"method" for generic approaches (no memory, recency, keyword search, full
+    conversation); "branded" for named memory products."""
+    return "method" if s["system"] in BASELINES else "branded"
+
+
+def is_ceiling(s: dict) -> bool:
+    """Full conversation is the reference ceiling, not a ranked entry."""
+    return s["system"] in CEILINGS
+
+
 def kind(s: dict) -> str:
-    """baseline, self-hosted (open source, run on the benchmark machine) or hosted (vendor API)."""
+    """method, self-hosted (open source, run on the benchmark machine) or hosted (vendor API)."""
     system = s["system"]
     if system in BASELINES:
-        return "baseline"
+        return "method"
     if system in HOSTED or (s.get("adapter_options") or {}).get("mode") == "cloud":
         return "hosted"
     return "self-hosted"
@@ -51,29 +63,59 @@ INTRO = (
 )
 
 
+_HEAD = (
+    "| System | Type | Split | Answered by | RippleScore (95% CI) | Direct | Ripple hop 1 | Ripple hop 2 | "
+    "Invalidated | Stable | Reversal | Stale | Questions |"
+)
+_RULE = "|---|---|---|---|---|---|---|---|---|---|---|---|---|"
+
+
+def _row(s: dict) -> str:
+    fam = s.get("family_scores", {})
+    ci = s.get("ripple_score_ci95")
+    ci_txt = f" ({_pct(ci[0])}–{_pct(ci[1])})" if ci else ""
+    hop = _ripple_by_hop(s)
+    who = s.get("reader") if s.get("answer_mode") == "reader" else "system itself"
+    score = "can't run" if s.get("cannot_run") else f"**{_pct(s.get('ripple_score'))}**{ci_txt}"
+    return (
+        f"| {label(s)} | {kind(s)} | {s['split']} | {who} | {score} | "
+        f"{_pct(fam.get('direct'))} | {_pct(hop.get(1))} | {_pct(hop.get(2))} | "
+        f"{_pct(fam.get('invalidated'))} | {_pct(fam.get('stable'))} | {_pct(fam.get('reversal'))} | "
+        f"{_pct(s['overall'].get('stale_rate'))} | {s['n_probes']} |"
+    )
+
+
+def _ranked(rows: list[dict]) -> list[dict]:
+    return sorted(rows, key=lambda s: (s["split"], -(s.get("ripple_score") or 0)))
+
+
 def render(summaries: list[dict], floors: dict[str, float | None] | None = None) -> str:
     answered = [s for s in summaries if s.get("answer_mode") in ("reader", "native")]
     context_only = [s for s in summaries if s.get("answer_mode") == "context"]
     lines = ["# RippleBench leaderboard", "", INTRO, ""]
-    if answered:
+    ceilings = [s for s in answered if is_ceiling(s)]
+    branded = [s for s in answered if category(s) == "branded"]
+    methods = [s for s in answered if category(s) == "method" and not is_ceiling(s)]
+    if ceilings:
         lines += [
-            "| System | Type | Split | Answered by | RippleScore (95% CI) | Direct | Ripple hop 1 | Ripple hop 2 | "
-            "Invalidated | Stable | Reversal | Stale | Questions |",
-            "|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+            "**Ceiling.** Full conversation gives the reader every message, so it shows how close a memory "
+            "system gets to remembering everything. It is a reference line, not a ranked entry.",
+            "",
+            _HEAD,
+            _RULE,
         ]
-        for s in sorted(answered, key=lambda s: -(s.get("ripple_score") or 0)):
-            fam = s.get("family_scores", {})
-            ci = s.get("ripple_score_ci95")
-            ci_txt = f" ({_pct(ci[0])}–{_pct(ci[1])})" if ci else ""
-            hop = _ripple_by_hop(s)
-            who = s.get("reader") if s.get("answer_mode") == "reader" else "system itself"
-            lines.append(
-                f"| {label(s)} | {kind(s)} | {s['split']} | {who} | **{_pct(s.get('ripple_score'))}**{ci_txt} | "
-                f"{_pct(fam.get('direct'))} | {_pct(hop.get(1))} | {_pct(hop.get(2))} | "
-                f"{_pct(fam.get('invalidated'))} | {_pct(fam.get('stable'))} | {_pct(fam.get('reversal'))} | "
-                f"{_pct(s['overall'].get('stale_rate'))} | {s['n_probes']} |"
-            )
-        lines += ["", "Family scores are guess-corrected and clamped to 0–100.", ""]
+        lines += [_row(s) for s in _ranked(ceilings)]
+        lines.append("")
+    if branded:
+        lines += ["## Memory systems", "", _HEAD, _RULE]
+        lines += [_row(s) for s in _ranked(branded)]
+        lines.append("")
+    if methods:
+        lines += ["## Plain methods", "", _HEAD, _RULE]
+        lines += [_row(s) for s in _ranked(methods)]
+        lines.append("")
+    if answered:
+        lines += ["Family scores are guess-corrected and clamped to 0–100.", ""]
     if floors:
         lines += [
             "## Reference floors",
@@ -96,7 +138,7 @@ def render(summaries: list[dict], floors: dict[str, float | None] | None = None)
             "| System | Type | Split | Evidence recall | Stale contamination | Questions |",
             "|---|---|---|---|---|---|",
         ]
-        for s in sorted(context_only, key=lambda s: -(s["overall"].get("evidence_recall") or 0)):
+        for s in sorted(context_only, key=lambda s: (s["split"], -(s["overall"].get("evidence_recall") or 0))):
             o = s["overall"]
             lines.append(
                 f"| {label(s)} | {kind(s)} | {s['split']} | {_pct(o.get('evidence_recall'))} | "

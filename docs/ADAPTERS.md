@@ -100,8 +100,8 @@ Cognee's indexing tasks (`get_indexing_tasks()`: classify, chunk, embed; no LLM
 call) through `cognee.run_custom_pipeline(..., skip_connection_test=True)`,
 and searches `CHUNKS`. It needs no `LLM_API_KEY`: embeddings fall back to the
 local fastembed model `perplexity-ai/pplx-embed-v1-0.6b`, a ~710 MB download
-from Hugging Face on first use, and even `cognee.add` loads that model. It has
-run end to end on GitHub Actions runners (about 20–35 seconds per scenario).
+from Hugging Face on first use, and even `cognee.add` loads that model. It runs
+on GitHub Actions runners at about 20–35 seconds per scenario.
 This measures Cognee's vector layer only, not its knowledge graph, so its
 results are labeled `cognee (pipeline=chunks, ...)` on the leaderboard and
 should not be read as Cognee's full score.

@@ -284,3 +284,14 @@ def test_cognee_usage_callback_counts_tokens():
     cb({"response_cost": 0.5}, SimpleNamespace(usage={"prompt_tokens": 7, "completion_tokens": 3}), None, None)
     assert a.usage == {"prompt_tokens": 7, "completion_tokens": 3, "calls": 1, "cost_usd": 0.5}
     a.teardown()
+
+
+def test_tag_summary_marks_category_and_ceiling():
+    from ripplebench.runner import tag_summary
+
+    s = tag_summary({"system": "full-context", "adapter_options": {}})
+    assert s["category"] == "method" and s["ceiling"] is True and s["is_ceiling"] is True
+    s = tag_summary({"system": "cognee", "adapter_options": {}})
+    assert s["category"] == "branded" and s["deployment"] == "self-hosted" and s["ceiling"] is False
+    s = tag_summary({"system": "zep", "adapter_options": {}})
+    assert s["deployment"] == "hosted"

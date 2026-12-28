@@ -133,5 +133,9 @@
   "run_id": "bm25-long-context",
   "errors": 0,
   "reader_model_version": null,
-  "adapter_options": {}
+  "adapter_options": {},
+  "category": "method",
+  "deployment": "method",
+  "is_ceiling": false,
+  "ceiling": false
 }

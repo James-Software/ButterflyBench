@@ -2,7 +2,7 @@
 
 **Does your agent's memory notice what else changes when a fact changes?**
 
-RippleBench is an open benchmark for AI agent memory systems (Cognee, Mem0, Zep, Letta and others). It tests one thing that recall benchmarks miss: when a user says something that changes a fact, does the memory also update the facts that *depend* on it?
+RippleBench tracks which AI memory tool currently handles changing facts best. It is an open benchmark for agent memory systems (Cognee, Mem0, Zep, Letta and others). It tests one thing that recall benchmarks miss: when a user says something that changes a fact, does the memory also update the facts that *depend* on it?
 
 > Earlier: "I live in Boston. I'm on Eastern time, so 9am calls with my LA team are rough. My commute on the Red Line is 25 minutes."
 >
@@ -109,9 +109,9 @@ Never commit a key to the repo; `.env` files are git-ignored.
 | `zep` | Zep Cloud v4 knowledge graph (skips invalidated edges) | `ZEP_API_KEY` |
 | `letta` | one Letta agent per scenario | `LETTA_API_KEY` |
 
-Adapter details, options and how to add your own: [docs/ADAPTERS.md](docs/ADAPTERS.md). Product adapters are checked against the real SDK signatures and unit-tested with fakes; live results are on the [leaderboard](LEADERBOARD.md) as they come in.
+Adapter details, options and how to add your own: [docs/ADAPTERS.md](docs/ADAPTERS.md). Product adapters are checked against the real SDK signatures and unit-tested with fakes; results are on the [leaderboard](LEADERBOARD.md).
 
-## Results so far
+## Results
 
 Retrieval only, no LLM involved. "Current" is evidence recall (the retrieved memory contains the fact the answer depends on); "stale" is stale contamination (it also contains an out-of-date fact; lower is better).
 
@@ -122,15 +122,15 @@ Retrieval only, no LLM involved. "Current" is evidence recall (the retrieved mem
 | bm25 (top 8) | 53.7% / 74.0% | 43.7% / 68.1% |
 | recency (last 8 turns) | 42.3% / 2.6% | 0.0% / 0.0% |
 
-Two things show already. Keyword search finds a stale fact more often than the current one: a question about a time zone matches the turn where the old zone was stated, not the turn where the user moved. And Cognee's vector layer (run with no key, on GitHub's machines) finds the current fact almost every time but brings the stale one along almost every time too.
+Keyword search finds a stale fact more often than the current one: a question about a time zone matches the turn where the old zone was stated, not the turn where the user moved. Cognee's vector layer on its own (no LLM, local embeddings) finds the current fact almost every time but brings the stale one along almost every time too.
 
-**First full Cognee run** (knowledge graph on, mini split, 24 scenarios, DeepSeek V4.1 Flash through OpenRouter for both Cognee and the reader): RippleScore **45.6** (95% interval 13–68, wide because mini is small).
+**Cognee with its knowledge graph** (mini split, 24 scenarios, DeepSeek V4.1 Flash through OpenRouter for both Cognee and the reader): RippleScore **45.6** (95% interval 13–68, wide because mini is small).
 
 | Direct | Ripple hop 1 | Ripple hop 2 | Invalidated | Stable | Reversal |
 |---|---|---|---|---|---|
 | 100% | 86% | 57% | 16% | 98% | 88% |
 
-Cognee always learns the fact it was told, and mostly works out one-step consequences. But when a change makes an old detail unknown (a commute, a manager's name, a usual order), it repeated the old detail for 75% of those questions. That is the main ripple failure RippleBench is built to find.
+Cognee learns the changed fact every time and mostly works out one-step consequences. When a change makes an old detail unknown (a commute, a manager's name, a usual order), it repeats the old detail for 75% of those questions.
 
 Full results: [LEADERBOARD.md](LEADERBOARD.md).
 
@@ -156,13 +156,12 @@ src/ripplebench/           schema, generator, validator, adapters, runner, scori
 tests/                     pytest suite (no network, no keys)
 docs/DESIGN.md             design and scoring
 docs/ADAPTERS.md           adapters and writing your own
-docs/PROGRESS.md           build log
 LEADERBOARD.md             results
 ```
 
 ## Author
 
-RippleBench is made by James T ([James-Software](https://github.com/James-Software)), built with help from Claude.
+James T ([James-Software](https://github.com/James-Software)).
 
 ## License
 
