@@ -34,6 +34,12 @@ Options
     reset        what ``end_scenario`` deletes: "dataset" (default,
                  ``forget(dataset=ns)``), "all" (local only: ``prune_data`` +
                  ``prune_system(metadata=True)``), or "none".
+    llm          "openrouter:<model slug>", e.g. "openrouter:openai/gpt-5-mini".
+                 Sends Cognee's LLM calls to OpenRouter with ``OPENROUTER_API_KEY``
+                 (sets LLM_PROVIDER=custom, LLM_MODEL=openrouter/<slug>,
+                 LLM_ENDPOINT=https://openrouter.ai/api/v1) and keeps embeddings
+                 on the local fastembed model, so embeddings stay the same
+                 whichever LLM is tested. Env RIPPLEBENCH_COGNEE_LLM works too.
     root_dir     local storage directory (default: a new temp dir per run).
     keep_data    keep the temp dir after teardown (default False).
 
@@ -108,6 +114,30 @@ def _texts_from_result(entry) -> list[str]:
     return []
 
 
+OPENROUTER_ENDPOINT = "https://openrouter.ai/api/v1"
+LOCAL_EMBEDDINGS = {
+    "EMBEDDING_PROVIDER": "fastembed",
+    "EMBEDDING_MODEL": "perplexity-ai/pplx-embed-v1-0.6b",
+    "EMBEDDING_DIMENSIONS": "1024",
+}
+
+
+def configure_openrouter_env(slug: str, environ=os.environ) -> None:
+    """Point Cognee's LLM at OpenRouter (cognee reads these at import).
+
+    Cognee's docs: OpenRouter needs LLM_PROVIDER="custom" and an "openrouter/"
+    model prefix, and embeddings must be configured separately, or they fall
+    back to OpenAI and fail. They are pinned here to the local fastembed model,
+    which needs no key; set EMBEDDING_* yourself to override.
+    """
+    environ["LLM_PROVIDER"] = "custom"
+    environ["LLM_MODEL"] = f"openrouter/{slug}"
+    environ["LLM_ENDPOINT"] = OPENROUTER_ENDPOINT
+    environ["LLM_API_KEY"] = environ["OPENROUTER_API_KEY"]
+    for k, v in LOCAL_EMBEDDINGS.items():
+        environ.setdefault(k, v)
+
+
 class CogneeAdapter(MemoryAdapter):
     name = "cognee"
     required_env: tuple[str, ...] = ("LLM_API_KEY",)
@@ -133,10 +163,18 @@ class CogneeAdapter(MemoryAdapter):
         self.top_k = int(options.get("top_k", 10))
         self.reset = options.get("reset", "dataset")
 
+        self.llm = options.get("llm") or os.environ.get("RIPPLEBENCH_COGNEE_LLM") or ""
+        if self.llm and not self.llm.startswith("openrouter:"):
+            raise ValueError(f"cognee llm must look like 'openrouter:<model slug>', not {self.llm!r}")
+        if self.llm and self.mode != "local":
+            raise ValueError("cognee llm=openrouter:... applies to mode='local' only")
+
         if self.mode == "cloud":
             self.required_env = ("COGNEE_API_KEY", "COGNEE_SERVICE_URL")
         elif self.pipeline == "chunks":
             self.required_env = ()
+        elif self.llm:
+            self.required_env = ("OPENROUTER_API_KEY",)
         else:
             self.required_env = ("LLM_API_KEY",)
 
@@ -173,6 +211,8 @@ class CogneeAdapter(MemoryAdapter):
         super().setup()  # env check against the mode-specific required_env
         if self.mode == "local":
             os.environ.setdefault("ENABLE_BACKEND_ACCESS_CONTROL", "false")
+        if self.llm:
+            configure_openrouter_env(self.llm.split(":", 1)[1])
         try:
             import cognee  # noqa: PLC0415
         except ImportError as exc:
