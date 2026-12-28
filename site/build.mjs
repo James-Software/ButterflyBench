@@ -10,6 +10,7 @@ const out = join(here, 'dist');
 
 const NAMES = {
   cognee: 'Cognee', mem0: 'Mem0', zep: 'Zep', letta: 'Letta', graphiti: 'Graphiti',
+  'mem0-oss': 'Mem0 (open source)', 'letta-selfhosted': 'Letta (self-hosted)',
   bm25: 'Keyword search', recency: 'Last 8 turns',
   'full-context': 'Whole conversation', null: 'No memory',
 };
@@ -26,6 +27,7 @@ const name = (r) => esc(NAMES[r.system] ?? title(r.system));
 const model = (r) => esc(String(r.reader ?? '').split(/[/:]/).pop());
 const small = (...lines) => lines.filter(Boolean).map((l) => `<small>${l}</small>`).join('');
 
+const TOO_LONG = 'The conversation is longer than the memory budget';
 const isCeiling = (r) => r.ceiling ?? r.system === 'full-context';
 const isPlain = (r) => (r.category ? PLAIN_CATEGORIES.has(String(r.category).toLowerCase()) : PLAIN_SYSTEMS.has(String(r.system)));
 const isScored = (r) => typeof r.ripple_score === 'number';
@@ -61,7 +63,7 @@ const results = splits.map((split) => {
   const here = runs.filter((r) => r.split === split);
   const top = here.filter((r) => isCeiling(r) && isScored(r)).sort((a, b) => b.ripple_score - a.ripple_score)[0];
   const blocked = here.some((r) => isCeiling(r) && !isScored(r) && (r.can_run === false || /can.?t|cannot|too.?long|not.?run/i.test(String(r.status ?? ''))));
-  const line = top ? ceiling(pct(top.ripple_score), range(top)) : blocked ? ceiling('Can’t run', 'Too long for the model to read at once') : '';
+  const line = top ? ceiling(pct(top.ripple_score), range(top)) : blocked ? ceiling('Can’t run', TOO_LONG) : '';
   const rows = here.filter((r) => isScored(r) && !isCeiling(r)).sort((a, b) => b.ripple_score - a.ripple_score);
   const label = esc(TRACKS[split] ?? title(split));
   return `${splits.length > 1 ? `<h3>${label}</h3>\n      ` : ''}${line}
@@ -70,13 +72,17 @@ const results = splits.map((split) => {
       `Results, ${label}`)}`;
 }).join('\n      ');
 
-const found = runs.filter((r) => r.split === 'all' && !isScored(r) && r.system !== 'null' && typeof r.overall?.evidence_recall === 'number');
-const foundTop = found.find(isCeiling);
-const foundRows = found.filter((r) => !isCeiling(r)).sort((a, b) => b.overall.evidence_recall - a.overall.evidence_recall);
-const retrieval = `${foundTop ? ceiling(pct(foundTop.overall.evidence_recall), `Also brings back an old fact ${pct(foundTop.overall.stale_contamination)}% of the time`) : ''}
-      ${table(foundRows, ['Memory', 'Finds the current fact', 'Brings back an old one'], (r) =>
+const cantRun = (r) => r.can_run === false;
+const retrievalSplits = ['all', 'long'].map((split) => {
+  const here = runs.filter((r) => r.split === split && !isScored(r) && r.system !== 'null');
+  const rows = here.filter((r) => !isCeiling(r) && !cantRun(r) && typeof r.overall?.evidence_recall === 'number')
+    .sort((a, b) => b.overall.evidence_recall - a.overall.evidence_recall);
+  return { split, rows, top: here.find(isCeiling) };
+}).filter((s) => s.rows.length);
+const retrieval = retrievalSplits.map(({ split, rows, top }) => `${retrievalSplits.length > 1 ? `<h3>${TRACKS[split]}</h3>\n      ` : ''}${!top ? '' : cantRun(top) ? ceiling('Can’t run', TOO_LONG) : ceiling(pct(top.overall.evidence_recall), `Also brings back an old fact ${pct(top.overall.stale_contamination)}% of the time`)}
+      ${table(rows, ['Memory', 'Finds the current fact', 'Brings back an old one'], (r) =>
         `<th scope="row">${name(r)}${small(r.adapter_options?.pipeline === 'chunks' && 'Vector search only')}</th><td>${pct(r.overall.evidence_recall)}</td><td>${pct(r.overall.stale_contamination)}</td>`,
-      'What gets retrieved', true)}`;
+      `What gets retrieved, ${TRACKS[split]}`, true)}`).join('\n      ');
 
 // Share images need a full URL. Vercel provides the production host at build time.
 const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
@@ -96,6 +102,6 @@ const html = readFileSync(join(here, 'index.html'), 'utf8').replace(/\{\{(\w+)\}
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'public'), out, { recursive: true });
-for (const f of ['style.css', 'field.js', 'main.js']) cpSync(join(here, f), join(out, f));
+for (const f of ['style.css', 'sprites.js', 'field.js', 'main.js']) cpSync(join(here, f), join(out, f));
 writeFileSync(join(out, 'index.html'), html);
-console.log(`Built ${splits.length} results table(s) and ${foundRows.length} retrieval rows from ${runs.length} runs.`);
+console.log(`Built ${splits.length} results table(s) and ${retrievalSplits.length} retrieval table(s) from ${runs.length} runs.`);

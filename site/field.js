@@ -1,234 +1,500 @@
-// A pixel-art meadow under a low sun. Everything is drawn into a small canvas,
-// one art pixel at a time, and scaled up without smoothing.
-// A ripple is a ring growing over the ground. Flowers hop as it passes, and a
-// "turn" ripple also changes their color for good.
+// A pixel-art flower field under a white sun. The land is a height map seen in
+// perspective, so light, wind and waves all follow its swells. Everything is drawn
+// into a small canvas, one art pixel at a time, and scaled up without smoothing.
+import { SPRITES } from './sprites.js';
 
-const HORIZON = 0.53;   // share of the height that is sky
-const LIFE = 6;         // seconds until a ripple has left the field
-const MAX = 6;          // ripples alive at once
-const NEAR = 1.6;       // distance of the bottom edge of the ground
+const NEAR = 1.45;      // distance of the ground at the bottom edge
+const FAR = 60;         // distance where the ground meets the haze
 const EYE = 1.5;        // camera height
+const HORIZON = 0.565;  // share of the height above the horizon, more if the button needs it
+const CLEAR = 34;       // CSS pixels kept free below the button
+const ORIGIN = 3.3;     // distance of the point where the turn wave starts
+const REACH = 64;       // radius of the turn wave once it has crossed the field
+const OUT = 2.6;        // seconds for the turn wave to cross
+const BACK = 2;         // seconds for it to return
+const TOUCHES = 4;      // touch waves alive at once
+const TOUCH_LIFE = 3.4; // seconds
+const PETALS = 140;     // loose petals alive at once
 
-const rgb = (hex) => (255 << 24) | (parseInt(hex.slice(4), 16) << 16) | (parseInt(hex.slice(2, 4), 16) << 8) | parseInt(hex.slice(0, 2), 16);
-// Ground and light, from white to the deepest yellow. Neighbors are dithered.
-const RAMP = ['ffffff', 'fffbe3', 'fff4c0', 'ffeb97', 'ffe06b'].map(rgb);
+const rgb = (hex) => ((255 << 24) | (parseInt(hex.slice(4), 16) << 16) | (parseInt(hex.slice(2, 4), 16) << 8) | parseInt(hex.slice(0, 2), 16)) >>> 0;
+// One ramp for everything, white to deep gold. Light and shade are steps along it.
+const RAMP = new Uint32Array(['ffffff', 'fffbe6', 'fff5c9', 'ffeda3', 'ffe27a', 'ffd23a', 'fcc522', 'f2b109', 'dd9a00', 'c28400'].map(rgb));
+const TOP = RAMP.length - 1;
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((n) => (n + 0.5) / 16);
+// Flat steps with a narrow dithered seam between them.
+const seam = (x, y, hard = 2.2) => (BAYER[(y & 3) * 4 + (x & 3)] - 0.5) / hard + 0.5;
 
-// o outline, p petal, q petal shade, c heart, d heart shade, s stem, l leaf
-const PALE = { o: 'f6c945', p: 'ffffff', q: 'fff0b0', c: 'ffc414', d: 'eda100', s: 'dcae2c', l: 'efc850' };
-const GOLD = { o: 'e59a00', p: 'ffcf24', q: 'ffb90a', c: 'ffffff', d: 'fff0b0', s: 'd09a14', l: 'e6b52e' };
-for (const set of [PALE, GOLD]) for (const k in set) set[k] = rgb(set[k]);
-
-// Left halves, mirrored around the last column. Largest first.
-const HEADS = [
-  ['......oo', '.....opp', '..oo.opp', '.oppoopp', '.opppoqp', '..oppqcc', 'ooooqccc', 'oppppccc', 'opppqccd', 'ooooqcdd', '..oppqdd', '.opppoqp', '.oppoopp', '..oo.opp', '......oo'],
-  ['....oo', '.oo.op', '.opoop', '..opqc', 'oooqcc', 'oppqcd', 'ooopqd', '.opoop', '.oo.oo'],
-  ['..oo', '.opp', 'oppc', 'oppd', '.oqp', '..oo'],
-  ['.pp', 'ppc', 'qpd', '.oo'],
-  ['.p', 'pc', '.o'],
-  ['p', 'o'],
-].map((rows) => rows.map((r) => r + [...r.slice(0, -1)].reverse().join('')));
-const STEMS = [19, 12, 7, 4, 2, 0];
-const LEAF = ['ll...', '.lll.', '..lll'];
-
-function random(seed) {
-  return () => {
-    seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+// Sprite keys and the ramp step each takes on the way from white flower to yellow.
+const KEYS = {
+  a: [0, 2, 4, 5], b: [2, 4, 5, 6], c: [4, 5, 6, 7],
+  h: [5, 6, 7, 8], i: [7, 8, 8, 9], j: [8, 9, 9, 9], k: [6, 6, 7, 7],
+  l: [4, 4, 4, 4], m: [5, 5, 5, 4], s: [7, 6, 6, 5], t: [8, 8, 7, 6],
+  n: [6, 6, 5, 4], // grass that stands on pale ground
+  o: [6, 6, 7, 7], // the shadow under a head
+};
+const NAMES = Object.keys(KEYS);
+const [LIT, MID, STEM, SHADE, DIM] = [...'lmstn'].map((k) => NAMES.indexOf(k));
+const HAZES = 4, STAGES = 4;
+const PALETTES = [];
+for (let light = -1; light < 3; light++) for (let haze = 0; haze < HAZES; haze++) for (let stage = 0; stage < STAGES; stage++) {
+  PALETTES.push(new Uint32Array(NAMES.map((k) => {
+    const at = KEYS[k][stage];
+    const far = at > 2.5 ? at + (2.5 - at) * haze * 0.2 : at;
+    return RAMP[Math.max(0, Math.min(TOP, Math.round(far) - light))];
+  })));
 }
-const clamp = (v) => Math.max(0, Math.min(1, v));
+const palette = (light, haze, stage) => PALETTES[((light + 1) * HAZES + haze) * STAGES + stage];
+
+const TURN = 1024; // steps in a full turn of the sine table
+const SIN = Float32Array.from({ length: TURN }, (_, i) => Math.sin((i / TURN) * 2 * Math.PI));
+const sin = (steps) => SIN[steps & (TURN - 1)];
+const STEPS = TURN / (2 * Math.PI);
+
+// Height across a wave, from 8 widths behind the crest to 3 ahead of it.
+const WAVE = Float32Array.from({ length: 353 }, (_, i) => {
+  const q = i / 32 - 8, bump = (at, wide) => Math.exp(-(((q - at) / wide) ** 2));
+  return 1.25 * bump(0, 0.7) - 0.6 * bump(-1.7, 1) + 0.7 * bump(-3.4, 0.6) - 0.35 * bump(-4.9, 1) + 0.3 * bump(-6.3, 0.5);
+});
+const wave = (q) => (q > -8 && q < 3 ? WAVE[((q + 8) * 32) | 0] : 0);
+
+const clamp = (v, lo = 0, hi = 1) => (v < lo ? lo : v > hi ? hi : v);
+const smooth = (v) => { v = clamp(v); return v * v * (3 - 2 * v); };
+const hash = (a, b, c = 0) => {
+  let t = Math.imul(a + 0x3c6e, 0x27d4eb2d) ^ Math.imul(b + 0x51ed, 0x165667b1) ^ Math.imul(c + 0x9e37, 0x5bd1e995);
+  t = Math.imul(t ^ (t >>> 15), 0x2c1b3c6d);
+  t = Math.imul(t ^ (t >>> 12), 0x297a2d39);
+  return ((t ^ (t >>> 15)) >>> 0) / 4294967296;
+};
+
+// Sprites as x, y, key triples measured from the point where the stem joins.
+function compile(rows, flip) {
+  const w = rows[0].length, h = rows.length, out = [];
+  const full = (x, y) => (rows[y]?.[x] ?? '.') !== '.';
+  const petal = (x, y) => 'abc'.includes(rows[y]?.[x] ?? '.');
+  for (let y = 0; y <= h; y++) for (let x = -1; x <= w; x++) {
+    // Larger heads carry a shadow along the sides and below, which parts them from the flowers behind.
+    const ch = full(x, y) ? rows[y][x] : w > 8 && (petal(x, y - 1) || (y > h * 0.3 && (petal(x - 1, y) || petal(x + 1, y)))) ? 'o' : '';
+    if (ch) out.push((flip ? w - 1 - x : x) - (w >> 1), y - h + 1, NAMES.indexOf(ch));
+  }
+  return { w, h, dots: new Int16Array(out) };
+}
+const ART = {};
+for (const [k, text] of Object.entries(SPRITES)) {
+  const rows = text.trim().split('\n');
+  ART[k] = [compile(rows, false), compile(rows, true)];
+  if (k[0] !== 'W') continue;
+  const dim = rows.map((row) => row.replace(/[lm]/g, 'n'));
+  ART[`${k}n`] = [compile(dim, false), compile(dim, true)];
+}
+
+// Every species by apparent size, largest first: [smallest width it suits, sprites].
+const TINY = [[2.6, ['G1', 'G4', 'G5']], [1.6, ['G2']], [0, ['G3']]];
+const SPECIES = {
+  daisy: [[34, ['H1', 'H2']], [23, ['A1', 'A2', 'A3', 'A5', 'A1', 'A4']], [14, ['B1', 'B2', 'B3', 'B1', 'B4']], [8.6, ['C1', 'C2', 'C1', 'C4']], [4.4, ['F1', 'F2', 'F1', 'F3']], ...TINY],
+  cup: [[19, ['P1']], [12, ['P2']], [6.5, ['K1']], [4, ['K2']], ...TINY],
+  lace: [[14, ['U1']], [9, ['U2']], [5, ['U3']], ...TINY],
+  spire: [[13, ['T1']], [7, ['T2']], [4, ['T3']], [2.2, ['G2']], [0, ['G3']]],
+  clock: [[13, ['O1']], [7, ['O2']], [4, ['O3']], ...TINY],
+  bud: [[12, ['Q1']], [7.5, ['Q2']], [5.5, ['K1']], [4, ['K2']], [2.2, ['G2']], [0, ['G3']]],
+};
+
+// Cumulus lobes beside the sun: distance from its rim, height of the center, radius. In shares of the height.
+const CLOUDS = {
+  left: [[0.36, 0.2, 0.13], [0.24, 0.12, 0.1], [0.47, 0.3, 0.12], [0.13, 0.05, 0.07], [0.62, 0.22, 0.14], [0.5, 0.1, 0.16], [0.7, 0.07, 0.16], [0.05, 0.01, 0.045], [0.33, 0.04, 0.1]],
+  right: [[0.3, 0.1, 0.1], [0.44, 0.17, 0.12], [0.17, 0.05, 0.075], [0.6, 0.23, 0.13], [0.7, 0.12, 0.16], [0.52, 0.06, 0.14], [0.08, 0.015, 0.05], [0.4, 0.03, 0.09]],
+};
+
+// Leaves along a stem: side, share of the stem's height, sprite.
+const SMALL_LEAVES = [[1, 0.22, 'L2'], [-1, 0.46, 'L2']];
+const LEAVES = [[1, 0.2, 'L1'], [-1, 0.42, 'L3']];
+const TALL_LEAVES = [[1, 0.3, 'L4'], [-1, 0.4, 'L5'], [1, 0.62, 'L3']];
+// A loose petal as it turns over, then its last speck: x, y, key.
+const FLUTTER = [[[0, 0, 0], [1, 0, 0], [2, 1, 1]], [[0, 0, 0], [0, 1, 1]], [[0, 1, 1], [1, 0, 0], [2, 0, 0]], [[0, 0, 0]]];
 
 export function createField(canvas) {
   const ctx = canvas.getContext('2d', { alpha: false });
-  if (!ctx) return null; // the CSS gradient behind the canvas stands in
+  if (!ctx) return null; // the CSS background behind the canvas stands in
 
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  let W = 0, H = 0, sky = 0, scale = 4, image, px, still, levels, flowers = [], tufts = [];
-  let ripples = [], base = 0, goal = 0, frame = 0, last = 0, visible = true;
-  const now = () => performance.now() / 1000;
+  let W = 0, H = 0, sky = 0, scale = 3, focal = 1, squeeze = 1;
+  let image, px, backdrop, worldZ, toneAt;
+  let covered; // sky pixels behind a cloud
+  let halo, haloAt, haloFar; // tone, place and distance from the sun's rim of every open sky pixel
+  // One entry per visible ground pixel.
+  let at, level, cut, windX, windZ, landX, landZ, away;
+  let plants = [], tufts = [], waves = [], petals = [];
+  let front = 0, speed = 0, goal = 0, frame = 0, last = 0, visible = true;
 
-  const depth = (y) => (NEAR * (H - sky)) / Math.max(y - sky, 0.5);
-  const across = (x, z) => ((x - W / 2) * z * EYE) / (NEAR * (H - sky));
-  const tone = (x, y, v) => {
-    const at = Math.max(0, Math.min(RAMP.length - 1.001, v));
-    const i = at | 0;
-    return RAMP[i + (at - i > BAYER[(y & 3) * 4 + (x & 3)] ? 1 : 0)];
-  };
+  // Height of the land: a shallow valley with low swells, rising into hills at the sides.
+  function land(x, z) {
+    const s = x * squeeze;
+    const side = Math.abs(s) / (3.2 + z * 0.62);
+    return 0.2 * Math.sin(s * 0.55 + z * 0.42 + 0.7) + 0.16 * Math.sin(z * 0.95 - s * 0.24)
+      + smooth(z / 16) * (2.6 * smooth(side - 0.32) * (1 + 0.3 * Math.sin(s * 0.21 + 1.2)) + 0.35 * Math.sin(z * 0.33 + s * 0.12 + 2));
+  }
+  // An open way winds through the flowers toward the sun.
+  const way = (x, z) => Math.exp(-(((x - 0.42 * z * Math.sin(z * 0.2 + 1.1) * Math.exp(-z * 0.03)) / (0.26 + z * 0.085)) ** 2));
+  // Where flowers gather, from about -5 (bare) to 3 (full).
+  const drift = (x, z) => Math.sin(x * 0.62 + 1.3 + Math.sin(z * 0.41) * 1.2) + Math.sin(z * 0.83 + x * 0.27 + 0.4) + 0.5 * Math.sin(x * 1.7 - z * 0.9) + 0.5 - 3.2 * way(x, z);
+  const rowOf = (x, z) => sky + (focal * (EYE - land(x, z))) / z;
 
   function resize() {
-    const { width, height } = canvas.parentElement.getBoundingClientRect();
-    if (!width || !height) return;
-    scale = width < 600 ? 3 : width > 1900 ? 5 : 4;
-    const w = Math.ceil(width / scale), h = Math.ceil(height / scale);
-    if (w === W && h === H) return;
+    const box = canvas.parentElement.getBoundingClientRect();
+    if (!box.width || !box.height) return;
+    scale = Math.max(3, Math.round(box.width / 480));
+    const w = Math.ceil(box.width / scale), h = Math.ceil(box.height / scale);
+    const button = canvas.parentElement.querySelector('button')?.getBoundingClientRect();
+    const line = Math.round(Math.max(h * HORIZON, Math.min(h * 0.74, button ? (button.bottom - box.top + CLEAR) / scale : 0)));
+    if (w === W && h === H && line === sky) return;
     W = canvas.width = w;
     H = canvas.height = h;
+    sky = line;
     canvas.style.width = `${W * scale}px`;
     canvas.style.height = `${H * scale}px`;
-    sky = Math.round(H * HORIZON);
+    canvas.parentElement.style.setProperty('--px', `${scale}px`);
+    focal = ((H - sky) * NEAR) / EYE;
+    squeeze = Math.max(1, Math.pow(1.85 / (W / 2 / focal), 0.6));
     image = ctx.createImageData(W, H);
     px = new Uint32Array(image.data.buffer);
-    paint();
+    backdrop = new Uint32Array(W * H);
+    waves = []; // their distances belong to the old ground
+    petals = [];
+    paintSky();
+    shapeLand();
     plant();
     wake(true);
   }
 
-  // The part that never moves: sun, mist and ground.
-  function paint() {
-    still = new Uint32Array(W * H).fill(RAMP[0]);
-    levels = new Float32Array(H);
-    const r = Math.min(W * 0.62, sky * 0.9);
-    for (let y = 0; y < sky; y++) {
-      const mist = clamp((sky - y) / (r * 0.34)); // the sun dissolves near the ground
-      for (let x = 0; x < W; x++) {
-        const d = Math.hypot(x - W / 2 + 0.5, y - sky);
-        if (d < r) still[y * W + x] = tone(x, y, mist);
+  const put = (x, y, v) => {
+    v = clamp(v, 0, TOP);
+    const i = v | 0;
+    backdrop[y * W + x] = RAMP[v - i > seam(x, y) ? i + 1 : i];
+  };
+
+  function paintSky() {
+    const cx = W / 2, r = Math.min(H * 0.375, W * 0.62), cy = r - H * 0.012;
+    const tones = new Float32Array(W * H), rim = new Float32Array(W * H);
+    covered = new Uint8Array(W * H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy) - r;
+      const glow = d < 3 ? 2 : 2.6 + 2.4 * smooth(d / (H * 0.75));
+      tones[y * W + x] = d > 0 ? 2 + (glow - 2) * smooth((sky - y) / (H * 0.2)) : 0;
+      rim[y * W + x] = d;
+      put(x, y, tones[y * W + x]);
+    }
+    for (const [side, lobes] of [[-1, CLOUDS.left], [1, CLOUDS.right]]) cloud(lobes.map(([a, b, c]) => ({ x: cx + side * (r + a * H), y: sky - b * H, r: c * H })), side);
+    haloAt = Int32Array.from(tones.keys()).filter((i) => rim[i] > 0 && !covered[i] && i < sky * W);
+    halo = Float32Array.from(haloAt, (i) => tones[i]);
+    haloFar = Float32Array.from(haloAt, (i) => rim[i] / H);
+  }
+
+  // Each lobe carries smaller ones around its upper edge. The sun lights the side that faces it.
+  function cloud(lobes, side) {
+    const depth = new Float32Array(W * H).fill(-1), shade = new Float32Array(W * H);
+    const puff = (x, y, r, z, sx, sy, keep) => {
+      for (let j = Math.max(0, Math.floor(y - r)); j < Math.min(H, y + r); j++) for (let i = Math.max(0, Math.floor(x - r)); i < Math.min(W, x + r); i++) {
+        const nx = (i + 0.5 - x) / r, ny = (j + 0.5 - y) / r, q = nx * nx + ny * ny;
+        if (q > 1) continue;
+        const nz = Math.sqrt(1 - q), top = z + nz * r * 0.6;
+        if (top < depth[j * W + i]) continue;
+        depth[j * W + i] = top;
+        const ax = nx * (1 - keep) + sx * keep, ay = ny * (1 - keep) + sy * keep;
+        shade[j * W + i] = -side * ax * 0.62 - ay * 0.8;
+      }
+    };
+    lobes.forEach((l, n) => {
+      const base = 40 + n * 6;
+      puff(l.x, l.y, l.r, base, 0, 0, 0);
+      const count = Math.max(5, Math.round(l.r / 2.6));
+      for (let k = 0; k < count; k++) {
+        const a = -Math.PI * (0.02 + 0.96 * ((k + 0.5 * hash(k, n, side)) / count)), far = 0.72 + 0.2 * hash(k, n, 5);
+        const ux = Math.cos(a) * far, uy = Math.sin(a) * far, cr = l.r * (0.26 + 0.2 * hash(k, n, 6));
+        puff(l.x + ux * l.r, l.y + uy * l.r, cr, base + 1, ux, uy, 0.55);
+      }
+    });
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (depth[y * W + x] < 0) continue;
+      covered[y * W + x] = 1;
+      const mist = smooth((sky + 2 - y) / (H * 0.16));
+      put(x, y, 1.4 + (clamp(1.7 - shade[y * W + x] * 2.6, 0, 3.4) - 1.4) * mist);
+    }
+  }
+
+  // Walks each column away from the camera and records which point of the land every pixel shows.
+  function shapeLand() {
+    const found = [];
+    const worldX = new Float32Array(W * H);
+    worldZ = new Float32Array(W * H);
+    toneAt = new Float32Array(W * H);
+    for (let x = 0; x < W; x++) {
+      const u = (x + 0.5 - W / 2) / focal;
+      let low = H;
+      for (let z = NEAR * 0.6; z < FAR && low > 0; z *= 1.01) {
+        const y = Math.max(0, Math.ceil(rowOf(u * z, z)));
+        for (let r = low - 1; r >= y; r--) {
+          worldX[r * W + x] = u * z;
+          worldZ[r * W + x] = z;
+          found.push(r * W + x);
+        }
+        low = Math.min(low, y);
       }
     }
-    for (let y = sky; y < H; y++) {
-      const t = (y - sky) / (H - sky);
-      levels[y] = 2.7 * Math.pow(clamp(t / 0.7), 0.8) * clamp((1 - t) / 0.2);
-      for (let x = 0; x < W; x++) still[y * W + x] = tone(x, y, levels[y]);
-    }
-  }
-
-  // Scatter in screen space with a wide minimum gap, and leave whole clearings
-  // empty, so the meadow stays open.
-  function plant() {
-    const rand = random(11);
-    const ground = H - sky;
-    const pick = (t) => (t > 0.66 ? 0 : t > 0.4 ? 1 : t > 0.22 ? 2 : t > 0.115 ? 3 : t > 0.05 ? 4 : 5);
-    flowers = [];
-    const clearing = (x, z) => Math.sin(x * 1.15 + 0.6) + Math.sin(z * 0.8 + x * 0.5 + 2.1) < -0.35;
-    for (let tries = 0; tries < 900; tries++) {
-      const t = 0.02 + 0.95 * Math.pow(rand(), 1.25);
-      const kind = pick(t);
-      const x = Math.round(rand() * W), y = Math.round(sky + t * ground);
-      const w = HEADS[kind][0].length;
-      const gap = w * 2.1 + 7;
-      const z = depth(y);
-      if (clearing(across(x, z), z)) continue;
-      if (flowers.some((f) => Math.hypot(f.x - x, (f.y - y) * 1.5) < Math.max(gap, f.gap))) continue;
-      flowers.push({ x, y, z, kind, gap, wx: across(x, z), seed: rand(), stem: Math.round(STEMS[kind] * (0.55 + rand() * 0.8)), side: rand() < 0.5 ? -1 : 1 });
-    }
-    flowers.sort((a, b) => a.y - b.y);
-    tufts = [];
-    for (let i = 0; i < (W * ground) / 420; i++) {
-      const t = 0.12 + 0.76 * rand();
-      tufts.push({ x: Math.round(rand() * W), y: Math.round(sky + t * ground), h: 1 + Math.round(t * 3) });
-    }
-  }
-
-  const dot = (x, y, c) => { if (x >= 0 && x < W && y >= 0 && y < H) px[y * W + x] = c; };
-
-  function draw(ms) {
-    frame = 0;
-    if (ms - last < 32) return wake(); // about 30 frames a second suits the art
-    last = ms;
-    const t = now();
-    while (ripples.length && t - ripples[0].start > LIFE) {
-      const done = ripples.shift();
-      if (done.target >= 0) base = done.target;
-    }
-    if (calm.matches && base !== goal) { // no movement: flowers change in place, a few at a time
-      base += Math.sign(goal - base) * Math.min(0.12, Math.abs(goal - base));
-    }
-    const rings = ripples.map((r) => {
-      const age = t - r.start, radius = 2.6 * age + 1.9 * age * age;
-      return { ...r, radius, width: 0.34 + radius * 0.1, power: Math.exp(-age * 0.42) };
+    at = Int32Array.from(found).sort();
+    const n = at.length, marks = grass();
+    [level, cut, landX, landZ, away] = Array.from({ length: 5 }, () => new Float32Array(n));
+    windX = new Int16Array(n);
+    windZ = new Int16Array(n);
+    at.forEach((i, k) => {
+      const x = worldX[i], z = worldZ[i], sx = i % W, sy = (i / W) | 0, u = (sx + 0.5 - W / 2) / (W / 2);
+      const slope = clamp((land(x, z + 0.15) - land(x, z - 0.15)) * 10, -1.6, 1.1);
+      level[k] = 2.3 + 5.2 / (1 + z / 5.5) + slope * smooth(1.3 - z / 60)
+        - 0.9 * Math.exp(-u * u * 9) * smooth(z / 9) + 0.2 * Math.sin(x * 1.1 + z * 0.7) - 0.55 * way(x, z) + marks[i];
+      // The low sun catches the top of every rise that hides land behind it.
+      for (let up = 1; up < 3; up++) if (sy >= up && worldZ[i - up * W] > z * (1.06 + 0.03 * up)) { level[k] -= 1.8 / up; break; }
+      toneAt[i] = level[k] - marks[i];
+      cut[k] = seam(sx, sy, z < 4 ? 8 : z < 9 ? 5 : 2.4);
+      landX[k] = x;
+      landZ[k] = z;
+      away[k] = Math.hypot(x, z - ORIGIN);
+      windX[k] = x * 0.5 * STEPS;
+      windZ[k] = z * 0.35 * STEPS;
     });
+  }
 
-    px.set(still);
-    if (rings.length) {
-      for (let y = sky + 1; y < H; y++) {
-        const z = depth(y);
-        for (let x = 0; x < W; x++) {
-          const wx = across(x, z);
-          let v = 0;
-          for (const r of rings) {
-            const gap = (Math.hypot(wx - r.x, z - r.z) - r.radius) / r.width;
-            if (gap > 3 || gap < -5) continue;
-            v += (Math.exp(-(gap + 1.7) * (gap + 1.7)) * 1.5 - Math.exp(-gap * gap) * 2.4) * r.power; // bright crest, deeper trough
-          }
-          if (v) px[y * W + x] = tone(x, y, levels[y] + v * Math.min(1, levels[y]));
+  // Small blades pressed into the ground as light and shade.
+  function grass() {
+    const marks = new Float32Array(W * H), cell = 0.3, half = W / 2 / focal;
+    const mark = (x, y, v) => { if (x >= 0 && x < W && y >= 0 && y < H) marks[y * W + x] = v; };
+    for (let iz = Math.floor(16 / cell); iz * cell > 5.5; iz--) for (let ix = -Math.ceil((half * iz * cell) / cell) - 2; ix <= (half * iz * cell) / cell + 2; ix++) {
+      const x = (ix + hash(ix, iz, 20)) * cell, z = (iz + hash(ix, iz, 21)) * cell;
+      if (hash(ix, iz, 22) > 0.32 + 0.16 * drift(x, z)) continue;
+      const sx = Math.round(W / 2 + (x * focal) / z), sy = Math.round(rowOf(x, z)), size = (0.13 * focal) / z;
+      if (size < 1.6) continue;
+      const blades = size > 6 ? 5 : size > 3 ? 3 : 2, tall = Math.max(2, Math.round(size));
+      for (let b = 0; b < blades; b++) {
+        const side = b - (blades - 1) / 2, h = Math.round(tall * (1 - 0.25 * Math.abs(side) + 0.3 * hash(ix, iz, 30 + b)));
+        for (let j = 0; j < h; j++) {
+          const k = j / h;
+          mark(sx + Math.round(side * (size > 6 ? 2 : 1) * (0.6 + k * k * 1.2)), sy - j, k > 0.55 ? -1.1 : k > 0.2 ? -0.35 : 0.8);
         }
       }
     }
-    for (const g of tufts) {
-      const c = RAMP[4];
-      for (let i = 0; i < g.h; i++) { dot(g.x - 1 - (i >> 1), g.y - i, c); dot(g.x + 1 + (i >> 1), g.y - i, c); }
-      dot(g.x, g.y, c);
+    return marks;
+  }
+
+  function plant() {
+    plants = [];
+    tufts = [];
+    const half = W / 2 / focal, heads = [];
+    const add = (x, z, kind, seed, grow, tall = kind === 'spire' ? 0.12 : 0.17 + 0.2 * hash((seed * 1e6) | 0, 3)) => {
+      const y = Math.round(rowOf(x, z)), sx = Math.round(W / 2 + (x * focal) / z);
+      if (sx < -20 || sx > W + 20) return;
+      if (y < H && worldZ[clamp(y, 0, H - 1) * W + clamp(sx, 0, W - 1)] < z * 0.94) return; // behind a rise
+      const size = (0.25 * grow * focal) / z;
+      const [, names] = SPECIES[kind].find(([min]) => size >= min);
+      const art = ART[names[((seed * 97) | 0) % names.length]][(seed * 1013) & 1];
+      const stem = size < 4 ? 1 : Math.round((size / 0.25) * tall);
+      // Heads may overlap, but two never sit on the same spot.
+      const curve = size < 6 ? 0 : (hash((seed * 1e6) | 0, 6) - 0.5) * stem * 0.3;
+      const head = y - stem - size * 0.3, top = sx + curve;
+      if (size > 7) {
+        if (heads.some((o) => Math.abs(o.x - top) < (o.size + size) * 0.34 && Math.abs(o.y - head) < (o.size + size) * 0.34)) return;
+        heads.push({ x: top, y: head, size });
+      }
+      plants.push({
+        sx, y, x, z, art, size, seed, stem, curve,
+        side: (seed * 509) & 1 ? 1 : -1,
+        haze: z > 26 ? 3 : z > 14 ? 2 : z > 8 ? 1 : 0,
+        mix: goal, away: Math.hypot(x, z - ORIGIN) * (0.94 + 0.12 * hash((seed * 1e6) | 0, 4)),
+        windX: (x * 0.5 * STEPS) | 0, windZ: (z * 0.35 * STEPS) | 0,
+      });
+    };
+    // Two tall flowers close to the camera frame the view.
+    add(-0.74 * half * 1.02, 1.02, 'daisy', 0.1, 1.25, 0.5);
+    add(0.8 * half * 1.06, 1.06, 'daisy', 0.905, 1.25, 0.56);
+    for (const [from, to, cell] of [[1.1, 6, 0.4], [6, 14, 0.44], [14, 30, 0.7], [30, 52, 1.2]]) {
+      for (let iz = Math.floor(from / cell); iz * cell < to; iz++) for (let ix = -Math.ceil((half * to) / cell) - 1; ix <= (half * to) / cell + 1; ix++) {
+        const x = (ix + hash(ix, iz, 7)) * cell, z = (iz + hash(ix, iz, 8)) * cell;
+        if (Math.abs(x) > half * z + 1) continue;
+        const d = drift(x, z);
+        if (hash(ix, iz, 9) > (d > 0.4 ? 0.85 : d > -0.4 ? 0.22 : 0.03)) continue;
+        const s = Math.sin(x * 0.8 + z * 0.5 + 4) + hash(ix, iz, 10) * 1.4;
+        const kind = s > 1.75 ? 'spire' : s > 1.3 ? 'lace' : s < -0.6 ? 'cup' : s < -0.42 ? 'clock' : hash(ix, iz, 11) < 0.15 ? 'bud' : 'daisy';
+        add(x, z, kind, hash(ix, iz, (cell * 100) | 0), 0.82 + 0.4 * hash(ix, iz, 12));
+      }
+    }
+    for (let iz = 3; iz * 0.3 < 6.5; iz++) for (let ix = -Math.ceil(half * 22); ix <= half * 22; ix++) {
+      const x = (ix + hash(ix, iz, 40)) * 0.3, z = (iz + hash(ix, iz, 41)) * 0.3;
+      if (Math.abs(x) > half * z + 0.5 || hash(ix, iz, 42) > (iz < 11 ? 0.32 : 0.16) + 0.16 * drift(x, z)) continue;
+      tuft(x, z, hash(ix, iz, 43), 0.7 + 0.6 * hash(ix, iz, 44));
+    }
+    for (const p of [...plants]) if (p.art && p.size > 13 && p.seed < 0.7) tuft(p.x + (p.seed - 0.35) * 0.1, p.z + 0.01, p.seed, 0.9);
+    plants.sort((a, b) => b.z - a.z);
+  }
+
+  // A tuft of grass, with a few long blades above it close to the camera.
+  function tuft(x, z, seed, grow) {
+    const y = Math.round(rowOf(x, z)), sx = Math.round(W / 2 + (x * focal) / z), size = (0.17 * grow * focal) / z;
+    if (sx < -20 || sx > W + 20 || (y < H && worldZ[clamp(y, 0, H - 1) * W + clamp(sx, 0, W - 1)] < z * 0.94)) return;
+    if (tufts.some((o) => Math.abs(o.x - sx) < (o.size + size) * 0.55 && Math.abs(o.y - y) < (o.size + size) * 0.3)) return;
+    tufts.push({ x: sx, y, size });
+    const dim = toneAt[clamp(y, 0, H - 1) * W + clamp(sx, 0, W - 1)] < 5.6;
+    const names = size > 11 ? ['W1', 'W6', 'W5'] : size > 7 ? ['W2', 'W5', 'W2'] : size > 4.4 ? ['W3'] : ['W4'];
+    const art = ART[names[((seed * 97) | 0) % names.length] + (dim ? 'n' : '')][(seed * 1013) & 1], blades = [];
+    if (size > 8.5) for (let b = 0; b < 3; b++) {
+      const wild = hash((seed * 1e6) | 0, b + 5), side = b - 1 + (wild - 0.5);
+      blades.push({ dx: b - 1, lean: side * size * 0.75, h: Math.round(size * (1.1 + 0.9 * wild)) });
+    }
+    plants.push({ sx, y, x, z, art, blades, dim, size, seed, mix: goal, haze: z > 5 ? 1 : 0, away: Math.hypot(x, z - ORIGIN), windX: (x * 0.5 * STEPS) | 0, windZ: (z * 0.35 * STEPS) | 0 });
+  }
+
+  const dot = (x, y, c) => { if (x >= 0 && x < W && y >= 0 && y < H) px[y * W + x] = c; };
+  const spread = (u) => (REACH * (Math.exp(u * 3.2) - 1)) / (Math.exp(3.2) - 1);
+
+  function shed(p, stage, count) {
+    if (!p || p.blades || p.size < 5) return;
+    for (let i = 0; i < count && petals.length < PETALS; i++) petals.push({
+      x: p.sx + p.curve + (Math.random() - 0.5) * p.size * 1.2, y: p.y - p.stem - p.size * (0.1 + 0.6 * Math.random()), vx: (Math.random() - 0.5) * 70, vy: -30 - Math.random() * 34,
+      near: clamp(p.size / 18, 0.3, 1.3), age: 0, life: 1.4 + Math.random() * 1.8, spin: Math.random() * 6, stage: stage * 3,
+    });
+  }
+
+  function draw(ms) {
+    frame = 0;
+    const still = calm.matches;
+    const busy = speed !== 0 || front !== goal || waves.length > 0;
+    if (ms - last < (busy ? 30 : 60)) return wake();
+    const dt = Math.min(0.1, (ms - last) / 1000 || 0), t = ms / 1000;
+    last = ms;
+
+    // The front of the turn wave is a single position that heads for its goal,
+    // so a press at any moment simply sends it the other way.
+    if (still) { front = goal; speed = 0; waves = []; petals = []; }
+    const want = front === goal ? 0 : goal > front ? 1 / OUT : -1 / BACK;
+    speed = !want ? 0 : speed ? speed + (want - speed) * (1 - Math.exp(-dt * 9)) : want;
+    front = clamp(front + speed * dt);
+    if (front === goal) speed = 0;
+    waves = waves.filter((w) => t - w.start < TOUCH_LIFE);
+
+    const rings = waves.map((w) => {
+      const age = Math.max(0, t - w.start), r = 0.9 * (Math.exp(age * 1.15) - 1);
+      return { x: w.x, z: w.z, away: w.away, r, wide: 0.12 + r * 0.08, way: 1, power: 1.15 * Math.exp(-age * 0.7) * smooth((TOUCH_LIFE - age) / 1.2) };
+    });
+    const edge = spread(front), soft = 0.25 + edge * 0.12;
+    if (speed) rings.push({ away, r: edge, wide: 0.15 + edge * 0.08, way: Math.sign(speed), power: Math.min(1, Math.abs(speed) * BACK) * (1 - 0.6 * front), turn: true });
+
+    px.set(backdrop);
+    const wx = still ? 0 : (t * 0.95 * STEPS) | 0, wz = still ? 0 : (t * 0.21 * STEPS) | 0;
+    for (let k = 0; k < at.length; k++) {
+      let v = level[k];
+      const gust = sin(windX[k] - wx + ((sin(windZ[k] + wz) * 220) | 0));
+      if (gust > 0.4) v -= (gust - 0.4) * 1.1;
+      if (edge > 0) {
+        const m = front === 1 ? 1 : (edge - away[k]) / soft;
+        if (m > 0) v += (0.35 + v * 0.42 - v) * (m < 1 ? m : 1); // the wave leaves the land pale
+      }
+      for (const r of rings) {
+        const q = ((r.away[k] - r.r) * r.way) / r.wide;
+        if (q > -8 && q < 3) v -= WAVE[((q + 8) * 32) | 0] * r.power * 3.2;
+      }
+      v = v < 0 ? 0 : v > TOP - 1.2 ? TOP - 1.2 : v;
+      const i = v | 0;
+      px[at[k]] = RAMP[v - i > cut[k] ? i + 1 : i];
     }
 
-    for (const f of flowers) {
-      let turned = f.seed < base, hop = 0, lean = 0;
+    // Past the horizon the wave runs on through the light around the sun.
+    if (speed && front > 0.66) {
+      const r = ((front - 0.66) / 0.34) * 0.72 - 0.06, power = Math.min(1, Math.abs(speed) * BACK) * 1.5;
+      for (let k = 0; k < haloAt.length; k++) {
+        const q = ((haloFar[k] - r) * Math.sign(speed)) / 0.045;
+        if (q <= -8 || q >= 3) continue;
+        const v = clamp(halo[k] - WAVE[((q + 8) * 32) | 0] * power, 0, TOP), i = v | 0, spot = haloAt[k];
+        px[spot] = RAMP[v - i > seam(spot % W, (spot / W) | 0) ? i + 1 : i];
+      }
+    }
+    let changing = false;
+    for (const p of plants) {
+      const to = (front === 1 || p.away < edge) && front > 0 ? 1 : 0;
+      if (p.mix !== to) {
+        if (p.mix === 1 - to && !still && p.size > 5 && Math.random() < 0.55) shed(p, 1 - to, 1 + (p.size > 14 ? 1 : 0));
+        const step = dt * (still ? 2 + 3 * p.seed : 3.4);
+        p.mix = to ? Math.min(1, p.mix + step) : Math.max(0, p.mix - step);
+        changing = true;
+      }
+      let lift = 0, push = 0;
       for (const r of rings) {
-        const dx = f.wx - r.x, dist = Math.hypot(dx, f.z - r.z);
-        const gap = (dist - r.radius) / r.width;
-        const ring = Math.exp(-gap * gap) * r.power;
-        hop += ring;
-        lean += (ring * dx) / Math.max(dist, 0.3);
-        if (r.target >= 0 && gap + (f.seed - 0.5) * 0.8 < 0) turned = r.target === 1;
+        const d = r.turn ? p.away : Math.hypot(p.x - r.x, p.z - r.z);
+        const h = wave(((d - r.r) * r.way) / r.wide) * r.power;
+        lift += h;
+        push += (h * r.way * (p.x - (r.turn ? 0 : r.x))) / Math.max(d, 0.4);
       }
-      const c = turned ? GOLD : PALE;
-      const head = HEADS[f.kind];
-      const size = head.length;
-      const wind = calm.matches ? 0 : Math.sin(t * 0.9 + f.wx * 0.9 + f.z * 0.5) * 0.9 + Math.sin(t * 2.1 + f.seed * 30) * 0.35;
-      const bend = f.kind > 3 ? 0 : Math.round(wind * (f.kind < 2 ? 1 : 0.7) + lean * size * 0.35);
-      const stem = f.stem + Math.round(Math.min(hop, 1.2) * size * 0.55);
-      for (let i = 0; i < stem; i++) {
-        const k = i / stem, sx = f.x + Math.round(bend * k * k);
-        dot(sx, f.y - i, c.s);
+      const gust = still ? 0 : sin(p.windX - wx + ((sin(p.windZ + wz) * 220) | 0));
+      const pal = palette(lift > 0.5 ? 1 : lift < -0.5 ? -1 : 0, p.haze, Math.round(p.mix * 3));
+      if (p.blades) {
+        const sway = gust * 0.16 + push * 0.3, rise = Math.round(lift * 2), d = p.art.dots, tall = p.art.h;
+        for (const b of p.blades) for (let i = 0; i < b.h + rise; i++) {
+          const k = i / b.h;
+          dot(p.sx + b.dx + Math.round((b.lean + sway * b.h) * k * k), p.y - i, pal[p.dim ? DIM : k > 0.7 ? LIT : k > 0.35 ? MID : STEM]);
+        }
+        for (let i = 0; i < d.length; i += 3) {
+          const k = -d[i + 1] / tall;
+          dot(p.sx + d[i] + Math.round(sway * tall * k * k * 1.3), p.y + d[i + 1] - (k > 0.5 ? Math.max(0, rise) : 0), pal[d[i + 2]]);
+        }
+        continue;
       }
-      if (f.kind < 2) {
-        const at = f.y - Math.round(stem * 0.3);
-        LEAF.forEach((row, ry) => [...row].forEach((ch, rx) => {
-          if (ch === 'l' && (f.kind === 0 || rx > 1)) dot(f.x + f.side * (5 - rx), at - 2 + ry, c.l);
-        }));
+      const reach = p.size > 14 ? 2.2 : p.size > 6 ? 1.3 : 0;
+      const bend = Math.round((gust * 0.8 + 0.25 * (still ? 0 : sin((t * 260 + p.seed * 4096) | 0))) * reach + push * p.size * 0.3);
+      const stem = Math.max(1, p.stem + Math.round(lift * Math.min(p.size * 0.35, 6))), arc = bend + p.curve;
+      if (p.size >= 4) for (let i = 0; i < stem; i++) {
+        const k = i / stem, x = p.sx + Math.round(arc * k * k);
+        dot(x, p.y - i, pal[p.size > 11 ? SHADE : STEM]);
+        if (p.size > 20) dot(x - 1, p.y - i, pal[k > 0.9 ? SHADE : STEM]);
       }
-      const left = f.x + bend - (head[0].length >> 1), top = f.y - stem - size + (size >> 2);
-      for (let y = 0; y < size; y++) for (let x = 0; x < head[y].length; x++) {
-        const ch = head[y][x];
-        if (ch !== '.') dot(left + x, top + y, c[ch]);
+      if (p.size > 11) for (const [turn, up, name] of p.size > 30 ? TALL_LEAVES : p.size > 20 ? LEAVES : SMALL_LEAVES) {
+        const side = turn * p.side, leaf = ART[name][side > 0 ? 0 : 1], d = leaf.dots, rise = Math.round(up * stem);
+        const x = p.sx + Math.round(arc * up * up) + (side > 0 ? (leaf.w >> 1) + 1 : -((leaf.w - 1) >> 1) - 1);
+        if (rise > 2) for (let i = 0; i < d.length; i += 3) dot(x + d[i], p.y - rise + d[i + 1], pal[d[i + 2]]);
       }
+      const dots = p.art.dots, x = p.sx + Math.round(arc), y = p.y - stem;
+      if (x > 24 && x < W - 24 && y > 34 && y < H - 1) for (let i = 0; i < dots.length; i += 3) px[(y + dots[i + 1]) * W + x + dots[i]] = pal[dots[i + 2]];
+      else for (let i = 0; i < dots.length; i += 3) dot(x + dots[i], y + dots[i + 1], pal[dots[i + 2]]);
+    }
+    if (!still && Math.random() < dt * 0.7) shed(plants[(plants.length * (0.5 + 0.5 * Math.random())) | 0], front === 1 ? 1 : 0, 1);
+    petals = petals.filter((f) => (f.age += dt) < f.life);
+    for (const f of petals) {
+      f.vx -= f.vx * dt * 1.8;
+      f.vy += (5 - f.vy) * dt * 1.8;
+      f.x += (f.vx + 7 + 6 * Math.sin(f.age * 4 + f.spin)) * f.near * dt;
+      f.y += f.vy * f.near * dt;
+      const shape = f.near < 0.45 || f.life - f.age < 0.25 ? 3 : ((f.age * 5 + f.spin) | 0) % 3;
+      const x = Math.round(f.x), y = Math.round(f.y);
+      if (y > sky - 14) for (const [dx, dy, k] of FLUTTER[shape]) dot(x + dx, y + dy, palette(0, 0, f.stage)[k]);
     }
     ctx.putImageData(image, 0, 0);
     canvas.classList.add('ready');
-    if (!calm.matches || base !== goal) wake();
+    if (!still || changing || front !== goal) wake();
   }
   function wake(fresh) {
     if (fresh) last = 0;
     if (!frame && visible) frame = requestAnimationFrame(draw);
   }
 
-  function ripple(x, z, target) {
-    if (calm.matches) return wake();
-    if (ripples.length === MAX) {
-      // Drop the oldest touch first, so a color change is never cut short.
-      const i = ripples.findIndex((r) => r.target < 0);
-      const [gone] = ripples.splice(Math.max(i, 0), 1);
-      if (gone.target >= 0) base = gone.target;
-    }
-    ripples.push({ x, z, target, start: now() });
-    wake();
-  }
-
   resize();
   new ResizeObserver(resize).observe(canvas.parentElement);
+  document.fonts?.ready.then(resize);
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; wake(); }).observe(canvas);
-  calm.addEventListener('change', () => { ripples = []; base = goal; wake(); });
+  calm.addEventListener('change', () => wake());
 
   return {
-    turn(on) { goal = on ? 1 : 0; ripple(0, 3.6, goal); },
+    turn(on) { goal = on ? 1 : 0; wake(); },
     touch(clientX, clientY) {
       const b = canvas.getBoundingClientRect();
-      const x = (clientX - b.left) / scale, y = (clientY - b.top) / scale;
-      if (y < sky + 3) return; // the sky
-      const z = depth(y);
-      ripple(across(x, z), z, -1);
+      const x = Math.floor((clientX - b.left) / scale), y = Math.floor((clientY - b.top) / scale);
+      if (calm.matches || x < 0 || x >= W || y < 0 || y >= H || !worldZ[y * W + x]) return;
+      const z = worldZ[y * W + x], wx = ((x + 0.5 - W / 2) * z) / focal;
+      if (waves.length === TOUCHES) waves.shift();
+      waves.push({ x: wx, z, away: Float32Array.from(at, (_, k) => Math.hypot(landX[k] - wx, landZ[k] - z)), start: performance.now() / 1000 });
+      wake();
     },
   };
 }

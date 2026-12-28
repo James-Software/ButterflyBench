@@ -38,7 +38,12 @@ body {
   height: 100svh;
   min-height: 640px;
   overflow: hidden;
-  background: linear-gradient(#fff 53%, #ffeb97 84%, #fff);
+  /* The scene in flat color, for the moment before the canvas draws or when it can't. */
+  --sun: min(37.5svh, 62vw);
+  background:
+    linear-gradient(transparent 56.5%, #ffe27a 56.5%, #fcc522),
+    radial-gradient(circle at 50% calc(var(--sun) - 1.2svh), #fff var(--sun), transparent calc(var(--sun) + 1px)),
+    #ffeda3;
 }
 #field {
   position: absolute;
@@ -55,15 +60,17 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: clamp(40px, 9svh, 104px) 24px 0;
+  padding: clamp(28px, calc((56svh - 408px) / 2), 180px) 24px 0;
   text-align: center;
   pointer-events: none;
 }
 .sky button { pointer-events: auto; }
-h1 { font: 500 clamp(48px, 6.4vw, 80px)/1 "Pixelify Sans", "Instrument Sans", sans-serif; letter-spacing: -0.02em; }
+/* The mark is the one pure black on the page. */
+.mark { display: block; width: 48px; height: 48px; margin-bottom: 18px; }
+h1 { font: 500 clamp(48px, min(6.4vw, 9.4svh), 80px)/1 "Pixelify Sans", "Instrument Sans", sans-serif; letter-spacing: -0.02em; }
 .lede { max-width: 26em; margin-top: 16px; font-size: clamp(17px, 1.5vw, 20px); line-height: 1.45; color: var(--soft); text-wrap: balance; }
 
-.facts { display: grid; grid-template-columns: repeat(4, 116px); margin-top: clamp(28px, 5svh, 52px); }
+.facts { display: grid; grid-template-columns: repeat(4, 116px); margin-top: clamp(24px, 4.4svh, 48px); }
 .facts dt { font-size: 14px; color: var(--soft); }
 .facts dd { display: grid; justify-items: center; font-size: 20px; font-weight: 500; letter-spacing: -0.015em; }
 .facts dd span {
@@ -81,7 +88,7 @@ h1 { font: 500 clamp(48px, 6.4vw, 80px)/1 "Pixelify Sans", "Instrument Sans", sa
 
 button {
   display: grid;
-  margin-top: clamp(20px, 3.4svh, 34px);
+  margin-top: clamp(20px, 3.2svh, 32px);
   position: relative;
   isolation: isolate;
   padding: 12px 24px;
@@ -95,14 +102,18 @@ button {
   -webkit-tap-highlight-color: transparent;
   transition: transform 160ms var(--ease-out);
 }
-/* Corners cut in 4px steps, like the art. On ::before so the focus ring isn't clipped. */
+/* Corners cut in art pixels, whose size field.js sets. On ::before so the focus ring isn't clipped. */
 button::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
   background: var(--yellow);
-  clip-path: polygon(0 8px, 4px 8px, 4px 4px, 8px 4px, 8px 0, calc(100% - 8px) 0, calc(100% - 8px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 8px, 100% 8px, 100% calc(100% - 8px), calc(100% - 4px) calc(100% - 8px), calc(100% - 4px) calc(100% - 4px), calc(100% - 8px) calc(100% - 4px), calc(100% - 8px) 100%, 8px 100%, 8px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 8px), 0 calc(100% - 8px));
+  --in: calc(100% - var(--px, 3px));
+  --in2: calc(100% - 2 * var(--px, 3px));
+  --out: var(--px, 3px);
+  --out2: calc(2 * var(--px, 3px));
+  clip-path: polygon(0 var(--out2), var(--out) var(--out2), var(--out) var(--out), var(--out2) var(--out), var(--out2) 0, var(--in2) 0, var(--in2) var(--out), var(--in) var(--out), var(--in) var(--out2), 100% var(--out2), 100% var(--in2), var(--in) var(--in2), var(--in) var(--in), var(--in2) var(--in), var(--in2) 100%, var(--out2) 100%, var(--out2) var(--in), var(--out) var(--in), var(--out) var(--in2), 0 var(--in2));
   transition: background-color 160ms ease;
 }
 button span { grid-area: 1 / 1; transition: opacity 180ms var(--ease-out), filter 180ms var(--ease-out); }
@@ -150,6 +161,14 @@ a { color: inherit; text-decoration: underline; text-decoration-color: var(--yel
 }
 @media (max-width: 560px) {
   .facts { grid-template-columns: repeat(2, 132px); row-gap: 12px; }
+}
+/* Short screens: keep the button clear of the field. */
+@media (max-height: 680px) {
+  .sky { padding-top: 18px; }
+  .mark { width: 44px; height: 44px; margin-bottom: 12px; }
+  .facts { margin-top: 18px; row-gap: 8px; }
+  .lede { margin-top: 12px; }
+  button { margin-top: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .facts dd span, .moved .was, .now { transform: none; }
