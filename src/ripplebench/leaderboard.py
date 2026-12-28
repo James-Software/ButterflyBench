@@ -10,6 +10,14 @@ def _pct(x) -> str:
     return "–" if x is None else f"{100 * x:.1f}"
 
 
+def label(s: dict) -> str:
+    """System name plus any non-default adapter options, so variants are distinct."""
+    opts = s.get("adapter_options") or {}
+    if not opts:
+        return s["system"]
+    return f"{s['system']} ({', '.join(f'{k}={v}' for k, v in sorted(opts.items()))})"
+
+
 def collect(results_dir: str | Path) -> list[dict]:
     out = []
     for f in sorted(Path(results_dir).glob("*/summary.json")):
@@ -46,7 +54,7 @@ def render(summaries: list[dict], floors: dict[str, float | None] | None = None)
             hop = _ripple_by_hop(s)
             who = s.get("reader") if s.get("answer_mode") == "reader" else "system itself"
             lines.append(
-                f"| {s['system']} | {s['split']} | {who} | **{_pct(s.get('ripple_score'))}**{ci_txt} | "
+                f"| {label(s)} | {s['split']} | {who} | **{_pct(s.get('ripple_score'))}**{ci_txt} | "
                 f"{_pct(fam.get('direct'))} | {_pct(hop.get(1))} | {_pct(hop.get(2))} | "
                 f"{_pct(fam.get('invalidated'))} | {_pct(fam.get('stable'))} | {_pct(fam.get('reversal'))} | "
                 f"{_pct(s['overall'].get('stale_rate'))} | {s['n_probes']} |"
@@ -77,7 +85,7 @@ def render(summaries: list[dict], floors: dict[str, float | None] | None = None)
         for s in sorted(context_only, key=lambda s: -(s["overall"].get("evidence_recall") or 0)):
             o = s["overall"]
             lines.append(
-                f"| {s['system']} | {s['split']} | {_pct(o.get('evidence_recall'))} | "
+                f"| {label(s)} | {s['split']} | {_pct(o.get('evidence_recall'))} | "
                 f"{_pct(o.get('stale_contamination'))} | {s['n_probes']} |"
             )
         lines.append("")

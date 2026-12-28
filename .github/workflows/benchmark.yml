@@ -76,6 +76,9 @@ jobs:
       - name: Leaderboard for this run
         if: always()
         run: mkdir -p results && ripplebench leaderboard results --no-floors --out results/LEADERBOARD.md && cat results/LEADERBOARD.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Print summary
+        if: always()
+        run: for f in results/*/summary.json; do [ -f "$f" ] && { echo "== $f"; cat "$f"; echo; }; done; true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
