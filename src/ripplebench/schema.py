@@ -128,7 +128,7 @@ class Scenario:
         return "\n\n".join(s.transcript() for s in self.sessions)
 
 
-SPLITS = ("dev", "test", "handwritten", "mini")
+SPLITS = ("dev", "test", "handwritten", "mini", "long")
 
 
 def load_scenarios(path: str | Path) -> list[Scenario]:
