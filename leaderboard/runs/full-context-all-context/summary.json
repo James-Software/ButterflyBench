@@ -1,0 +1,125 @@
+{
+  "n_probes": 2926,
+  "n_scenarios": 372,
+  "overall": {
+    "n": 2926,
+    "evidence_recall": 1.0,
+    "stale_contamination": 1.0
+  },
+  "by_kind": {
+    "direct": {
+      "n": 372,
+      "evidence_recall": 1.0,
+      "stale_contamination": null
+    },
+    "invalidated": {
+      "n": 516,
+      "evidence_recall": 1.0,
+      "stale_contamination": 1.0
+    },
+    "ripple": {
+      "n": 929,
+      "evidence_recall": 1.0,
+      "stale_contamination": 1.0
+    },
+    "stable": {
+      "n": 1109,
+      "evidence_recall": 1.0,
+      "stale_contamination": null
+    }
+  },
+  "by_hop": {
+    "0": {
+      "n": 1306,
+      "evidence_recall": 1.0,
+      "stale_contamination": null
+    },
+    "1": {
+      "n": 1296,
+      "evidence_recall": 1.0,
+      "stale_contamination": 1.0
+    },
+    "2": {
+      "n": 324,
+      "evidence_recall": 1.0,
+      "stale_contamination": 1.0
+    }
+  },
+  "by_family": {
+    "direct": {
+      "n": 372,
+      "evidence_recall": 1.0,
+      "stale_contamination": null
+    },
+    "ripple": {
+      "n": 1445,
+      "evidence_recall": 1.0,
+      "stale_contamination": 1.0
+    },
+    "stable": {
+      "n": 1109,
+      "evidence_recall": 1.0,
+      "stale_contamination": null
+    }
+  },
+  "by_domain": {
+    "diet_change": {
+      "n": 483,
+      "evidence_recall": 1.0,
+      "stale_contamination": 1.0
+    },
+    "job_change": {
+      "n": 478,
+      "evidence_recall": 1.0,
+      "stale_contamination": 1.0
+    },
+    "relocation_intl": {
+      "n": 505,
+      "evidence_recall": 1.0,
+      "stale_contamination": 1.0
+    },
+    "relocation_us": {
+      "n": 485,
+      "evidence_recall": 1.0,
+      "stale_contamination": 1.0
+    },
+    "schedule_change": {
+      "n": 511,
+      "evidence_recall": 1.0,
+      "stale_contamination": 1.0
+    },
+    "transport_change": {
+      "n": 464,
+      "evidence_recall": 1.0,
+      "stale_contamination": 1.0
+    }
+  },
+  "by_update_style": {
+    "chain": {
+      "n": 750,
+      "evidence_recall": 1.0,
+      "stale_contamination": 1.0
+    },
+    "explicit": {
+      "n": 724,
+      "evidence_recall": 1.0,
+      "stale_contamination": 1.0
+    },
+    "implicit": {
+      "n": 723,
+      "evidence_recall": 1.0,
+      "stale_contamination": 1.0
+    },
+    "reversal": {
+      "n": 729,
+      "evidence_recall": 1.0,
+      "stale_contamination": null
+    }
+  },
+  "system": "full-context",
+  "split": "all",
+  "answer_mode": "context",
+  "reader": null,
+  "run_id": "full-context-all-context",
+  "errors": 0
+}

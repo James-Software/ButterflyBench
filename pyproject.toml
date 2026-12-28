@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ripplebench"
+version = "0.1.0"
+description = "A benchmark for how AI agent memory handles changing facts and their knock-on effects."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = []
+
+[project.optional-dependencies]
+cognee = ["cognee>=1.6,<2"]
+mem0 = ["mem0ai>=2.2,<3"]
+zep = ["zep-cloud>=4.2,<5"]
+letta = ["letta-client>=1.12,<2"]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+ripplebench = "ripplebench.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+ignore = ["E501"]
