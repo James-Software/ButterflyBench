@@ -26,6 +26,15 @@ FIRST_NAMES = (
     "Jasper", "Talia", "Emeka", "Signe", "Bruno", "Keiko", "Daniel", "Farah", "Wes", "Lucia",
 )
 
+# Conventionally female names from FIRST_NAMES, used for a "sister" so the
+# name and the relation agree (no sister called Bruno).
+FEMALE_NAMES = (
+    "Aisha", "Priya", "Olivia", "Sofia", "Mei", "Hannah", "Zara", "Amara", "Fatima", "Ines",
+    "Chloe", "Leila", "Nadia", "Grace", "Elena", "Freya", "Anika", "Maya", "Imani", "Rosa",
+    "Clara", "Sana", "Lina", "Ayumi", "Nia", "Julia", "Esther", "Ingrid", "Mira", "Adaeze",
+    "Talia", "Signe", "Keiko", "Farah", "Lucia",
+)
+
 SURNAMES = (
     "Alvarez", "Okafor", "Lindqvist", "Nakamura", "Patel", "Brennan", "Haddad", "Kowalski",
     "Moreau", "Osei", "Reyes", "Sato", "Whitfield", "Abernathy", "Castellanos", "Duarte",
@@ -321,6 +330,8 @@ MOVE_EXPLICIT = (
     "Guess what? I packed up and moved to {new}. {old} is officially in the rearview.",
     "So I finally did it. I moved out of {old} and I live in {new} now.",
     "Heads up for future chats: I live in {new} now. Moved from {old} at the start of the month.",
+    "Life update: I moved to {new} last week, and I live there now!",
+    "New city for me: I officially moved to {new} this month.",
 )
 MOVE_EXPLICIT_ACK = (
     "Congratulations on the move to {new}! How's it going so far?",
@@ -371,7 +382,7 @@ MOVE_CHAIN_B = (
     "Update: I've moved again. Said goodbye to {mid}, and now I live in {new}.",
 )
 MOVE_CHAIN_B_ACK = (
-    "Another move! Welcome to {new}. I hope this one sticks.",
+    "Welcome to {new}. I hope this one sticks.",
     "Thanks for the update. {new} it is!",
 )
 
@@ -382,6 +393,8 @@ JOB_EXPLICIT = (
     "Quick update: I don't work at {old} anymore. I just joined {new}.",
     "Today was my first day at {new}! Saying goodbye to {old} was bittersweet.",
     "I switched jobs: {old} is behind me and I'm now at {new}.",
+    "Big career news: I started a new job at {new} this week!",
+    "Quick update: I changed jobs. I work at {new} now.",
 )
 JOB_EXPLICIT_ACK = (
     "Congratulations on the new job at {new}! How was the first day?",
@@ -418,7 +431,7 @@ JOB_CHAIN_B = (
     "Job update, again: {mid} wasn't a fit, so I moved on and I'm now at {new}.",
     "I changed jobs once more. Left {mid}, and as of this week I work at {new}.",
 )
-JOB_CHAIN_B_ACK = ("Thanks for the update. Good luck at {new}!", "Another change! I hope {new} is a better fit.")
+JOB_CHAIN_B_ACK = ("Thanks for the update. Good luck at {new}!", "I hope {new} is a better fit.")
 
 # ---------------------------------------------------------------- diet
 
@@ -525,7 +538,7 @@ TRANSPORT_CHAIN_B = (
     "Commute changed again: {cause}, and {now}.",
     "Another commute update. {Cause}, so {now}.",
 )
-TRANSPORT_CHAIN_B_ACK = ("Thanks for the update!", "Another change! Noted.")
+TRANSPORT_CHAIN_B_ACK = ("Thanks for the update!", "Noted, thanks for letting me know.")
 
 # ---------------------------------------------------------------- schedule
 
@@ -560,4 +573,4 @@ SHIFT_REVERSAL_B = ("Good news: the switch got cancelled, so I'm staying on {old
 SHIFT_REVERSAL_B_ACK = ("Got it, thanks for the update.", "Nice, that keeps things simple.")
 SHIFT_CHAIN_B = ("Schedule changed again: they moved me to {new_say}.",
                  "Another shift change! I'm on {new_say} now.")
-SHIFT_CHAIN_B_ACK = ("Another change! Thanks for the update.", "Noted. Hope this one sticks.")
+SHIFT_CHAIN_B_ACK = ("Thanks for the update. I hope the new hours suit you.", "Noted. Hope this one sticks.")

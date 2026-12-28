@@ -78,6 +78,9 @@ class Probe:
     # Dependency path from the root fact, e.g. ["home.city", "home.timezone"].
     path: list[str] = field(default_factory=list)
     note: str = ""
+    # For forced-choice questions: every option the question names, gold
+    # included. Used to correct accuracy for guessing (1 / len(options)).
+    options: list[str] = field(default_factory=list)
 
 
 @dataclass

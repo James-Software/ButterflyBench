@@ -166,9 +166,10 @@ task ids are kept in `adapter.last_ingest`.
 - `context_mode="edges"` (default): `graph.search_edges(graph_uuid,
   query=question, page_size=top_k)` (the user's graph; `top_k` default 10,
   optional `reranker`). Each edge is rendered as `- fact (valid from
-  YYYY-MM-DD)`. Edges with `invalid_at` or `expired_at` set are skipped, unless
-  `include_invalid=True`, which keeps them as `- fact (valid A to B) [no longer
-  true]`.
+  YYYY-MM-DD)`. Edges with `invalid_at` or `expired_at` set are kept by
+  default as `- fact (valid A to B) [no longer true]`, so the reader can see
+  what Zep marked as changed (this matters for reversals, where a cancelled
+  plan's edges are the ones invalidated). `include_invalid=False` skips them.
 - `context_mode="thread"`: `thread.get_context(latest_thread_uuid).context`,
   Zep's own context block for the most recent thread.
 

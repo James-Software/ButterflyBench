@@ -151,8 +151,7 @@ class LettaAdapter(MemoryAdapter):
             content = (getattr(r, "content", None) or "").strip()
             if not content:
                 continue
-            ts = getattr(r, "timestamp", None)
-            out.append(f"{content} (saved {str(ts)[:10]})" if ts else content)
+            out.append(content)  # creation time is the run date, not the story date, so leave it out
         return out
 
     def _ask(self, question: str) -> str | None:

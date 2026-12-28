@@ -19,35 +19,50 @@ def collect(results_dir: str | Path) -> list[dict]:
     return out
 
 
-def render(summaries: list[dict]) -> str:
+INTRO = (
+    "RippleScore is the harmonic mean of five family scores: the changed fact itself (direct), "
+    "facts whose new value follows from it (ripple), facts it makes unknown (invalidated), facts "
+    "it should leave alone (stable), and dependent facts when a change is called off (reversal). "
+    "Forced-choice questions are corrected for guessing, so a coin flip scores 0 on them. The "
+    "harmonic mean is low whenever any family is low, so a system has to handle all five. "
+    "Stale is the share of answers that repeat an out-of-date value (lower is better)."
+)
+
+
+def render(summaries: list[dict], floors: dict[str, float | None] | None = None) -> str:
     answered = [s for s in summaries if s.get("answer_mode") in ("reader", "native")]
     context_only = [s for s in summaries if s.get("answer_mode") == "context"]
-    lines = ["# RippleBench leaderboard", ""]
-    lines += [
-        "RippleScore is the mean of three accuracies: the changed fact itself (direct), "
-        "facts that should change because of it (ripple, pooling derived and invalidated "
-        "facts), and facts that should not change (stable). Stale is the share of answers "
-        "that repeat an out-of-date value. Higher is better except for Stale.",
-        "",
-    ]
+    lines = ["# RippleBench leaderboard", "", INTRO, ""]
     if answered:
         lines += [
-            "| System | Split | Answered by | RippleScore (95% CI) | Direct | Ripple hop 1 | Ripple hop 2 | Invalidated | Stable | Stale | Probes |",
-            "|---|---|---|---|---|---|---|---|---|---|---|",
+            "| System | Split | Answered by | RippleScore (95% CI) | Direct | Ripple hop 1 | Ripple hop 2 | "
+            "Invalidated | Stable | Reversal | Stale | Questions |",
+            "|---|---|---|---|---|---|---|---|---|---|---|---|",
         ]
         for s in sorted(answered, key=lambda s: -(s.get("ripple_score") or 0)):
-            kind = s.get("by_kind", {})
+            fam = s.get("family_scores", {})
             ci = s.get("ripple_score_ci95")
             ci_txt = f" ({_pct(ci[0])}–{_pct(ci[1])})" if ci else ""
-            ripple_by_hop = _ripple_by_hop(s)
+            hop = _ripple_by_hop(s)
             who = s.get("reader") if s.get("answer_mode") == "reader" else "system itself"
             lines.append(
                 f"| {s['system']} | {s['split']} | {who} | **{_pct(s.get('ripple_score'))}**{ci_txt} | "
-                f"{_pct(kind.get('direct', {}).get('accuracy'))} | {_pct(ripple_by_hop.get(1))} | "
-                f"{_pct(ripple_by_hop.get(2))} | {_pct(kind.get('invalidated', {}).get('accuracy'))} | "
-                f"{_pct(kind.get('stable', {}).get('accuracy'))} | {_pct(s['overall'].get('stale_rate'))} | "
-                f"{s['n_probes']} |"
+                f"{_pct(fam.get('direct'))} | {_pct(hop.get(1))} | {_pct(hop.get(2))} | "
+                f"{_pct(fam.get('invalidated'))} | {_pct(fam.get('stable'))} | {_pct(fam.get('reversal'))} | "
+                f"{_pct(s['overall'].get('stale_rate'))} | {s['n_probes']} |"
             )
+        lines += ["", "Family scores are guess-corrected and clamped to 0–100.", ""]
+    if floors:
+        lines += [
+            "## Reference floors",
+            "",
+            "What fixed answering rules score on the full dataset, using the question labels instead of "
+            "memory. Every real system should beat these.",
+            "",
+            "| Rule | RippleScore |",
+            "|---|---|",
+        ]
+        lines += [f"| {name} | {_pct(v)} |" for name, v in floors.items()]
         lines.append("")
     if context_only:
         lines += [
@@ -56,7 +71,7 @@ def render(summaries: list[dict]) -> str:
             "Evidence recall: retrieved memory contains the current fact a question depends on. "
             "Stale contamination: retrieved memory contains an out-of-date fact (lower is better).",
             "",
-            "| System | Split | Evidence recall | Stale contamination | Probes |",
+            "| System | Split | Evidence recall | Stale contamination | Questions |",
             "|---|---|---|---|---|",
         ]
         for s in sorted(context_only, key=lambda s: -(s["overall"].get("evidence_recall") or 0)):

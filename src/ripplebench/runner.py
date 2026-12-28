@@ -136,6 +136,8 @@ def run_benchmark(
             "reader": config.reader if config.answer_mode == "reader" else None,
             "run_id": config.run_id,
             "errors": errors,
+            "reader_model_version": getattr(reader, "model_version", None),
+            "adapter_options": config.adapter_options,
         }
     )
     (run_dir / "summary.json").write_text(json.dumps(summary, indent=2))
@@ -174,6 +176,7 @@ def _run_scenario(adapter: MemoryAdapter, scn: Scenario, config: RunConfig, read
             "answers": probe.answers,
             "stale": probe.stale,
             "expects_unknown": probe.expects_unknown,
+            "n_options": len(probe.options),
             "context": res.context[:CONTEXT_CHARS_SAVED],
             "context_chars": len(res.context),
             "has_stale_evidence": bool(probe.stale_evidence),
@@ -200,6 +203,7 @@ def rescore(run_dir: str | Path) -> dict:
         probe = Probe(
             id=r["probe_id"], question=r["question"], kind=r["kind"], hop=r["hop"],
             answers=r["answers"], stale=r["stale"], expects_unknown=r["expects_unknown"],
+            options=["?"] * r.get("n_options", 0),
         )
         if answered:
             r["outcome"] = score_answer(probe, r.get("answer"))
