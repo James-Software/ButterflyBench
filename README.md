@@ -122,7 +122,17 @@ Retrieval only, no LLM involved. "Current" is evidence recall (the retrieved mem
 | bm25 (top 8) | 53.7% / 74.0% | 43.7% / 68.1% |
 | recency (last 8 turns) | 42.3% / 2.6% | 0.0% / 0.0% |
 
-Two things show already. Keyword search finds a stale fact more often than the current one: a question about a time zone matches the turn where the old zone was stated, not the turn where the user moved. And Cognee's vector layer (run with no key, on GitHub's machines) finds the current fact almost every time but brings the stale one along almost every time too, so telling old from new is left to whatever reads the memory. Whether Cognee's knowledge graph does better is the main open question; that run needs an LLM key. Full results: [LEADERBOARD.md](LEADERBOARD.md).
+Two things show already. Keyword search finds a stale fact more often than the current one: a question about a time zone matches the turn where the old zone was stated, not the turn where the user moved. And Cognee's vector layer (run with no key, on GitHub's machines) finds the current fact almost every time but brings the stale one along almost every time too.
+
+**First full Cognee run** (knowledge graph on, mini split, 24 scenarios, DeepSeek V4.1 Flash through OpenRouter for both Cognee and the reader): RippleScore **45.6** (95% interval 13–68, wide because mini is small).
+
+| Direct | Ripple hop 1 | Ripple hop 2 | Invalidated | Stable | Reversal |
+|---|---|---|---|---|---|
+| 100% | 86% | 57% | 16% | 98% | 88% |
+
+Cognee always learns the fact it was told, and mostly works out one-step consequences. But when a change makes an old detail unknown (a commute, a manager's name, a usual order), it repeated the old detail for 75% of those questions. That is the main ripple failure RippleBench is built to find.
+
+Full results: [LEADERBOARD.md](LEADERBOARD.md).
 
 ## How RippleBench relates to other work
 
