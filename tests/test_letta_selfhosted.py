@@ -216,7 +216,7 @@ def test_selfhosted_flow(monkeypatch, fake_sdk):
     a = get_adapter("letta-selfhosted", run_id="r1", llm="openrouter:deepseek/deepseek-v4.1-flash", native=True)
     a.setup()
     (c,) = FakeLetta.instances
-    assert c.init_kwargs == {"base_url": "http://localhost:8283"}  # the key never goes to the Letta client
+    assert c.init_kwargs == {"base_url": "http://localhost:8283", "api_key": "ripplebench-local"}  # the key never goes to the Letta client
     emb_url = a.embedding_endpoint
     assert emb_url.startswith("http://127.0.0.1:") and emb_url.endswith("/v1")
     # the local embeddings server really answers, in OpenAI's format
@@ -268,7 +268,7 @@ def test_selfhosted_options(monkeypatch, fake_sdk):
     a.start_scenario(make_scenario())
     a.teardown()
     create = FakeLetta.instances[0].calls[0][1]
-    assert FakeLetta.instances[0].init_kwargs == {"base_url": "http://127.0.0.1:9999"}
+    assert FakeLetta.instances[0].init_kwargs == {"base_url": "http://127.0.0.1:9999", "api_key": "ripplebench-local"}
     assert "tools" not in create
     llm = create["llm_config"]
     assert (llm["context_window"], llm["temperature"], llm["max_tokens"]) == (64000, 0.2, 2048)
