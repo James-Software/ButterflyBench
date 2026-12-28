@@ -579,3 +579,21 @@ def test_zep_keeps_invalid_edges_by_default(fake_zep):
     a.setup()
     (res,) = drive(a, make_scenario())
     assert "[no longer true]" in res.context and "Boston" in res.context
+
+
+def test_cognee_chunks_pins_local_embeddings(monkeypatch):
+    import os
+
+    from ripplebench.adapters import get_adapter
+    from ripplebench.adapters.base import AdapterUnavailable
+
+    for k in ("EMBEDDING_PROVIDER", "EMBEDDING_MODEL", "EMBEDDING_DIMENSIONS"):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setenv("LLM_API_KEY", "sk-or-not-openai")
+    a = get_adapter("cognee", pipeline="chunks")
+    try:
+        a.setup()
+    except AdapterUnavailable:
+        pass  # cognee not installed here; the env is set before the import
+    assert os.environ["EMBEDDING_PROVIDER"] == "fastembed"
+    assert os.environ["EMBEDDING_MODEL"] == "perplexity-ai/pplx-embed-v1-0.6b"

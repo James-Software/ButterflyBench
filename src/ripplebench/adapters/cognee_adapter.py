@@ -215,6 +215,11 @@ class CogneeAdapter(MemoryAdapter):
             os.environ.setdefault("ENABLE_BACKEND_ACCESS_CONTROL", "false")
         if self.llm:
             configure_openrouter_env(self.llm.split(":", 1)[1])
+        elif self.pipeline == "chunks":
+            # No LLM in this pipeline; keep embeddings local so Cognee never
+            # sends text to a hosted embedding API with whatever key is set.
+            for k, v in LOCAL_EMBEDDINGS.items():
+                os.environ.setdefault(k, v)
         self._track_llm_usage()
         try:
             import cognee  # noqa: PLC0415
