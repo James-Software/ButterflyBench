@@ -255,3 +255,32 @@ def test_reader_usage_is_summed():
     r._add_usage(100, 5)
     r._add_usage(50, None)
     assert r.usage == {"prompt_tokens": 150, "completion_tokens": 5, "calls": 2}
+
+
+def test_shards_partition_and_merge(tmp_path):
+    for i in (1, 2):
+        rc = cli_main(["run", "--system", "bm25", "--split", "mini", "--answer-mode", "context",
+                       "--shard", f"{i}/2", "--run-id", f"s{i}", "--out", str(tmp_path)])
+        assert rc == 0
+    a = {json.loads(x)["scenario_id"] for x in (tmp_path / "s1" / "records.jsonl").read_text().splitlines()}
+    b = {json.loads(x)["scenario_id"] for x in (tmp_path / "s2" / "records.jsonl").read_text().splitlines()}
+    assert a and b and not (a & b) and len(a | b) == 24
+    assert cli_main(["merge", str(tmp_path / "s1"), str(tmp_path / "s2"), "--out", str(tmp_path / "all")]) == 0
+    merged = json.loads((tmp_path / "all" / "summary.json").read_text())
+    assert merged["n_scenarios"] == 24 and merged["system"] == "bm25"
+
+
+def test_cognee_usage_callback_counts_tokens():
+    from types import SimpleNamespace
+
+    from ripplebench.adapters.cognee_adapter import CogneeAdapter
+
+    a = CogneeAdapter(pipeline="chunks")
+    a.usage = {"prompt_tokens": 0, "completion_tokens": 0, "calls": 0, "cost_usd": 0.0}
+    a._track_llm_usage()
+    cb = getattr(a, "_usage_callbacks", {}).get("success_callback")
+    if cb is None:  # litellm not installed here
+        return
+    cb({"response_cost": 0.5}, SimpleNamespace(usage={"prompt_tokens": 7, "completion_tokens": 3}), None, None)
+    assert a.usage == {"prompt_tokens": 7, "completion_tokens": 3, "calls": 1, "cost_usd": 0.5}
+    a.teardown()

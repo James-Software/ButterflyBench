@@ -138,6 +138,7 @@ def run_benchmark(
             "errors": errors,
             "reader_model_version": getattr(reader, "model_version", None),
             "reader_usage": getattr(reader, "usage", None),
+            "adapter_usage": getattr(adapter, "usage", None),
             "adapter_options": config.adapter_options,
         }
     )
@@ -217,4 +218,42 @@ def rescore(run_dir: str | Path) -> dict:
         if k in old:
             summary[k] = old[k]
     (run_dir / "summary.json").write_text(json.dumps(summary, indent=2))
+    return summary
+
+
+def merge_runs(run_dirs: list[str | Path], out_dir: str | Path) -> dict:
+    """Combine the records of several shard runs into one run and score it."""
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    records: list[dict] = []
+    seen: set[tuple[str, str]] = set()
+    meta: dict = {}
+    usage_r: dict = {}
+    usage_a: dict = {}
+    errors = 0
+    for d in run_dirs:
+        d = Path(d)
+        for r in _load_records(d / "records.jsonl"):
+            key = (r["scenario_id"], r["probe_id"])
+            if key not in seen:
+                seen.add(key)
+                records.append(r)
+        if (d / "summary.json").exists():
+            s = json.loads((d / "summary.json").read_text())
+            meta = meta or s
+            errors += s.get("errors") or 0
+            for src, acc in ((s.get("reader_usage"), usage_r), (s.get("adapter_usage"), usage_a)):
+                for k, v in (src or {}).items():
+                    acc[k] = round(acc.get(k, 0) + v, 6)
+    with open(out / "records.jsonl", "w", encoding="utf-8") as fh:
+        for r in records:
+            fh.write(json.dumps(r, ensure_ascii=False) + "\n")
+    answered = any("answer" in r for r in records)
+    summary = summarize(records, answered=answered)
+    for k in ("system", "split", "answer_mode", "reader", "reader_model_version", "adapter_options"):
+        if k in meta:
+            summary[k] = meta[k]
+    summary.update({"run_id": out.name, "errors": errors, "reader_usage": usage_r or None,
+                    "adapter_usage": usage_a or None, "merged_from": [Path(d).name for d in run_dirs]})
+    (out / "summary.json").write_text(json.dumps(summary, indent=2))
     return summary
