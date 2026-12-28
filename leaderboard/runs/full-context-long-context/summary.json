@@ -18,5 +18,6 @@
   "category": "method",
   "deployment": "method",
   "ceiling": true,
-  "is_ceiling": true
+  "is_ceiling": true,
+  "name": "Full conversation"
 }

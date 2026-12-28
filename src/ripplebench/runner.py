@@ -100,9 +100,10 @@ def cannot_run_summary(config: RunConfig, scenarios: list[Scenario], over: int) 
 def tag_summary(summary: dict) -> dict:
     """Add the fields the leaderboard and site group by: category (method or
     branded), deployment (method, self-hosted or hosted) and is_ceiling."""
-    from ripplebench.leaderboard import category, is_ceiling, kind
+    from ripplebench.leaderboard import category, display_name, is_ceiling, kind
 
     if "system" in summary:
+        summary["name"] = display_name(summary["system"])
         summary["category"] = category(summary)
         summary["deployment"] = kind(summary)
         summary["ceiling"] = summary["is_ceiling"] = is_ceiling(summary)

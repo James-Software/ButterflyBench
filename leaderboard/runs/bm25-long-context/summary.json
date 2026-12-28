@@ -140,5 +140,6 @@
   "category": "method",
   "deployment": "method",
   "ceiling": false,
-  "is_ceiling": false
+  "is_ceiling": false,
+  "name": "Keyword search (BM25)"
 }

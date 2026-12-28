@@ -246,5 +246,6 @@
   "category": "branded",
   "deployment": "self-hosted",
   "ceiling": false,
-  "is_ceiling": false
+  "is_ceiling": false,
+  "name": "Mem0"
 }

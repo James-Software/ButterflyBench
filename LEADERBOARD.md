@@ -6,24 +6,24 @@ RippleScore is the harmonic mean of five family scores: the changed fact itself 
 
 | System | Type | Split | Answered by | RippleScore (95% CI) | Direct | Ripple hop 1 | Ripple hop 2 | Invalidated | Stable | Reversal | Stale | Questions |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| full-context | method | long | openrouter:deepseek/deepseek-v4.1-flash | can't run | – | – | – | – | – | – | – | 419 |
-| full-context | method | mini | openrouter:deepseek/deepseek-v4.1-flash | **88.0** (81.2–93.8) | 100.0 | 77.3 | 86.4 | 75.0 | 96.9 | 91.7 | 1.6 | 188 |
+| Full conversation | method | long | openrouter:deepseek/deepseek-v4.1-flash | can't run | – | – | – | – | – | – | – | 419 |
+| Full conversation | method | mini | openrouter:deepseek/deepseek-v4.1-flash | **88.0** (81.2–93.8) | 100.0 | 77.3 | 86.4 | 75.0 | 96.9 | 91.7 | 1.6 | 188 |
 
 ## Memory systems
 
 | System | Type | Split | Answered by | RippleScore (95% CI) | Direct | Ripple hop 1 | Ripple hop 2 | Invalidated | Stable | Reversal | Stale | Questions |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| mem0-oss | self-hosted | mini | openrouter:deepseek/deepseek-v4.1-flash | **75.4** (59.3–85.6) | 95.8 | 81.8 | 31.8 | 59.4 | 90.6 | 95.8 | 6.4 | 188 |
-| cognee (llm=openrouter:deepseek/deepseek-v4.1-flash) | self-hosted | mini | openrouter:deepseek/deepseek-v4.1-flash | **45.6** (13.0–68.3) | 100.0 | 86.4 | 56.8 | 15.6 | 98.4 | 87.5 | 16.0 | 188 |
+| Mem0 | self-hosted | mini | openrouter:deepseek/deepseek-v4.1-flash | **75.4** (59.3–85.6) | 95.8 | 81.8 | 31.8 | 59.4 | 90.6 | 95.8 | 6.4 | 188 |
+| Cognee | self-hosted | mini | openrouter:deepseek/deepseek-v4.1-flash | **45.6** (13.0–68.3) | 100.0 | 86.4 | 56.8 | 15.6 | 98.4 | 87.5 | 16.0 | 188 |
 
 ## Plain methods
 
 | System | Type | Split | Answered by | RippleScore (95% CI) | Direct | Ripple hop 1 | Ripple hop 2 | Invalidated | Stable | Reversal | Stale | Questions |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| bm25 | method | long | openrouter:deepseek/deepseek-v4.1-flash | **0.0** (0.0–2.2) | 31.5 | 0.0 | 0.0 | 32.9 | 68.1 | 52.6 | 27.2 | 419 |
-| null | method | long | openrouter:deepseek/deepseek-v4.1-flash | **0.0** (0.0–0.0) | 0.0 | 0.0 | 0.0 | 100.0 | 0.0 | 0.0 | 0.0 | 419 |
-| bm25 | method | mini | openrouter:deepseek/deepseek-v4.1-flash | **0.0** (0.0–18.7) | 29.2 | 0.0 | 0.0 | 21.9 | 78.1 | 66.7 | 28.2 | 188 |
-| null | method | mini | openrouter:deepseek/deepseek-v4.1-flash | **0.0** (0.0–0.0) | 0.0 | 0.0 | 0.0 | 100.0 | 0.0 | 0.0 | 0.0 | 188 |
+| Keyword search (BM25) | method | long | openrouter:deepseek/deepseek-v4.1-flash | **0.0** (0.0–2.2) | 31.5 | 0.0 | 0.0 | 32.9 | 68.1 | 52.6 | 27.2 | 419 |
+| No memory | method | long | openrouter:deepseek/deepseek-v4.1-flash | **0.0** (0.0–0.0) | 0.0 | 0.0 | 0.0 | 100.0 | 0.0 | 0.0 | 0.0 | 419 |
+| Keyword search (BM25) | method | mini | openrouter:deepseek/deepseek-v4.1-flash | **0.0** (0.0–18.7) | 29.2 | 0.0 | 0.0 | 21.9 | 78.1 | 66.7 | 28.2 | 188 |
+| No memory | method | mini | openrouter:deepseek/deepseek-v4.1-flash | **0.0** (0.0–0.0) | 0.0 | 0.0 | 0.0 | 100.0 | 0.0 | 0.0 | 0.0 | 188 |
 
 Family scores are guess-corrected and clamped to 0–100.
 
@@ -45,13 +45,13 @@ Evidence recall: retrieved memory contains the current fact a question depends o
 
 | System | Type | Split | Evidence recall | Stale contamination | Questions |
 |---|---|---|---|---|---|
-| full-context | method | all | 100.0 | 94.7 | 2913 |
-| cognee (pipeline=chunks, top_k=8) | self-hosted | all | 99.9 | 94.7 | 2913 |
-| bm25 | method | all | 53.7 | 74.0 | 2913 |
-| recency | method | all | 42.3 | 2.6 | 2913 |
-| null | method | all | 0.0 | 0.0 | 2913 |
-| bm25 | method | long | 43.7 | 68.1 | 419 |
-| full-context | method | long | can't run | can't run | 419 |
-| null | method | long | 0.0 | 0.0 | 419 |
-| recency | method | long | 0.0 | 0.0 | 419 |
+| Full conversation | method | all | 100.0 | 94.7 | 2913 |
+| Cognee (pipeline=chunks, top_k=8) | self-hosted | all | 99.9 | 94.7 | 2913 |
+| Keyword search (BM25) | method | all | 53.7 | 74.0 | 2913 |
+| Recent turns | method | all | 42.3 | 2.6 | 2913 |
+| No memory | method | all | 0.0 | 0.0 | 2913 |
+| Keyword search (BM25) | method | long | 43.7 | 68.1 | 419 |
+| Full conversation | method | long | can't run | can't run | 419 |
+| No memory | method | long | 0.0 | 0.0 | 419 |
+| Recent turns | method | long | 0.0 | 0.0 | 419 |
 

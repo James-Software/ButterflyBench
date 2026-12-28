@@ -238,5 +238,6 @@
   "merged_from": [
     "shard-1",
     "shard-2"
-  ]
+  ],
+  "name": "No memory"
 }

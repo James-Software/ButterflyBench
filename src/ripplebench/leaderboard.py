@@ -10,12 +10,27 @@ def _pct(x) -> str:
     return "–" if x is None else f"{100 * x:.1f}"
 
 
+DISPLAY_NAMES = {
+    "null": "No memory", "full-context": "Full conversation", "recency": "Recent turns",
+    "bm25": "Keyword search (BM25)", "cognee": "Cognee", "mem0": "Mem0", "mem0-oss": "Mem0",
+    "zep": "Zep", "graphiti": "Graphiti", "letta": "Letta", "letta-selfhosted": "Letta",
+    "langmem": "LangMem", "a-mem": "A-MEM", "memoryos": "MemoryOS",
+}
+# Options that don't change which system variant ran (the model shows in its own column).
+_HIDDEN_OPTIONS = {"llm", "run_id", "start_server"}
+
+
+def display_name(system: str) -> str:
+    return DISPLAY_NAMES.get(system, system)
+
+
 def label(s: dict) -> str:
-    """System name plus any non-default adapter options, so variants are distinct."""
-    opts = s.get("adapter_options") or {}
+    """Display name plus any variant-defining adapter options."""
+    opts = {k: v for k, v in (s.get("adapter_options") or {}).items() if k not in _HIDDEN_OPTIONS}
+    name = display_name(s["system"])
     if not opts:
-        return s["system"]
-    return f"{s['system']} ({', '.join(f'{k}={v}' for k, v in sorted(opts.items()))})"
+        return name
+    return f"{name} ({', '.join(f'{k}={v}' for k, v in sorted(opts.items()))})"
 
 
 BASELINES = {"null", "recency", "bm25", "full-context"}

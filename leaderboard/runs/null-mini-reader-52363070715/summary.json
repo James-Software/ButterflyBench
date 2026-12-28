@@ -236,5 +236,6 @@
   "category": "method",
   "deployment": "method",
   "is_ceiling": false,
-  "ceiling": false
+  "ceiling": false,
+  "name": "No memory"
 }

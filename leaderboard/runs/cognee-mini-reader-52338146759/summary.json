@@ -236,5 +236,6 @@
   "category": "branded",
   "deployment": "self-hosted",
   "is_ceiling": false,
-  "ceiling": false
+  "ceiling": false,
+  "name": "Cognee"
 }

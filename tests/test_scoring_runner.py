@@ -171,7 +171,7 @@ def test_runner_end_to_end(tmp_path):
     assert rescore(tmp_path / "r1")["n_probes"] == 2
 
     board = render(collect(tmp_path))
-    assert "full-context" in board and "RippleScore" in board
+    assert "Full conversation" in board and "RippleScore" in board
 
 
 def test_runner_records_errors_and_continues(tmp_path):

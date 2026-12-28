@@ -40,12 +40,12 @@ by memory design.
 | name | system | runs | install extra | needs |
 |---|---|---|---|---|
 | `cognee` | Cognee | self-hosted | `cognee` | `OPENROUTER_API_KEY` (graph pipeline); none for `pipeline=chunks` |
-| `mem0-oss` | Mem0 (open-source library) | self-hosted | `mem0-oss` | `OPENROUTER_API_KEY`, spaCy `en_core_web_sm` |
-| `graphiti` | Graphiti (Zep's open-source engine) | self-hosted | `graphiti` (Python 3.11+) | `OPENROUTER_API_KEY` |
+| `mem0-oss` | Mem0 | self-hosted | `mem0-oss` | `OPENROUTER_API_KEY`, spaCy `en_core_web_sm` |
+| `graphiti` | Graphiti | self-hosted | `graphiti` (Python 3.11+) | `OPENROUTER_API_KEY` |
 | `letta-selfhosted` | Letta server | self-hosted | `letta`, `local-embeddings` | `OPENROUTER_API_KEY`, Letta server 0.16.8, Postgres with pgvector |
 | `langmem` | LangMem | self-hosted | `langmem` | `OPENROUTER_API_KEY` |
-| `a-mem` | A-MEM (A-mem-sys) | self-hosted | `a-mem` | `OPENROUTER_API_KEY` |
-| `memoryos` | MemoryOS (BAI-LAB) | self-hosted | `memoryos` | `OPENROUTER_API_KEY`, git checkout in `MEMORYOS_SRC` |
+| `a-mem` | A-MEM | self-hosted | `a-mem` | `OPENROUTER_API_KEY` |
+| `memoryos` | MemoryOS | self-hosted | `memoryos` | `OPENROUTER_API_KEY`, git checkout in `MEMORYOS_SRC` |
 | `mem0` | Mem0 Platform | hosted | `mem0` | `MEM0_API_KEY` |
 | `zep` | Zep Cloud | hosted | `zep` | `ZEP_API_KEY` |
 | `letta` | Letta Cloud | hosted | `letta` | `LETTA_API_KEY` |

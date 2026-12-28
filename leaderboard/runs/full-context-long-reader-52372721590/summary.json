@@ -23,5 +23,6 @@
     "shard-1",
     "shard-2"
   ],
-  "n_over_budget": 54
+  "n_over_budget": 54,
+  "name": "Full conversation"
 }
