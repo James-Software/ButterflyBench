@@ -1,0 +1,215 @@
+"""Run one memory system over a set of scenarios and write results.
+
+Output layout (one directory per run):
+
+    results/<run_id>/run.json        configuration and versions
+    results/<run_id>/records.jsonl   one line per probe
+    results/<run_id>/summary.json    metrics from ripplebench.scoring
+
+Runs resume: scenarios already in records.jsonl are skipped, so a run that
+was cut off (rate limits, a closed laptop) can be started again with the
+same --run-id.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import json
+import platform
+import time
+import traceback
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Callable
+
+from ripplebench import __version__
+from ripplebench.adapters import MemoryAdapter
+from ripplebench.readers import Reader
+from ripplebench.schema import Scenario
+from ripplebench.scoring import context_flags, score_answer, summarize
+
+ANSWER_MODES = ("reader", "native", "context")
+CONTEXT_CHARS_SAVED = 2000
+
+
+@dataclass
+class RunConfig:
+    system: str
+    split: str
+    answer_mode: str = "reader"  # reader | native | context
+    reader: str = "none"
+    run_id: str = ""
+    adapter_options: dict = field(default_factory=dict)
+    limit: int | None = None
+    notes: str = ""
+
+
+def default_run_id(system: str, split: str) -> str:
+    stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d-%H%M%S")
+    return f"{system}-{split}-{stamp}"
+
+
+def _done_scenarios(path: Path) -> set[str]:
+    done: set[str] = set()
+    if path.exists():
+        with open(path, encoding="utf-8") as fh:
+            for line in fh:
+                if line.strip():
+                    done.add(json.loads(line)["scenario_id"])
+    return done
+
+
+def _load_records(path: Path) -> list[dict]:
+    if not path.exists():
+        return []
+    with open(path, encoding="utf-8") as fh:
+        return [json.loads(line) for line in fh if line.strip()]
+
+
+def run_benchmark(
+    adapter: MemoryAdapter,
+    scenarios: list[Scenario],
+    config: RunConfig,
+    reader: Reader | None = None,
+    out_dir: str | Path = "results",
+    log: Callable[[str], None] = print,
+) -> dict:
+    if config.answer_mode not in ANSWER_MODES:
+        raise ValueError(f"answer_mode must be one of {ANSWER_MODES}")
+    if config.answer_mode == "reader" and reader is None:
+        raise ValueError("answer_mode 'reader' needs a reader; use answer_mode 'context' to skip answering")
+
+    run_dir = Path(out_dir) / config.run_id
+    run_dir.mkdir(parents=True, exist_ok=True)
+    rec_path = run_dir / "records.jsonl"
+    (run_dir / "run.json").write_text(
+        json.dumps(
+            {
+                **config.__dict__,
+                "ripplebench_version": __version__,
+                "python": platform.python_version(),
+                "started_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+                "n_scenarios": len(scenarios),
+            },
+            indent=2,
+        )
+    )
+
+    done = _done_scenarios(rec_path)
+    todo = [s for s in scenarios if s.id not in done]
+    if done:
+        log(f"resuming: {len(done)} scenarios already done, {len(todo)} to go")
+
+    adapter.setup()
+    errors = 0
+    try:
+        for i, scn in enumerate(todo, 1):
+            t0 = time.monotonic()
+            try:
+                recs = _run_scenario(adapter, scn, config, reader)
+            except Exception as exc:  # keep going; record the failure
+                errors += 1
+                log(f"[{i}/{len(todo)}] {scn.id}: ERROR {type(exc).__name__}: {exc}")
+                with open(run_dir / "errors.log", "a", encoding="utf-8") as fh:
+                    fh.write(f"== {scn.id}\n{traceback.format_exc()}\n")
+                try:
+                    adapter.end_scenario()
+                except Exception:
+                    pass
+                continue
+            with open(rec_path, "a", encoding="utf-8") as fh:
+                for r in recs:
+                    fh.write(json.dumps(r, ensure_ascii=False) + "\n")
+            correct = sum(r.get("outcome") == "correct" for r in recs)
+            tail = f"{correct}/{len(recs)} correct" if config.answer_mode != "context" else f"{len(recs)} probes"
+            log(f"[{i}/{len(todo)}] {scn.id}: {tail} ({time.monotonic() - t0:.1f}s)")
+    finally:
+        adapter.teardown()
+
+    records = _load_records(rec_path)
+    summary = summarize(records, answered=config.answer_mode != "context")
+    summary.update(
+        {
+            "system": config.system,
+            "split": config.split,
+            "answer_mode": config.answer_mode,
+            "reader": config.reader if config.answer_mode == "reader" else None,
+            "run_id": config.run_id,
+            "errors": errors,
+        }
+    )
+    (run_dir / "summary.json").write_text(json.dumps(summary, indent=2))
+    return summary
+
+
+def _run_scenario(adapter: MemoryAdapter, scn: Scenario, config: RunConfig, reader: Reader | None) -> list[dict]:
+    t0 = time.monotonic()
+    adapter.start_scenario(scn)
+    for session in scn.sessions:
+        adapter.ingest_session(session)
+    adapter.finish_ingest()
+    ingest_s = time.monotonic() - t0
+
+    recs = []
+    for probe in scn.probes:
+        t1 = time.monotonic()
+        res = adapter.retrieve(probe.question)
+        retrieve_s = time.monotonic() - t1
+
+        answer = None
+        if config.answer_mode == "reader":
+            answer = reader.answer(probe.question, res.context, scn.persona, scn.ask_date)
+        elif config.answer_mode == "native":
+            answer = res.native_answer
+
+        rec = {
+            "scenario_id": scn.id,
+            "probe_id": probe.id,
+            "domain": scn.domain,
+            "update_style": scn.update_style,
+            "source": scn.source,
+            "kind": probe.kind,
+            "hop": probe.hop,
+            "question": probe.question,
+            "answers": probe.answers,
+            "stale": probe.stale,
+            "expects_unknown": probe.expects_unknown,
+            "context": res.context[:CONTEXT_CHARS_SAVED],
+            "context_chars": len(res.context),
+            "has_stale_evidence": bool(probe.stale_evidence),
+            **context_flags(probe, res.context),
+            "retrieve_s": round(retrieve_s, 3),
+            "ingest_s": round(ingest_s, 3),
+        }
+        if config.answer_mode != "context":
+            rec["answer"] = answer
+            rec["outcome"] = score_answer(probe, answer)
+        recs.append(rec)
+    adapter.end_scenario()
+    return recs
+
+
+def rescore(run_dir: str | Path) -> dict:
+    """Re-score saved answers (e.g. after a scoring fix) without re-running."""
+    from ripplebench.schema import Probe
+
+    run_dir = Path(run_dir)
+    records = _load_records(run_dir / "records.jsonl")
+    answered = any("answer" in r for r in records)
+    for r in records:
+        probe = Probe(
+            id=r["probe_id"], question=r["question"], kind=r["kind"], hop=r["hop"],
+            answers=r["answers"], stale=r["stale"], expects_unknown=r["expects_unknown"],
+        )
+        if answered:
+            r["outcome"] = score_answer(probe, r.get("answer"))
+    with open(run_dir / "records.jsonl", "w", encoding="utf-8") as fh:
+        for r in records:
+            fh.write(json.dumps(r, ensure_ascii=False) + "\n")
+    old = json.loads((run_dir / "summary.json").read_text()) if (run_dir / "summary.json").exists() else {}
+    summary = summarize(records, answered=answered)
+    for k in ("system", "split", "answer_mode", "reader", "run_id", "errors"):
+        if k in old:
+            summary[k] = old[k]
+    (run_dir / "summary.json").write_text(json.dumps(summary, indent=2))
+    return summary
