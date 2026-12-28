@@ -20,6 +20,11 @@ An adversarial review of v0.1 found that a fixed rule (recall the root and stabl
 - Data: forced-choice `options` field; stale evidence on direct questions; many alias additions (times, shifts, commute minutes, cities, industries); wage-tax question reworded; probes dropped where "unknown" was the wrong answer (car sold) or the stale value still held (7am workout on a night shift); questions rewritten in the user's own voice; sister names fixed; debatable vegetarian dishes replaced; industry leak in company names removed. 2,913 questions.
 - Adapters: Letta no longer shows run-time dates as if they were story dates; Zep keeps invalidated edges, marked, by default.
 
+## 2026-12-28 (round 3: long split, first real Cognee run)
+
+- New `long` split: the 54 dev scenarios with 30-40 extra filler chats each (142 new fillers), at least 10 of them after the last update. Recency retrieval drops from 36% evidence recall on dev to 0% on long; BM25 from 49% to 44%.
+- Ran real Cognee (1.6.x) on GitHub's machines with no key, using its local embedding pipeline (`--opt pipeline=chunks`, retrieval only). A two-scenario smoke test passed; a full run on all 372 scenarios was started.
+
 ## Next
 
 - Live Cognee run on `mini`, then `test`, once `LLM_API_KEY` (or `COGNEE_API_KEY` + `COGNEE_SERVICE_URL`) is set as a repo secret.

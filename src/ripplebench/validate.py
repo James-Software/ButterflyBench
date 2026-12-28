@@ -27,6 +27,10 @@ Other checks worth knowing about:
   aliases the update itself names ("I moved from Boston to Seattle"): those
   say nothing about stale retrieval. It may be empty only when every old
   alias is named in an update.
+* ``long.jsonl``, when present, holds one long variant per dev scenario
+  (id + ``-long``, tag ``long``): the dev scenario buried in 30-40 more filler
+  sessions. Long scenarios use ``LONG_LIMITS`` and must keep the base
+  scenario's non-filler sessions and probes exactly (``validate_long``).
 """
 
 from __future__ import annotations
@@ -55,6 +59,11 @@ REVERSAL_KEPT = "reversal-kept"
 # Ranges the generator promises; hand-written scenarios get the loose ones.
 GENERATED_LIMITS = {"background": (2, 3), "filler": (2, 5), "probes": (6, 12)}
 LOOSE_LIMITS = {"background": (1, 4), "filler": (1, 6), "probes": (5, 14)}
+LONG_LIMITS = {"background": (2, 3), "filler": (30, 45), "probes": (6, 12)}
+LONG_TAG = "long"
+LONG_SUFFIX = "-long"
+LONG_FILE = "long.jsonl"
+LONG_MIN_FILLER_AFTER_UPDATE = 10
 UPDATE_COUNT = {"explicit": (1, 1), "implicit": (1, 1), "reversal": (2, 2), "chain": (2, 2)}
 SPLIT_FILES = ("dev.jsonl", "test.jsonl", "handwritten.jsonl")
 
@@ -104,7 +113,12 @@ def validate_scenario(sc: Scenario) -> list[str]:
         err("empty persona")
     if not isinstance(sc.tags, list):
         err("tags must be a list")
-    limits = GENERATED_LIMITS if sc.source == "generated" else LOOSE_LIMITS
+    if sc.source != "generated":
+        limits = LOOSE_LIMITS
+    elif LONG_TAG in sc.tags:
+        limits = LONG_LIMITS
+    else:
+        limits = GENERATED_LIMITS
 
     # ---- sessions --------------------------------------------------------
     if not sc.sessions:
@@ -330,6 +344,66 @@ def validate(scenarios: Sequence[Scenario]) -> list[str]:
     return errs
 
 
+def validate_long(long: Sequence[Scenario], dev: Sequence[Scenario]) -> list[str]:
+    """Check long variants against the dev scenarios they were built from.
+
+    Each long scenario must be tagged ``long``, be named after a dev scenario
+    plus ``-long``, share its domain, style, persona and source, keep every
+    non-filler session (id, date, kind, turns) and every original filler
+    session in the same order, keep the probes unchanged, have at least
+    ``LONG_MIN_FILLER_AFTER_UPDATE`` filler sessions after the last update, and
+    never repeat a filler conversation."""
+    errs: list[str] = []
+    base_by_id = {s.id: s for s in dev}
+    for sc in long:
+        def err(msg: str, sc=sc) -> None:
+            errs.append(f"{sc.id}: {msg}")
+
+        if LONG_TAG not in sc.tags:
+            err(f"long scenario lacks the {LONG_TAG!r} tag")
+        if not sc.id.endswith(LONG_SUFFIX):
+            err(f"long scenario id does not end with {LONG_SUFFIX!r}")
+            continue
+        base = base_by_id.get(sc.id[: -len(LONG_SUFFIX)])
+        if base is None:
+            err(f"base scenario {sc.id[: -len(LONG_SUFFIX)]} not found in dev")
+            continue
+        for attr in ("domain", "update_style", "persona", "source", "schema_version"):
+            if getattr(sc, attr) != getattr(base, attr):
+                err(f"{attr} {getattr(sc, attr)!r} differs from base {getattr(base, attr)!r}")
+        if [t for t in sc.tags if t != LONG_TAG] != list(base.tags):
+            err("tags differ from the base scenario's (apart from 'long')")
+        want = [_session_dict(s) for s in base.sessions if s.kind != "filler"]
+        if [_session_dict(s) for s in sc.sessions if s.kind != "filler"] != want:
+            err("non-filler sessions differ from the base scenario's")
+        ids = [s.id for s in sc.sessions]
+        positions = []
+        for s in base.sessions:
+            if s.kind == "filler":
+                if s.id not in ids or _session_dict(sc.sessions[ids.index(s.id)]) != _session_dict(s):
+                    err(f"base filler session {s.id} missing or changed")
+            if s.id in ids:
+                positions.append(ids.index(s.id))
+        if positions != sorted(positions):
+            err("base sessions are out of their original order")
+        if [p.__dict__ for p in sc.probes] != [p.__dict__ for p in base.probes]:
+            err("probes differ from the base scenario's")
+        kinds = [s.kind for s in sc.sessions]
+        if "update" in kinds:
+            last_update = len(kinds) - 1 - kinds[::-1].index("update")
+            after = kinds[last_update + 1:].count("filler")
+            if after < LONG_MIN_FILLER_AFTER_UPDATE:
+                err(f"{after} filler sessions after the last update, want >= {LONG_MIN_FILLER_AFTER_UPDATE}")
+        convs = Counter(tuple(t.content for t in s.turns) for s in sc.sessions if s.kind == "filler")
+        if any(n > 1 for n in convs.values()):
+            err("a filler conversation is repeated")
+    return errs
+
+
+def _session_dict(s) -> dict:
+    return {"id": s.id, "date": s.date, "kind": s.kind, "turns": [(t.role, t.content) for t in s.turns]}
+
+
 def summarize(scenarios: Sequence[Scenario]) -> str:
     lines = [f"{len(scenarios)} scenarios, {sum(len(s.probes) for s in scenarios)} probes"]
     for label, counter in (
@@ -351,11 +425,17 @@ def _load(path: Path) -> list[Scenario]:
 
 
 def validate_path(path: str | Path) -> tuple[list[str], list[Scenario]]:
-    """Validate a file, or a dataset directory (dev/test/handwritten + mini)."""
+    """Validate a file, or a dataset directory (dev/test/handwritten, plus
+    mini and long when present). The scenarios returned are dev, test and
+    handwritten only; mini and long are checked against dev."""
     p = Path(path)
     if not p.is_dir():
         scen = _load(p)
-        return validate(scen), scen
+        errs = validate(scen)
+        dev_f = p.parent / "dev.jsonl"
+        if p.name == LONG_FILE and dev_f.exists():
+            errs.extend(validate_long(scen, _load(dev_f)))
+        return errs, scen
     errs: list[str] = []
     main: list[Scenario] = []
     by_file: dict[str, list[Scenario]] = {}
@@ -376,8 +456,16 @@ def validate_path(path: str | Path) -> tuple[list[str], list[Scenario]]:
                 errs.append(f"{s.id}: in mini.jsonl but not in dev.jsonl")
             elif dev[s.id].to_dict() != s.to_dict():
                 errs.append(f"{s.id}: mini.jsonl copy differs from dev.jsonl")
+    long_f = p / LONG_FILE
+    if long_f.exists():
+        long = _load(long_f)
+        errs.extend(validate(long))
+        errs.extend(validate_long(long, by_file.get("dev.jsonl", [])))
+        missing = sorted(s.id for s in by_file.get("dev.jsonl", []) if f"{s.id}{LONG_SUFFIX}" not in {x.id for x in long})
+        if missing:
+            errs.append(f"{long_f}: no long variant for {len(missing)} dev scenario(s), e.g. {missing[0]}")
     for f in sorted(p.glob("*.jsonl")):
-        if f.name not in SPLIT_FILES and f.name != "mini.jsonl":
+        if f.name not in SPLIT_FILES and f.name not in ("mini.jsonl", LONG_FILE):
             errs.append(f"{f}: unexpected file (not a known split)")
     return errs, main
 
@@ -401,6 +489,12 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     print("OK")
     print(summarize(scenarios))
+    long_f = Path(args.path) / LONG_FILE
+    if Path(args.path).is_dir() and long_f.exists():
+        long = _load(long_f)
+        fill = [sum(s.kind == "filler" for s in sc.sessions) for sc in long]
+        print(f"  long split: {len(long)} scenarios, {sum(len(sc.probes) for sc in long)} probes, "
+              f"{min(fill)}-{max(fill)} filler sessions each (not counted above)")
     return 0
 
 

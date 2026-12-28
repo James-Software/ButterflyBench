@@ -1,0 +1,137 @@
+{
+  "n_probes": 419,
+  "n_scenarios": 54,
+  "overall": {
+    "n": 419,
+    "evidence_recall": 0.4368,
+    "stale_contamination": 0.681
+  },
+  "by_kind": {
+    "direct": {
+      "n": 54,
+      "evidence_recall": 0.3148,
+      "stale_contamination": 0.2326
+    },
+    "invalidated": {
+      "n": 70,
+      "evidence_recall": 0.1429,
+      "stale_contamination": 0.8
+    },
+    "ripple": {
+      "n": 127,
+      "evidence_recall": 0.3465,
+      "stale_contamination": 0.7938
+    },
+    "stable": {
+      "n": 168,
+      "evidence_recall": 0.6667,
+      "stale_contamination": null
+    }
+  },
+  "by_hop": {
+    "0": {
+      "n": 195,
+      "evidence_recall": 0.5795,
+      "stale_contamination": 0.2326
+    },
+    "1": {
+      "n": 169,
+      "evidence_recall": 0.2663,
+      "stale_contamination": 0.7724
+    },
+    "2": {
+      "n": 55,
+      "evidence_recall": 0.4545,
+      "stale_contamination": 0.8636
+    }
+  },
+  "by_family": {
+    "direct": {
+      "n": 54,
+      "evidence_recall": 0.3148,
+      "stale_contamination": 0.2326
+    },
+    "invalidated": {
+      "n": 70,
+      "evidence_recall": 0.1429,
+      "stale_contamination": 0.8
+    },
+    "reversal": {
+      "n": 57,
+      "evidence_recall": 0.7018,
+      "stale_contamination": null
+    },
+    "ripple": {
+      "n": 97,
+      "evidence_recall": 0.2062,
+      "stale_contamination": 0.7938
+    },
+    "stable": {
+      "n": 141,
+      "evidence_recall": 0.6809,
+      "stale_contamination": null
+    }
+  },
+  "by_domain": {
+    "diet_change": {
+      "n": 67,
+      "evidence_recall": 0.5672,
+      "stale_contamination": 0.7895
+    },
+    "job_change": {
+      "n": 70,
+      "evidence_recall": 0.2714,
+      "stale_contamination": 0.5263
+    },
+    "relocation_intl": {
+      "n": 73,
+      "evidence_recall": 0.2877,
+      "stale_contamination": 0.5833
+    },
+    "relocation_us": {
+      "n": 76,
+      "evidence_recall": 0.4342,
+      "stale_contamination": 0.7576
+    },
+    "schedule_change": {
+      "n": 75,
+      "evidence_recall": 0.64,
+      "stale_contamination": 0.8378
+    },
+    "transport_change": {
+      "n": 58,
+      "evidence_recall": 0.4138,
+      "stale_contamination": 0.5714
+    }
+  },
+  "by_update_style": {
+    "chain": {
+      "n": 103,
+      "evidence_recall": 0.3301,
+      "stale_contamination": 0.6857
+    },
+    "explicit": {
+      "n": 108,
+      "evidence_recall": 0.4815,
+      "stale_contamination": 0.7463
+    },
+    "implicit": {
+      "n": 100,
+      "evidence_recall": 0.28,
+      "stale_contamination": 0.6923
+    },
+    "reversal": {
+      "n": 108,
+      "evidence_recall": 0.6389,
+      "stale_contamination": 0.0
+    }
+  },
+  "system": "bm25",
+  "split": "long",
+  "answer_mode": "context",
+  "reader": null,
+  "run_id": "bm25-long-context",
+  "errors": 0,
+  "reader_model_version": null,
+  "adapter_options": {}
+}
