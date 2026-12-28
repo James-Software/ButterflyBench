@@ -13,7 +13,20 @@ sequence. Overlap between two aliases means one appears inside the other.
 
 A probe whose ``note`` contains ``forced-choice`` asks the reader to pick
 between named options, so its question may (and must) name both the gold
-option and the stale one.
+option and the stale one. Its ``options`` list every option the question
+names (gold included), each as a short token found in the question, and
+exactly one of them matches the gold answers. Other probes have no options.
+
+Other checks worth knowing about:
+
+* No gold alias of a ripple (or reversal-kept) probe may appear in an
+  update session, so a derived answer is never handed over by the update
+  itself (a company called "Samsung Electronics" would leak the industry
+  "electronics"). Plain stable facts may be confirmed in an update.
+* A direct probe lists the old root aliases as ``stale_evidence``, except
+  aliases the update itself names ("I moved from Boston to Seattle"): those
+  say nothing about stale retrieval. It may be empty only when every old
+  alias is named in an update.
 """
 
 from __future__ import annotations
@@ -147,6 +160,7 @@ def validate_scenario(sc: Scenario) -> list[str]:
 
     background_text = "\n".join(_session_text(s) for s in sc.sessions if s.kind == "background")
     update_texts = [_session_text(s) for s in sc.sessions if s.kind == "update"]
+    all_update_text = "\n".join(update_texts)
     after_update_text = "\n".join(_session_text(s) for s in sc.sessions[first_update:])
     filler_sessions = [s for s in sc.sessions if s.kind == "filler"]
 
@@ -223,12 +237,29 @@ def validate_scenario(sc: Scenario) -> list[str]:
             perr(f"gold alias {g!r} overlaps stale alias {s!r}")
 
         fc = is_forced_choice(p.note)
+        options = list(getattr(p, "options", None) or [])
         if fc:
             if not contains_any(p.question, p.answers):
                 perr("forced-choice question does not name the gold option")
             if p.stale and not contains_any(p.question, p.stale):
                 perr("forced-choice question does not name the stale option")
+            if len(options) < 2:
+                perr(f"forced-choice probe needs >= 2 options, has {options}")
+            else:
+                if len({normalize(o) for o in options}) != len(options):
+                    perr(f"duplicate options {options}")
+                gold_opts = [o for o in options if alias_overlaps([o], p.answers)]
+                if len(gold_opts) != 1:
+                    perr(f"exactly one option must match the gold answers, got {gold_opts} of {options}")
+                for o in options:
+                    if not contains(p.question, o):
+                        perr(f"option {o!r} does not appear in the question")
+                for o in options:
+                    if o not in gold_opts and alias_overlaps([o], p.answers):
+                        perr(f"option {o!r} overlaps a gold alias")
         else:
+            if options:
+                perr(f"only forced-choice probes have options, got {options}")
             leak = contains_any(p.question, p.answers + p.stale)
             if leak:
                 perr(f"question leaks its own alias(es) {leak}")
@@ -246,6 +277,18 @@ def validate_scenario(sc: Scenario) -> list[str]:
         if p.kind == "direct":
             if not any(contains_any(t, p.answers) for t in update_texts):
                 perr("root value never stated in an update session")
+            unnamed = [a for a in p.stale if not contains(all_update_text, a)]
+            if unnamed and not p.stale_evidence:
+                perr(f"direct probe needs stale_evidence (old root aliases {unnamed} are not named in an update)")
+            named = [a for a in p.stale_evidence if contains(all_update_text, a)]
+            if named:
+                perr(f"direct stale_evidence {named} is named in an update, so it cannot show stale retrieval")
+        elif p.kind == "ripple" or kept:
+            # A plain stable fact may be confirmed in an update ("I start at
+            # Nintendo, same role"), so only derived answers are checked.
+            leak = contains_any(all_update_text, p.answers)
+            if leak:
+                perr(f"gold alias(es) {leak} appear in an update session")
 
         if p.kind in ("ripple", "invalidated"):
             if sc.update_style == "reversal":

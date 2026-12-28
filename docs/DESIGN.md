@@ -42,12 +42,14 @@ Hop counts the inference steps from the root. Seattle → Pacific time is hop 1;
 
 ## Answering
 
-Adapters return *retrieved memory*. A single fixed **reader** model answers every question from that memory with the same prompt (`ripplebench/readers.py`), so differences between systems come from what they retrieved. The prompt tells the reader that notes may be out of date, to go by the most recent one, and to answer `UNKNOWN` if the notes don't say. Two other modes:
+Adapters return *retrieved memory*. A single fixed **reader** model answers every question from that memory with the same prompt (`ripplebench/readers.py`), so differences between systems come from what they retrieved. The prompt tells the reader that notes may be out of date, to go by the most recent one, to use common knowledge for what a change implies, to give only the current value, and to answer `UNKNOWN` only when the current value can't be worked out. Readers run at temperature 0 where the model allows it, and the model version the API reports is saved with the run. Two other modes:
 
 - `--answer-mode native` scores the product's own answer, for products that answer questions (Cognee graph completion, Letta agents).
 - `--answer-mode context` uses no LLM and reports retrieval metrics only.
 
-The `full-context` baseline with a reader shows how well the reader itself handles changes when nothing is hidden from it; it is the practical ceiling for reader mode. The `null` baseline shows what the reader gets by guessing, which matters for forced-choice questions (about half of all ripples in the diet, transport and schedule domains).
+The `full-context` baseline with a reader shows how well the reader itself handles changes when nothing is hidden from it; it is the practical ceiling for reader mode. The `null` baseline shows what the reader gets by guessing.
+
+Native answers (`--answer-mode native`) are free text, often long; the leaderboard marks them "system itself" so they aren't mistaken for reader-mode rows.
 
 ## Scoring
 
@@ -55,7 +57,11 @@ Matching is case-insensitive and whole-word after collapsing punctuation (`rippl
 
 Outcome per question: **correct**, **stale** (names only a stale value), **mixed** (names both), **abstain** (says unknown when the answer was knowable) or **wrong**. Only correct scores.
 
-- **RippleScore** = mean(direct accuracy, ripple accuracy, stable accuracy), where ripple accuracy pools ripple and invalidated questions. Equal weights stop a system from winning by answering "unknown" to everything (stable questions punish that) or by never updating (ripple questions punish that).
+A stale value the answer explicitly rejects doesn't count against it: "Pacific now, no longer Eastern", "you moved from Boston", "the arrabbiata, not the chicken" and "Eastern anymore" are read as rejections (a negator just before the value, skipping short words, or "anymore" just after). A hedge such as "not sure, probably Eastern" still counts as stale. GMT/UTC offsets are ignored, so "JST (GMT+9)" isn't read as GMT. For invalidated questions, "unknown", "you haven't told me", "no idea" and "that no longer applies" all count as correct.
+
+- **Families.** Each question counts toward one of five families: direct, ripple, invalidated, stable, and reversal (ripple and kept-fact questions in scenarios where the change was called off).
+- **Guessing correction.** A forced-choice question with *n* options earns (correct − 1/n) / (1 − 1/n), so a random pick averages 0. Family scores are clamped to [0, 1].
+- **RippleScore** = harmonic mean of the family scores. The harmonic mean is low whenever any family is low. This is deliberate: an earlier version used a plain mean of three families, and a reviewer showed that a rule which recalled the root and stable facts, answered UNKNOWN to everything dependent and guessed on forced choices scored 85% without doing any ripple reasoning. Under the current score, every fixed rule in `ripplebench/floors.py` (always unknown, never update, update the root only, cautious guesser) scores 0, and the oracle scores 100.
 - **95% interval**: bootstrap over scenarios (1,000 resamples), since questions within a scenario are correlated.
 - **Stale rate**: share of answers that are stale or mixed.
 - **Ripple gap**: direct accuracy minus ripple accuracy — how much a system loses on the facts it was *not* told about.
@@ -75,7 +81,7 @@ Outcome per question: **correct**, **stale** (names only a stale value), **mixed
 
 ## Known limitations (v0.1)
 
-- Forced-choice ripples (523 questions) have a 50% guessing floor. Compare against the `null` baseline.
+- Forced-choice questions (510) are guess-corrected, but they are still coarser than open questions.
 - Some aliases are short common words ("left", "right", "nights"); hedged answers that mention both old and new values count as mixed.
 - Scenarios are templated. The 12 hand-written ones are messier; report them separately (`--split handwritten`) as a check that results carry over.
 - World facts were checked by hand when the tables were written, not looked up automatically; corrections are welcome as issues.

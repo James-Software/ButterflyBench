@@ -4,11 +4,21 @@
 
 - Read related work (StaleBench, Supersede, MEME, StateChangeBench, DUNE, RippleEdits, LoCoMo, LongMemEval) and settled on what RippleBench adds: world-knowledge ripples, stale dependent facts stated outright, stable facts scored alongside, real products head to head.
 - Data model (`schema.py`), shared matching (`matching.py`), validator, deterministic generator with six domains and four update styles.
-- Dataset v0.1: 372 scenarios, 2,926 questions. Validator clean.
+- Dataset v0.1: 372 scenarios, 2,926 questions (2,913 after round 2). Validator clean.
 - Adapters: null, recency, bm25, full-context baselines; Cognee (local and cloud), Mem0, Zep, Letta. Product adapters checked against the installed SDK signatures (cognee 1.6.19, mem0ai 2.2.1, zep-cloud 4.2.0, letta-client 1.12.1) and unit-tested with fake SDKs. No live product runs yet: no keys were available.
 - Runner with resume, error log and rescoring; scoring with RippleScore, bootstrap interval, stale rate, ripple gap, retrieval metrics; leaderboard renderer; CLI.
 - First results: retrieval-only baselines on all data (see LEADERBOARD.md). BM25 retrieves a stale fact for 84% of questions.
 - Tried Cognee with no key (local embeddings only): blocked in the build environment because the embedding model download from Hugging Face was refused by the network. Untested end to end.
+
+## 2026-12-28 (round 2: review fixes)
+
+An adversarial review of v0.1 found that a fixed rule (recall the root and stable facts, say UNKNOWN to every dependent fact, guess on forced choices) scored 85% RippleScore with no ripple reasoning, and that correct answers mentioning the old value ("Pacific, not Eastern") were scored as hedges. Fixes:
+
+- Scoring: five families (direct, ripple, invalidated, stable, reversal), guess correction for forced-choice questions, harmonic mean. All fixed rules now score 0 (`ripplebench floors`), and a floors table is on the leaderboard.
+- Matching: rejected stale values ("no longer Eastern", "moved from Boston") don't count against an answer; wider UNKNOWN phrasing; GMT/UTC offsets ignored.
+- Reader: prompt no longer tells the reader to abstain on every derived fact; temperature 0; token limit on both providers; model version saved.
+- Data: forced-choice `options` field; stale evidence on direct questions; many alias additions (times, shifts, commute minutes, cities, industries); wage-tax question reworded; probes dropped where "unknown" was the wrong answer (car sold) or the stale value still held (7am workout on a night shift); questions rewritten in the user's own voice; sister names fixed; debatable vegetarian dishes replaced; industry leak in company names removed. 2,913 questions.
+- Adapters: Letta no longer shows run-time dates as if they were story dates; Zep keeps invalidated edges, marked, by default.
 
 ## Next
 

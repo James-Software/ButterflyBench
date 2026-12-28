@@ -1,119 +1,129 @@
 {
-  "n_probes": 2926,
+  "n_probes": 2913,
   "n_scenarios": 372,
   "overall": {
-    "n": 2926,
-    "evidence_recall": 0.5113,
-    "stale_contamination": 0.8413
+    "n": 2913,
+    "evidence_recall": 0.5369,
+    "stale_contamination": 0.7403
   },
   "by_kind": {
     "direct": {
       "n": 372,
-      "evidence_recall": 0.4005,
-      "stale_contamination": null
+      "evidence_recall": 0.4355,
+      "stale_contamination": 0.3597
     },
     "invalidated": {
-      "n": 516,
-      "evidence_recall": 0.281,
-      "stale_contamination": 0.8682
+      "n": 500,
+      "evidence_recall": 0.304,
+      "stale_contamination": 0.846
     },
     "ripple": {
-      "n": 929,
-      "evidence_recall": 0.4177,
-      "stale_contamination": 0.8214
+      "n": 917,
+      "evidence_recall": 0.4438,
+      "stale_contamination": 0.8175
     },
     "stable": {
-      "n": 1109,
-      "evidence_recall": 0.734,
+      "n": 1124,
+      "evidence_recall": 0.75,
       "stale_contamination": null
     }
   },
   "by_hop": {
     "0": {
-      "n": 1306,
-      "evidence_recall": 0.6256,
-      "stale_contamination": null
+      "n": 1313,
+      "evidence_recall": 0.6481,
+      "stale_contamination": 0.3597
     },
     "1": {
-      "n": 1296,
-      "evidence_recall": 0.3974,
-      "stale_contamination": 0.8379
+      "n": 1244,
+      "evidence_recall": 0.4108,
+      "stale_contamination": 0.8183
     },
     "2": {
-      "n": 324,
-      "evidence_recall": 0.5062,
-      "stale_contamination": 0.8548
+      "n": 356,
+      "evidence_recall": 0.5674,
+      "stale_contamination": 0.8684
     }
   },
   "by_family": {
     "direct": {
       "n": 372,
-      "evidence_recall": 0.4005,
+      "evidence_recall": 0.4355,
+      "stale_contamination": 0.3597
+    },
+    "invalidated": {
+      "n": 500,
+      "evidence_recall": 0.304,
+      "stale_contamination": 0.846
+    },
+    "reversal": {
+      "n": 415,
+      "evidence_recall": 0.812,
       "stale_contamination": null
     },
     "ripple": {
-      "n": 1445,
-      "evidence_recall": 0.3689,
-      "stale_contamination": 0.8413
+      "n": 685,
+      "evidence_recall": 0.327,
+      "stale_contamination": 0.8175
     },
     "stable": {
-      "n": 1109,
-      "evidence_recall": 0.734,
+      "n": 941,
+      "evidence_recall": 0.7322,
       "stale_contamination": null
     }
   },
   "by_domain": {
     "diet_change": {
-      "n": 483,
-      "evidence_recall": 0.6149,
-      "stale_contamination": 0.9952
+      "n": 487,
+      "evidence_recall": 0.7207,
+      "stale_contamination": 0.834
     },
     "job_change": {
-      "n": 478,
-      "evidence_recall": 0.3849,
-      "stale_contamination": 0.7196
+      "n": 484,
+      "evidence_recall": 0.3905,
+      "stale_contamination": 0.6466
     },
     "relocation_intl": {
-      "n": 505,
-      "evidence_recall": 0.398,
-      "stale_contamination": 0.6714
+      "n": 503,
+      "evidence_recall": 0.4076,
+      "stale_contamination": 0.5984
     },
     "relocation_us": {
-      "n": 485,
-      "evidence_recall": 0.4433,
-      "stale_contamination": 0.8731
+      "n": 484,
+      "evidence_recall": 0.4421,
+      "stale_contamination": 0.7709
     },
     "schedule_change": {
       "n": 511,
-      "evidence_recall": 0.589,
-      "stale_contamination": 0.9241
+      "evidence_recall": 0.5988,
+      "stale_contamination": 0.9078
     },
     "transport_change": {
-      "n": 464,
-      "evidence_recall": 0.6422,
-      "stale_contamination": 0.8548
+      "n": 444,
+      "evidence_recall": 0.6734,
+      "stale_contamination": 0.6393
     }
   },
   "by_update_style": {
     "chain": {
-      "n": 750,
-      "evidence_recall": 0.412,
-      "stale_contamination": 0.8373
+      "n": 740,
+      "evidence_recall": 0.4459,
+      "stale_contamination": 0.7708
     },
     "explicit": {
-      "n": 724,
-      "evidence_recall": 0.453,
-      "stale_contamination": 0.8413
+      "n": 722,
+      "evidence_recall": 0.4972,
+      "stale_contamination": 0.7712
     },
     "implicit": {
-      "n": 723,
-      "evidence_recall": 0.4315,
-      "stale_contamination": 0.8454
+      "n": 711,
+      "evidence_recall": 0.4501,
+      "stale_contamination": 0.7542
     },
     "reversal": {
-      "n": 729,
-      "evidence_recall": 0.7503,
-      "stale_contamination": null
+      "n": 740,
+      "evidence_recall": 0.75,
+      "stale_contamination": 0.0
     }
   },
   "system": "bm25",
@@ -121,5 +131,7 @@
   "answer_mode": "context",
   "reader": null,
   "run_id": "bm25-all-context",
-  "errors": 0
+  "errors": 0,
+  "reader_model_version": null,
+  "adapter_options": {}
 }

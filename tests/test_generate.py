@@ -125,3 +125,93 @@ def test_cli_writes_valid_dataset(tmp_path):
     assert errs == []
     assert len(scenarios) == len(DOMAINS) * len(UPDATE_STYLES) * 2
     assert len(load_scenarios(tmp_path / "mini.jsonl")) == len(DOMAINS) * len(UPDATE_STYLES)
+
+
+def _forced(p):
+    return "forced-choice" in p.note
+
+
+def test_forced_choice_options(small):
+    n = 0
+    for s in small:
+        for p in s.probes:
+            if _forced(p):
+                n += 1
+                assert len(p.options) >= 2, p.id
+                gold = [o for o in p.options if contains_any(o, p.answers) or contains_any(" ".join(p.answers), [o])]
+                assert len(gold) == 1, (p.id, p.options, p.answers)
+                assert all(contains_any(p.question, [o]) for o in p.options), (p.id, p.question, p.options)
+            else:
+                assert p.options == [], p.id
+    assert n > 0
+
+
+def test_sisters_have_female_names(small):
+    from ripplebench.generate import templates as T
+
+    for s in small:
+        for p in s.probes:
+            if p.path == ["profile.sister"]:
+                assert p.answers[0] in T.FEMALE_NAMES, (p.id, p.answers)
+
+
+def test_no_probe_about_a_thing_the_user_got_rid_of(small):
+    # After "I sold my car" the right answer about the insurer is "you have no car", not "unknown".
+    for s in small:
+        for p in s.probes:
+            if p.path[-1] in ("car.insurer", "car.mechanic", "commute.stop"):
+                assert s.update_style == "reversal" and p.kind == "stable", p.id
+
+
+def test_workout_probe_only_when_new_shift_rules_it_out(small):
+    for s in small:
+        for p in s.probes:
+            if p.path[-1] == "routine.workout" and s.update_style != "reversal":
+                old = next(t[5:] for t in s.tags if t.startswith("from:"))
+                new = next(t[3:] for t in s.tags if t.startswith("to:"))
+                assert new in world.SHIFTS[old].workout_clashes, p.id
+
+
+def test_questions_are_in_the_users_voice(small):
+    import re
+
+    third_party = re.compile(r"\b(for you|get you|set you|your)\b|\bshould they\b", re.I)
+    for s in small:
+        for p in s.probes:
+            assert not third_party.search(p.question), (p.id, p.question)
+
+
+def test_direct_probes_carry_stale_evidence(small):
+    for s in small:
+        d = next(p for p in s.probes if p.kind == "direct")
+        upd = " ".join(t.content for se in s.sessions if se.kind == "update" for t in se.turns)
+        assert set(d.stale_evidence) <= set(d.stale), d.id
+        assert not contains_any(upd, d.stale_evidence), d.id
+        unnamed = [a for a in d.stale if not contains_any(upd, [a])]
+        assert bool(d.stale_evidence) == bool(unnamed), d.id
+
+
+def test_time_aliases_cover_common_forms():
+    from ripplebench.matching import contains
+
+    a = world.time_aliases(7, 30, "pm")
+    for said in ("7:30pm", "7:30 pm", "7.30pm", "7:30 p.m.", "19:30", "The 7:30 slot"):
+        assert any(contains(said, x) for x in a), said
+    b = world.time_aliases(11, 0, "am")
+    for said in ("11am", "11 am", "11:00am", "11:00 am", "11 a.m.", "eleven, so 11 o'clock"):
+        assert any(contains(said, x) for x in b), said
+    assert not any(contains("11pm", x) for x in b)
+
+
+def test_alias_additions():
+    from ripplebench.matching import contains_any as ca
+
+    assert ca("By car", world.TRANSPORT_MODES["car"])
+    assert "car" not in world.mode_stale_aliases("car")
+    assert ca("The U.S.", world.COUNTRY_ALIASES_FOR_HQ["United States"])
+    assert ca("Australian Eastern Time", world.TIME_ZONES["Australia/Sydney"].aliases)
+    assert ca("London time", world.TIME_ZONES["Europe/London"].aliases)
+    assert ca("Days (9–5)", world.SHIFTS["day"].aliases)
+    assert ca("The 2–10pm shift", world.SHIFTS["swing"].aliases)
+    assert ca("No restrictions", world.DIETS["omnivore"])
+    assert not ca("Samsung", world.INDUSTRIES["electronics"])

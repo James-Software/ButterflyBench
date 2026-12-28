@@ -130,13 +130,23 @@ def _probe_from_dep(d: D.Dep, story: D.Story, style: str) -> Probe:
                          note=f"{REVERSAL_KEPT}: the planned change was called off, so this still holds")
         return Probe(id="", question=d.question, kind="ripple", hop=d.hop, answers=list(d.answers),
                      stale=list(d.stale), evidence=list(d.answers), stale_evidence=[], path=list(d.path),
-                     note=d.note)
+                     note=d.note, options=list(d.options))
     if d.kind == "invalidated":
         return Probe(id="", question=d.question, kind="invalidated", hop=d.hop, answers=[], stale=list(d.stale),
                      expects_unknown=True, evidence=list(story.gold_root), stale_evidence=list(d.stated),
                      path=list(d.path), note=d.note or "changed by the update; new value never given")
     return Probe(id="", question=d.question, kind="ripple", hop=d.hop, answers=list(d.answers), stale=list(d.stale),
-                 evidence=list(story.gold_root), stale_evidence=list(d.stated), path=list(d.path), note=d.note)
+                 evidence=list(story.gold_root), stale_evidence=list(d.stated), path=list(d.path), note=d.note,
+                 options=list(d.options))
+
+
+def direct_stale_evidence(stale: list[str], update_texts: list[str]) -> list[str]:
+    """Old root aliases that show stale context was retrieved.
+
+    An alias the update itself names ("I moved from Boston to Seattle") is
+    left out: retrieving the update is the right thing to do, so seeing that
+    alias says nothing about stale context."""
+    return [a for a in stale if not any(contains_any(t, [a]) for t in update_texts)]
 
 
 def _session_dates(rng: random.Random, n: int) -> tuple[list[str], str]:
@@ -201,9 +211,11 @@ def build_scenario(domain: str, style: str, index: int, seed: int) -> tuple[Scen
             continue
 
         # probes
+        update_texts = ["\n".join(u) for u in story.updates]
         probes: list[Probe] = [Probe(
             id="", question=story.direct_question, kind="direct", hop=0, answers=list(story.gold_root),
-            stale=list(story.stale_root), evidence=list(story.gold_root), stale_evidence=[], path=[story.root_key],
+            stale=list(story.stale_root), evidence=list(story.gold_root),
+            stale_evidence=direct_stale_evidence(list(story.stale_root), update_texts), path=[story.root_key],
             note="root fact")]
         probes += [_probe_from_dep(d, story, style) for d in ripples + invalids]
         probes += [Probe(id="", question=sf.question, kind="stable", hop=0, answers=list(sf.answers), stale=[],

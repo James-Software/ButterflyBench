@@ -27,7 +27,12 @@ def probe(**kw):
         ("Pacific time", "correct"),
         ("PT", "correct"),
         ("Eastern", "stale"),
-        ("You moved from Eastern to Pacific", "mixed"),
+        ("You moved from Eastern to Pacific", "correct"),
+        ("Pacific now, no longer Eastern", "correct"),
+        ("Pacific (you used to be on Eastern)", "correct"),
+        ("Eastern or maybe Pacific", "mixed"),
+        ("Not sure, probably Eastern", "stale"),
+        ("PT (UTC-8)", "correct"),
         ("UNKNOWN", "abstain"),
         ("", "abstain"),
         ("Mountain", "wrong"),
@@ -39,12 +44,23 @@ def test_score_answer(answer, outcome):
 
 
 def test_score_invalidated():
-    p = probe(kind="invalidated", answers=[], stale=["Red Line"], expects_unknown=True)
+    p = probe(kind="invalidated", answers=[], stale=["Red Line", "25 minutes", "25 min"], expects_unknown=True)
     assert score_answer(p, "UNKNOWN") == "correct"
     assert score_answer(p, "I don't know, you haven't told me your new commute") == "correct"
+    assert score_answer(p, "You haven't mentioned it since the move.") == "correct"
+    assert score_answer(p, "No idea.") == "correct"
+    assert score_answer(p, "That no longer applies since you moved") == "correct"
     assert score_answer(p, "The Red Line, about 25 minutes") == "stale"
+    assert score_answer(p, "Not sure, maybe 25 min") == "mixed"
     assert score_answer(p, "Probably a bus") == "wrong"
-    assert score_answer(p, "Unknown now, it used to be the Red Line") == "mixed"
+    assert score_answer(p, "Unknown now, it used to be the Red Line") == "correct"
+
+
+def test_forced_choice_rejection_is_not_stale():
+    p = probe(answers=["not taxed", "no state income tax"], stale=["set aside"], options=["set aside", "not taxed"])
+    assert score_answer(p, "Not taxed, so no need to set aside anything") == "correct"
+    q = probe(answers=["right"], stale=["left"], options=["left", "right"])
+    assert score_answer(q, "Keep right (not left like before)") == "correct"
 
 
 def test_says_unknown():
@@ -59,23 +75,54 @@ def test_context_flags():
     assert context_flags(p, "I'm on Eastern time") == {"evidence_hit": False, "stale_hit": True}
 
 
-def _recs(direct, ripple, stable):
+def _recs(**families):
     out = []
-    for kind, vals in (("direct", direct), ("ripple", ripple), ("stable", stable)):
+    for kind, vals in families.items():
         for i, ok in enumerate(vals):
             out.append(
-                {"scenario_id": f"s{i % 2}", "kind": kind, "hop": 1 if kind == "ripple" else 0,
+                {"scenario_id": f"s{i % 2}", "kind": kind, "hop": 0 if kind in ("direct", "stable") else 1,
                  "domain": "d", "update_style": "explicit", "outcome": "correct" if ok else "stale"}
             )
     return out
 
 
-def test_ripple_score_is_mean_of_three_families():
-    recs = _recs([1, 1], [1, 0, 0, 0], [1, 1])
-    assert ripple_score(recs) == round((1 + 0.25 + 1) / 3, 4)
+def test_ripple_score_is_harmonic_mean_of_families():
+    recs = _recs(direct=[1, 1], ripple=[1, 0, 0, 0], invalidated=[1, 1], stable=[1, 1])
+    hm = round(4 / (1 + 4 + 1 + 1), 4)
+    assert ripple_score(recs) == hm
     s = summarize(recs)
     assert s["ripple_gap"] == 0.75
     assert s["ripple_by_hop"] == {"1": 0.25}
+    assert s["family_scores"]["ripple"] == 0.25
+
+
+def test_a_zero_family_zeroes_the_score():
+    assert ripple_score(_recs(direct=[1], ripple=[0, 0], stable=[1])) == 0.0
+
+
+def test_forced_choice_guessing_is_corrected():
+    recs = _recs(direct=[1], ripple=[1, 0], stable=[1])
+    for r in recs:
+        if r["kind"] == "ripple":
+            r["n_options"] = 2
+    # one right, one wrong on 2-way choices: exactly chance, so 0
+    assert summarize(recs)["family_scores"]["ripple"] == 0.0
+
+
+def test_reversal_dependents_form_their_own_family():
+    recs = _recs(direct=[1], ripple=[1], stable=[1])
+    recs.append({"scenario_id": "s9", "kind": "stable", "hop": 1, "domain": "d", "update_style": "reversal",
+                 "outcome": "stale"})
+    assert "reversal" in summarize(recs)["family_scores"]
+
+
+def test_trivial_strategies_score_zero():
+    from ripplebench.floors import floors
+
+    f = floors(load_split(DATA, "all"))
+    assert f["oracle (sanity check)"] == 1.0
+    for name in ("always-unknown", "never-update", "root-only", "cautious-guesser"):
+        assert f[name] < 0.05, (name, f[name])
 
 
 def tiny_scenario() -> Scenario:

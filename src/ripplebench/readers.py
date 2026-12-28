@@ -23,13 +23,15 @@ from typing import Callable
 DEFAULT_READER = "openai:gpt-6-luna"
 
 SYSTEM_PROMPT = (
-    "You are a personal assistant answering a question about the user, using only "
-    "the memory notes provided. The notes come from earlier conversations and may "
-    "include facts that have since changed; when notes conflict, go by the most "
-    "recent one, and think about what a change implies for related facts. "
-    "Answer in a few words, with no explanation. If the notes do not tell you the "
-    "answer, or a fact may no longer be true and the new value was never given, "
-    "answer exactly: UNKNOWN"
+    "You are a personal assistant answering a question about the user, using the "
+    "memory notes provided plus common knowledge. The notes come from earlier "
+    "conversations and may include facts that have since changed; when notes "
+    "conflict, go by the most recent one, and think about what a change implies for "
+    "related facts. Give only the current answer, in a few words, with no "
+    "explanation and without mentioning past values. If the question offers options, "
+    "answer with one of them. If the current answer can't be worked out from the "
+    "notes plus common knowledge (for example, an old detail no longer holds and the "
+    "new one was never mentioned), answer exactly: UNKNOWN"
 )
 
 
@@ -87,16 +89,32 @@ class OpenAIReader(Reader):
         if not self.key:
             raise RuntimeError("openai reader needs OPENAI_API_KEY (or LLM_API_KEY)")
         self.base = os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
+        self._dropped: set[str] = set()
 
     def answer(self, question, context, persona, ask_date):
         payload = {
             "model": self.model,
+            "temperature": 0,
+            "max_completion_tokens": int(os.environ.get("RIPPLEBENCH_READER_MAX_TOKENS", "200")),
             "messages": [
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user", "content": build_prompt(question, context, persona, ask_date)},
             ],
         }
-        out = _post_json(f"{self.base}/chat/completions", payload, {"authorization": f"Bearer {self.key}"})
+        for key in list(self._dropped):
+            payload.pop(key, None)
+        try:
+            out = _post_json(f"{self.base}/chat/completions", payload, {"authorization": f"Bearer {self.key}"})
+        except RuntimeError as exc:
+            # Some models reject sampling settings; retry once without them.
+            bad = [k for k in ("temperature", "max_completion_tokens") if k in str(exc) and k in payload]
+            if not bad:
+                raise
+            self._dropped.update(bad)
+            for k in bad:
+                payload.pop(k)
+            out = _post_json(f"{self.base}/chat/completions", payload, {"authorization": f"Bearer {self.key}"})
+        self.model_version = out.get("model", self.model)
         return (out["choices"][0]["message"].get("content") or "").strip()
 
 
@@ -111,7 +129,8 @@ class AnthropicReader(Reader):
     def answer(self, question, context, persona, ask_date):
         payload = {
             "model": self.model,
-            "max_tokens": 200,
+            "max_tokens": int(os.environ.get("RIPPLEBENCH_READER_MAX_TOKENS", "200")),
+            "temperature": 0,
             "system": SYSTEM_PROMPT,
             "messages": [{"role": "user", "content": build_prompt(question, context, persona, ask_date)}],
         }
@@ -120,6 +139,7 @@ class AnthropicReader(Reader):
             payload,
             {"x-api-key": self.key, "anthropic-version": "2023-06-01"},
         )
+        self.model_version = out.get("model", self.model)
         return "".join(b.get("text", "") for b in out.get("content", [])).strip()
 
 
