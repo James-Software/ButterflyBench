@@ -25,6 +25,11 @@ An adversarial review of v0.1 found that a fixed rule (recall the root and stabl
 - New `long` split: the 54 dev scenarios with 30-40 extra filler chats each (142 new fillers), at least 10 of them after the last update. Recency retrieval drops from 36% evidence recall on dev to 0% on long; BM25 from 49% to 44%.
 - Ran real Cognee (1.6.x) on GitHub's machines with no key, using its local embedding pipeline (`--opt pipeline=chunks top_k=8`, retrieval only), on all 372 scenarios (2.5 hours, no errors) and on the long split. All: 99.9% evidence recall, 94.7% stale contamination. Long: 94.8% / 92.4%. On short histories the top 8 chunks hold nearly everything, so this matches full-context; on long histories it still carries the stale facts along. Summaries are in `leaderboard/runs/`.
 
+## 2026-12-28 (OpenRouter)
+
+- Cognee can send its LLM calls to OpenRouter (`--opt llm=openrouter:<slug>`, or the workflow's `cognee_llm` input) with `OPENROUTER_API_KEY`. Per Cognee's docs this means LLM_PROVIDER=custom, an `openrouter/` model prefix and LLM_ENDPOINT=https://openrouter.ai/api/v1; embeddings are pinned to Cognee's local fastembed model so they don't fall back to OpenAI. Checked against cognee 1.6.19's own config classes.
+- New `openrouter:<slug>` reader. Readers now record the token counts the API reports (`reader_usage` in summary.json).
+
 ## Next
 
 - Live Cognee run on `mini`, then `test`, once `LLM_API_KEY` (or `COGNEE_API_KEY` + `COGNEE_SERVICE_URL`) is set as a repo secret.

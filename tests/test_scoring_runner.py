@@ -223,3 +223,35 @@ def test_splits_load_without_duplicates():
     mini = {s.id for s in load_split(DATA, "mini")}
     dev = {s.id for s in load_split(DATA, "dev")}
     assert mini <= dev
+
+
+def test_openrouter_reader(monkeypatch):
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    with pytest.raises(RuntimeError):
+        get_reader("openrouter:openai/gpt-5-mini")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-test")
+    r = get_reader("openrouter:openai/gpt-5-mini")
+    assert r.base == "https://openrouter.ai/api/v1" and r.model == "openai/gpt-5-mini"
+    assert r.name == "openrouter:openai/gpt-5-mini"
+
+
+def test_cognee_openrouter_env():
+    from ripplebench.adapters.cognee_adapter import CogneeAdapter, configure_openrouter_env
+
+    env = {"OPENROUTER_API_KEY": "sk-or-test"}
+    configure_openrouter_env("google/gemini-2.5-flash", env)
+    assert env["LLM_PROVIDER"] == "custom"
+    assert env["LLM_MODEL"] == "openrouter/google/gemini-2.5-flash"
+    assert env["LLM_ENDPOINT"] == "https://openrouter.ai/api/v1"
+    assert env["LLM_API_KEY"] == "sk-or-test"
+    assert env["EMBEDDING_PROVIDER"] == "fastembed"
+    assert CogneeAdapter(llm="openrouter:x/y").required_env == ("OPENROUTER_API_KEY",)
+    with pytest.raises(ValueError):
+        CogneeAdapter(llm="openai:gpt")
+
+
+def test_reader_usage_is_summed():
+    r = FunctionReader(lambda *a: "x")
+    r._add_usage(100, 5)
+    r._add_usage(50, None)
+    assert r.usage == {"prompt_tokens": 150, "completion_tokens": 5, "calls": 2}

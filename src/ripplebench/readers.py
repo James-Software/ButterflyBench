@@ -8,6 +8,7 @@ Readers use the standard library only (urllib), so no SDK is required.
     RIPPLEBENCH_READER=openai:<model>      OPENAI_API_KEY (or LLM_API_KEY),
                                            optional OPENAI_BASE_URL
     RIPPLEBENCH_READER=anthropic:<model>   ANTHROPIC_API_KEY
+    RIPPLEBENCH_READER=openrouter:<slug>   OPENROUTER_API_KEY, e.g. openrouter:openai/gpt-5-mini
 """
 
 from __future__ import annotations
@@ -46,6 +47,14 @@ def build_prompt(question: str, context: str, persona: str, ask_date: str) -> st
 
 class Reader(ABC):
     name = "reader"
+    #: Token counts the API reported, summed over the run.
+    usage: dict
+
+    def _add_usage(self, prompt: int, completion: int) -> None:
+        u = self.__dict__.setdefault("usage", {"prompt_tokens": 0, "completion_tokens": 0, "calls": 0})
+        u["prompt_tokens"] += int(prompt or 0)
+        u["completion_tokens"] += int(completion or 0)
+        u["calls"] += 1
 
     @abstractmethod
     def answer(self, question: str, context: str, persona: str, ask_date: str) -> str: ...
@@ -82,14 +91,21 @@ def _post_json(url: str, payload: dict, headers: dict, retries: int = 4, timeout
 
 
 class OpenAIReader(Reader):
+    """OpenAI's chat completions API, or any server that speaks it."""
+
+    provider = "openai"
+
     def __init__(self, model: str):
         self.model = model
-        self.name = f"openai:{model}"
-        self.key = os.environ.get("OPENAI_API_KEY") or os.environ.get("LLM_API_KEY")
-        if not self.key:
-            raise RuntimeError("openai reader needs OPENAI_API_KEY (or LLM_API_KEY)")
-        self.base = os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
+        self.name = f"{self.provider}:{model}"
+        self.key, self.base = self._credentials()
         self._dropped: set[str] = set()
+
+    def _credentials(self) -> tuple[str, str]:
+        key = os.environ.get("OPENAI_API_KEY") or os.environ.get("LLM_API_KEY")
+        if not key:
+            raise RuntimeError("openai reader needs OPENAI_API_KEY (or LLM_API_KEY)")
+        return key, os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
 
     def answer(self, question, context, persona, ask_date):
         payload = {
@@ -115,7 +131,19 @@ class OpenAIReader(Reader):
                 payload.pop(k)
             out = _post_json(f"{self.base}/chat/completions", payload, {"authorization": f"Bearer {self.key}"})
         self.model_version = out.get("model", self.model)
+        u = out.get("usage") or {}
+        self._add_usage(u.get("prompt_tokens"), u.get("completion_tokens"))
         return (out["choices"][0]["message"].get("content") or "").strip()
+
+
+class OpenRouterReader(OpenAIReader):
+    provider = "openrouter"
+
+    def _credentials(self) -> tuple[str, str]:
+        key = os.environ.get("OPENROUTER_API_KEY")
+        if not key:
+            raise RuntimeError("openrouter reader needs OPENROUTER_API_KEY")
+        return key, "https://openrouter.ai/api/v1"
 
 
 class AnthropicReader(Reader):
@@ -140,6 +168,8 @@ class AnthropicReader(Reader):
             {"x-api-key": self.key, "anthropic-version": "2023-06-01"},
         )
         self.model_version = out.get("model", self.model)
+        u = out.get("usage") or {}
+        self._add_usage(u.get("input_tokens"), u.get("output_tokens"))
         return "".join(b.get("text", "") for b in out.get("content", [])).strip()
 
 
@@ -155,4 +185,6 @@ def get_reader(spec: str | None) -> Reader | None:
         return OpenAIReader(model)
     if provider == "anthropic":
         return AnthropicReader(model)
-    raise ValueError(f"unknown reader provider {provider!r} (use openai or anthropic)")
+    if provider == "openrouter":
+        return OpenRouterReader(model)
+    raise ValueError(f"unknown reader provider {provider!r} (use openai, anthropic or openrouter)")

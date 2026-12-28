@@ -137,6 +137,7 @@ def run_benchmark(
             "run_id": config.run_id,
             "errors": errors,
             "reader_model_version": getattr(reader, "model_version", None),
+            "reader_usage": getattr(reader, "usage", None),
             "adapter_options": config.adapter_options,
         }
     )
