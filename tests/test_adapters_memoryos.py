@@ -293,3 +293,25 @@ def test_real_memoryos_strict_raises_on_empty_completion(fake_llm):
         lenient.ingest_session(s)
     lenient.end_scenario()
     lenient.teardown()
+
+
+def test_memoryos_raises_small_max_tokens():
+    from types import SimpleNamespace
+
+    from ripplebench.adapters.memoryos_adapter import _CountingCompletions
+
+    seen = []
+
+    class Inner:
+        def create(self, **kw):
+            seen.append(kw)
+            msg = SimpleNamespace(content="true")
+            return SimpleNamespace(choices=[SimpleNamespace(message=msg, finish_reason="stop")], usage=None)
+
+    adapter = SimpleNamespace(min_max_tokens=4096, _llm_errors=[], _counter=SimpleNamespace(record=lambda r: None))
+    _CountingCompletions(Inner(), adapter).create(model="m", max_tokens=10)
+    _CountingCompletions(Inner(), adapter).create(model="m", max_tokens=8000)
+    assert [k["max_tokens"] for k in seen] == [4096, 8000]
+    adapter.min_max_tokens = 0
+    _CountingCompletions(Inner(), adapter).create(model="m", max_tokens=10)
+    assert seen[-1]["max_tokens"] == 10

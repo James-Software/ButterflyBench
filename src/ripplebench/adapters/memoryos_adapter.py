@@ -80,6 +80,8 @@ Options
     profile_chars                cap on the rendered profile, default 1200.
     date_prefix                  prefix each turn with "[date] ", default True.
     strict                       raise on failed LLM calls, default True.
+    min_max_tokens               raise every call's max_tokens to at least this, default 4096
+                                 (0 keeps MemoryOS's own limits, as low as 10).
     verbose                      keep MemoryOS's progress prints, default False.
     embedding_model              fastembed model, default pplx-embed-v1-0.6b.
     memoryos_src                 path of the ``memoryos-pypi`` directory (else env MEMORYOS_SRC).
@@ -263,6 +265,12 @@ class _CountingCompletions:
         self._adapter = adapter
 
     def create(self, **kwargs):
+        floor = self._adapter.min_max_tokens
+        for key in ("max_tokens", "max_completion_tokens"):
+            if floor and key in kwargs and (kwargs[key] or 0) < floor:
+                # MemoryOS asks for as few as 10 tokens; a model that thinks
+                # before answering spends that on reasoning and returns nothing.
+                kwargs[key] = floor
         try:
             response = self._inner.create(**kwargs)
         except Exception as exc:
@@ -323,6 +331,7 @@ class MemoryOSAdapter(MemoryAdapter):
         self.profile_chars = int(options.get("profile_chars", 1200))
         self.date_prefix = bool(options.get("date_prefix", True))
         self.strict = bool(options.get("strict", True))
+        self.min_max_tokens = int(options.get("min_max_tokens", 4096))
         self.verbose = bool(options.get("verbose", False))
         self.embedding_model = options.get("embedding_model") or PPLX_EMBED_MODEL
         self.base_url = options.get("openrouter_base_url") or OPENROUTER_ENDPOINT
@@ -446,7 +455,7 @@ class MemoryOSAdapter(MemoryAdapter):
                 raise RuntimeError(
                     f"memoryos: {len(errors)} LLM call(s) failed while adding a pair of session {session.id}: "
                     f"{errors[0]} (an empty completion usually means a reasoning model spent its small "
-                    "max_tokens budget; pick a non-reasoning model)"
+                    "max_tokens budget; raise min_max_tokens or pick a non-reasoning model)"
                 )
 
     def retrieve(self, question: str) -> RetrievalResult:
