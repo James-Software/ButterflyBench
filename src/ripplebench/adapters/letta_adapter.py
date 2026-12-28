@@ -532,6 +532,15 @@ class LettaAdapter(MemoryAdapter):
         return kwargs
 
     # ---- scenario ------------------------------------------------------
+    def diagnostics(self) -> str:
+        parts = []
+        server = getattr(self, "_server", None)
+        if server is not None:
+            alive = server.proc is not None and server.proc.poll() is None
+            parts.append(f"letta server running: {alive}; healthy: {server_healthy(self.base_url)}")
+            parts.append("letta server log (tail):\n" + server.log_tail(80))
+        return "\n".join(parts)
+
     def start_scenario(self, scenario: Scenario) -> None:
         agent = self._client.agents.create(**self._agent_kwargs(scenario))
         self._agent_id = agent.id

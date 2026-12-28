@@ -124,6 +124,12 @@ def run_benchmark(
                 log(f"[{i}/{len(todo)}] {scn.id}: ERROR {type(exc).__name__}: {exc}")
                 with open(run_dir / "errors.log", "a", encoding="utf-8") as fh:
                     fh.write(f"== {scn.id}\n{traceback.format_exc()}\n")
+                    try:
+                        diag = adapter.diagnostics()
+                    except Exception:  # noqa: BLE001 - diagnostics must never mask the error
+                        diag = ""
+                    if diag:
+                        fh.write(f"-- diagnostics\n{diag}\n")
                 try:
                     adapter.end_scenario()
                 except Exception:

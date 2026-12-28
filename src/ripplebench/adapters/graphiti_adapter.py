@@ -8,10 +8,11 @@ no database service. The graph lives in ``<temp dir>/graph.relate``.
 * LLM: ``OpenAIGenericClient`` (Graphiti's client for OpenAI-compatible
   endpoints) pointed at OpenRouter with ``OPENROUTER_API_KEY`` and the model from
   ``llm="openrouter:<slug>"`` (or env ``RIPPLEBENCH_LLM``; one of them is
-  required). It asks for ``json_object`` output and puts the schema in the
-  prompt (``structured_output="json_object"``, the default), because many
-  OpenRouter models do not honour ``json_schema``; set
-  ``structured_output="json_schema"`` for models that do. Graphiti 1.0 takes
+  required). It asks for ``json_schema`` output (the default) and tells
+  OpenRouter to route only to providers that enforce it, because with
+  ``json_object`` output some models echo the schema instead of filling it;
+  ``structured_output="json_object"`` puts the schema in the prompt instead,
+  for models no provider serves with ``json_schema``. Graphiti 1.0 takes
   the LLM as an ``LLMRuntime`` with one model for every prompt.
 * Embeddings: the local fastembed model Cognee uses,
   ``perplexity-ai/pplx-embed-v1-0.6b`` (1024 dims, Graphiti's default
@@ -36,7 +37,7 @@ Options
     llm               "openrouter:<model slug>" (required unless env RIPPLEBENCH_LLM).
     top_k             edges per question, default 10.
     include_invalid   keep invalidated edges, marked (default True).
-    structured_output "json_object" (default) or "json_schema".
+    structured_output "json_schema" (default) or "json_object".
     max_tokens        LLM output cap per call, default Graphiti's 16384.
     max_coroutines    Graphiti concurrency cap, default 4.
     embedding_model   fastembed model, default pplx-embed-v1-0.6b.
@@ -92,6 +93,14 @@ class _CountingCompletions:
         self._counter = counter
 
     async def create(self, **kwargs):
+        rf = kwargs.get("response_format") or {}
+        if rf.get("type") == "json_schema":
+            # OpenRouter: route only to providers that enforce the schema.
+            extra = dict(kwargs.get("extra_body") or {})
+            provider = dict(extra.get("provider") or {})
+            provider.setdefault("require_parameters", True)
+            extra["provider"] = provider
+            kwargs["extra_body"] = extra
         response = await self._inner.create(**kwargs)
         self._counter.record(response)
         return response
@@ -200,7 +209,7 @@ class GraphitiAdapter(MemoryAdapter):
         self.llm = resolve_llm(options, self.name)
         self.top_k = int(options.get("top_k", 10))
         self.include_invalid = bool(options.get("include_invalid", True))
-        self.structured_output = options.get("structured_output", "json_object")
+        self.structured_output = options.get("structured_output", "json_schema")
         if self.structured_output not in ("json_object", "json_schema"):
             raise ValueError(
                 f"graphiti structured_output must be 'json_object' or 'json_schema', not {self.structured_output!r}"

@@ -79,6 +79,10 @@ class MemoryAdapter(ABC):
     def end_scenario(self) -> None:
         pass
 
+    def diagnostics(self) -> str:
+        """Extra text for errors.log when a scenario fails (e.g. a server's log tail)."""
+        return ""
+
     # ---- helpers -------------------------------------------------------
     @staticmethod
     def session_text(session: Session) -> str:

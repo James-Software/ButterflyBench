@@ -446,7 +446,7 @@ def test_graphiti_setup_wiring(fake_graphiti):
     cfg = w.llm_client.config.kw
     assert cfg == {"api_key": "test-not-a-key", "base_url": "https://openrouter.ai/api/v1",
                    "model": SLUG, "small_model": SLUG}
-    assert w.llm_client.structured_output_mode == "json_object"
+    assert w.llm_client.structured_output_mode == "json_schema"
     assert w.llm_client.max_tokens == 16384  # Graphiti's own default untouched
     kind, client, model_id, kw = w.graphiti.llm_runtime.model
     assert client is w.llm_client and model_id == SLUG and kw == {}
@@ -732,3 +732,27 @@ def test_graphiti_unwraps_schema_echo():
     real = {"properties": {"a": 1}, "name": "x"}
     assert unwrap_schema_echo(real) is real
     assert unwrap_schema_echo([1]) == [1]
+
+
+def test_graphiti_requires_schema_enforcing_provider():
+    import asyncio
+
+    from ripplebench.adapters.graphiti_adapter import _CountingCompletions
+
+    seen = []
+
+    class Inner:
+        async def create(self, **kw):
+            seen.append(kw)
+            return None
+
+    class Counter:
+        def record(self, r):
+            pass
+
+    c = _CountingCompletions(Inner(), Counter())
+    asyncio.run(c.create(model="m", response_format={"type": "json_schema", "json_schema": {}},
+                         extra_body={"prompt_cache_options": {"x": 1}}))
+    asyncio.run(c.create(model="m", response_format={"type": "json_object"}))
+    assert seen[0]["extra_body"] == {"prompt_cache_options": {"x": 1}, "provider": {"require_parameters": True}}
+    assert "extra_body" not in seen[1]

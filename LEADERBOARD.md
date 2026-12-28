@@ -12,6 +12,7 @@ RippleScore is the harmonic mean of five family scores: the changed fact itself 
 
 | System | Type | Split | Answered by | RippleScore (95% CI) | Direct | Ripple hop 1 | Ripple hop 2 | Invalidated | Stable | Reversal | Stale | Questions |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
+| mem0-oss | self-hosted | mini | openrouter:deepseek/deepseek-v4.1-flash | **75.4** (59.3–85.6) | 95.8 | 81.8 | 31.8 | 59.4 | 90.6 | 95.8 | 6.4 | 188 |
 | cognee (llm=openrouter:deepseek/deepseek-v4.1-flash) | self-hosted | mini | openrouter:deepseek/deepseek-v4.1-flash | **45.6** (13.0–68.3) | 100.0 | 86.4 | 56.8 | 15.6 | 98.4 | 87.5 | 16.0 | 188 |
 
 ## Plain methods
