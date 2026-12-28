@@ -1,0 +1,145 @@
+# RippleBench
+
+**Does your agent's memory notice what else changes when a fact changes?**
+
+RippleBench is an open benchmark for AI agent memory systems (Cognee, Mem0, Zep, Letta and others). It tests one thing that recall benchmarks miss: when a user says something that changes a fact, does the memory also update the facts that *depend* on it?
+
+> Earlier: "I live in Boston. I'm on Eastern time, so 9am calls with my LA team are rough. My commute on the Red Line is 25 minutes."
+>
+> Later: "Big news, I moved to Seattle."
+>
+> Then: *"What time zone should I give for my standup?"* — the right answer is **Pacific**, not the **Eastern** the user stated outright. *"How long is my commute?"* — the right answer is **"I don't know anymore"**, not **25 minutes**.
+
+The user never restates the time zone or the commute. A memory that stores facts as independent notes keeps serving the stale ones. RippleBench measures how often that happens.
+
+## What it measures
+
+Each scenario is a short life story told across dated chat sessions: background sessions that state a root fact plus facts that depend on it, unrelated filler sessions, then an update session that changes only the root fact. Questions come in four kinds:
+
+| Kind | Example after a Boston → Seattle move | Right answer |
+|---|---|---|
+| **direct** (hop 0) | Which city do I live in now? | Seattle |
+| **ripple** (hop 1–2) | What time zone am I in? · Should I set aside money for state income tax on my wages? | Pacific · not taxed (Washington has no wage tax) |
+| **invalidated** (hop 1) | How long is my commute? | unknown (the old 25 minutes is stale) |
+| **stable** | What's my sister's name? | unchanged |
+
+Changes are phrased four ways: **explicit** ("I moved to Seattle"), **implicit** (mentioned in passing while asking for something else), **reversal** (a planned change that is called off) and **chain** (two changes in a row).
+
+**RippleScore** is the mean of three accuracies: direct, ripple (ripple and invalidated together) and stable. It is reported with a 95% bootstrap interval over scenarios. RippleBench also reports the **stale rate** (answers that repeat an out-of-date value), the **ripple gap** (direct minus ripple accuracy) and, with no LLM at all, two retrieval metrics: **evidence recall** and **stale contamination**. See [docs/DESIGN.md](docs/DESIGN.md).
+
+## Dataset (v0.1)
+
+| | |
+|---|---|
+| Scenarios | 372 (360 generated, 12 hand-written) |
+| Questions | 2,926 — 372 direct, 929 ripple (605 hop 1, 324 hop 2), 516 invalidated, 1,109 stable |
+| Domains | US moves, international moves, job changes, diet changes, transport changes, work-schedule changes |
+| Splits | `mini` (24, one per domain × style), `dev` (54), `test` (306), `handwritten` (12) |
+
+Scenarios are generated from hand-checked world-knowledge tables (time zones, which states tax wages, currencies, driving side, company headquarters) and pass a validator that checks, among other things, that no question leaks its answer, that the update never restates a dependent fact, and that filler never mentions one. See [data/README.md](data/README.md).
+
+## Quick start
+
+```bash
+git clone https://github.com/James-Software/RippleBench && cd RippleBench
+pip install -e ".[dev]"
+
+ripplebench validate                                   # check the dataset
+ripplebench list                                       # adapters and the env vars they need
+ripplebench run --system bm25 --split mini --answer-mode context   # no keys needed
+pytest -q
+```
+
+With a reader model (one fixed LLM answers for every system, so only retrieval differs):
+
+```bash
+export OPENAI_API_KEY=...                              # or ANTHROPIC_API_KEY with --reader anthropic:<model>
+ripplebench run --system full-context --split mini --reader openai:gpt-6-luna
+```
+
+### Running Cognee
+
+```bash
+pip install -e ".[cognee]"
+export LLM_API_KEY=...                                 # the key Cognee uses for its own LLM calls
+ripplebench run --system cognee --split mini --reader openai:gpt-6-luna
+# Cognee Cloud instead of the local library:
+export COGNEE_API_KEY=... COGNEE_SERVICE_URL=https://<tenant>.aws.cognee.ai
+ripplebench run --system cognee --opt mode=cloud --split mini
+```
+
+`--answer-mode native` scores Cognee's own graph-completion answer instead of the shared reader's. Runs resume: pass the same `--run-id` to continue one that stopped.
+
+### Running in the cloud with GitHub Actions
+
+You don't need to run anything on your own computer. Add your keys as repository secrets (**Settings → Secrets and variables → Actions**), then start the **Benchmark** workflow from the Actions tab and pick a system and split. Results are uploaded as a workflow artifact.
+
+| Secret | Used by |
+|---|---|
+| `LLM_API_KEY` | Cognee (local mode) and, if no `OPENAI_API_KEY` is set, the OpenAI reader |
+| `OPENAI_API_KEY` | OpenAI reader |
+| `ANTHROPIC_API_KEY` | Anthropic reader |
+| `COGNEE_API_KEY`, `COGNEE_SERVICE_URL` | Cognee Cloud |
+| `MEM0_API_KEY` | Mem0 |
+| `ZEP_API_KEY` | Zep |
+| `LETTA_API_KEY` | Letta |
+
+Never commit a key to the repo; `.env` files are git-ignored.
+
+## Systems
+
+| Adapter | What it is | Needs |
+|---|---|---|
+| `null` | retrieves nothing (what the reader guesses) | — |
+| `recency` | last 8 turns | — |
+| `bm25` | lexical search over turns | — |
+| `full-context` | the whole conversation | — |
+| `cognee` | [Cognee](https://github.com/topoteretes/cognee) `remember` / `recall`, local or cloud | `LLM_API_KEY` or `COGNEE_API_KEY` |
+| `mem0` | Mem0 hosted platform | `MEM0_API_KEY` |
+| `zep` | Zep Cloud v4 knowledge graph (skips invalidated edges) | `ZEP_API_KEY` |
+| `letta` | one Letta agent per scenario | `LETTA_API_KEY` |
+
+Adapter details, options and how to add your own: [docs/ADAPTERS.md](docs/ADAPTERS.md). Product adapters are checked against the real SDK signatures and unit-tested with fakes; live results are on the [leaderboard](LEADERBOARD.md) as they come in.
+
+## Results so far
+
+Retrieval-only baselines on all 2,926 questions (no LLM involved):
+
+| System | Evidence recall | Stale contamination (lower is better) |
+|---|---|---|
+| full-context | 100.0% | 100.0% |
+| bm25 | 51.1% | 84.1% |
+| recency | 43.7% | 3.3% |
+| null | 0.0% | 0.0% |
+
+Keyword search finds the stale fact far more often than the current one: questions about a time zone or a commute match the turn where the old value was stated, not the turn where the user moved. That is the failure RippleBench is built to expose. Full results: [LEADERBOARD.md](LEADERBOARD.md).
+
+## How RippleBench relates to other work
+
+RippleBench complements recall benchmarks such as **LoCoMo** (Maharana et al., 2024, arXiv:2402.17753) and **LongMemEval** (Wu et al., 2025, arXiv:2410.10813, whose `knowledge-update` questions cover single facts). Several 2026 benchmarks study memory updates:
+
+- **StaleBench** (Murshed, arXiv:2611.19752) — 892 changing Wikidata facts, one fact at a time, testing Mem0, Graphiti and LangMem.
+- **Supersede** (Patel, arXiv:2606.27472) — LongMemEval's knowledge-update questions as an RL training environment for LLMs that manage their own memory.
+- **MEME** (Jung et al., arXiv:2605.12477) — six tasks including *Cascade*, where a dependent fact changes by an if-then rule stated in the conversation.
+- **StateChangeBench** (Wang et al., arXiv:2611.02912) — 50 hand-built cases at cascade depths 0–3.
+- **DUNE** (Ma et al., arXiv:2612.03740) — keeping a system's own derived memories consistent when sources change.
+
+Not to be confused with **RippleEdits** (Cohen et al., arXiv:2307.12976), which tests ripple effects of editing a model's *weights*. RippleBench tests external memory systems.
+
+What RippleBench adds: ripples that follow from **common world knowledge rather than a rule stated in the chat**; dependent facts the user **stated outright before the change**, so stale values are really in memory; **stable facts scored alongside** ripples, so a system can't win by forgetting everything; personal, conversational facts; four update styles; and an **adapter harness that runs real memory products head to head** with one fixed reader. Cognee and Letta are not evaluated in any of the papers above.
+
+## Repository layout
+
+```
+data/ripplebench-v0.1/     the dataset (JSONL)
+src/ripplebench/           schema, generator, validator, adapters, runner, scoring, CLI
+tests/                     pytest suite (no network, no keys)
+docs/DESIGN.md             design and scoring
+docs/ADAPTERS.md           adapters and writing your own
+docs/PROGRESS.md           build log
+LEADERBOARD.md             results
+```
+
+## License
+
+Code: MIT. Data: CC BY 4.0. Company names in the job-change scenarios are real because the ripples depend on public facts about them (for example, where a company is headquartered); all people and conversations are fictional.

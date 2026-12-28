@@ -1,0 +1,350 @@
+"""Cognee adapter (verified against cognee 1.6.19).
+
+Cognee turns text into a knowledge graph. Two ways to run it:
+
+``mode="local"`` (default)
+    The library runs in this process with its own SQLite / LanceDB / Kuzu
+    stores, which this adapter puts in a fresh temporary directory per run so
+    runs never collide. Needs ``LLM_API_KEY`` (graph extraction and graph
+    completion call an LLM). ``ENABLE_BACKEND_ACCESS_CONTROL`` is set to
+    ``false`` before import when it is not already set, so the single default
+    user owns every dataset.
+
+``mode="cloud"``
+    Every call goes to a Cognee Cloud (or self-hosted) instance through
+    ``cognee.serve(url=..., api_key=...)``. Needs ``COGNEE_API_KEY`` and
+    ``COGNEE_SERVICE_URL``. ``serve()`` saves the key to
+    ``~/.cognee/cloud_credentials.json``; this adapter puts that file back the
+    way it was right after connecting, unless ``persist_credentials=True``.
+
+Options
+    api          "v2" (default): ``remember`` / ``recall`` / ``forget``.
+                 "v1": legacy ``add`` per session, one ``cognify`` in
+                 ``finish_ingest``, ``search``.
+    pipeline     "graph" (default) or "chunks". "chunks" adds the text and runs
+                 only Cognee's indexing tasks (classify, chunk, embed; no LLM
+                 call), then searches ``CHUNKS``. Local mode only, needs no
+                 ``LLM_API_KEY``; embeddings fall back to local fastembed, which
+                 downloads a ~700 MB model on first use. Experimental.
+    query_type   Cognee ``SearchType`` name, default "GRAPH_COMPLETION" ("CHUNKS"
+                 when pipeline="chunks"). Pinned so runs are reproducible
+                 (``auto_route`` is turned off when the installed cognee has it).
+    ingest       "session" (default, one call per session) or "turn".
+    top_k        retrieval breadth, default 10.
+    reset        what ``end_scenario`` deletes: "dataset" (default,
+                 ``forget(dataset=ns)``), "all" (local only: ``prune_data`` +
+                 ``prune_system(metadata=True)``), or "none".
+    root_dir     local storage directory (default: a new temp dir per run).
+    keep_data    keep the temp dir after teardown (default False).
+
+Every text is prefixed with its session date ("[2026-03-14] user: ...") so the
+graph can order facts in time. No ``session_id`` is ever passed: Cognee's
+session cache would answer from the raw conversation and bypass the graph.
+
+Native answers: for ``*_COMPLETION`` query types Cognee's result *is* an LLM
+answer grounded in the graph. It is returned both as ``native_answer`` and as
+``context`` so the shared reader sees what Cognee concluded. For non-completion
+types (CHUNKS, SUMMARIES, ...) the retrieved texts are the context and there is
+no native answer.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import inspect
+import os
+import shutil
+import tempfile
+from pathlib import Path
+
+from ripplebench.adapters.base import (
+    AdapterUnavailable,
+    MemoryAdapter,
+    RetrievalResult,
+)
+from ripplebench.schema import Scenario, Session
+
+MAX_CONTEXT_CHARS = 4000
+INSTALL_HINT = "pip install 'ripplebench[cognee]'"
+
+
+def _truncate(text: str, limit: int = MAX_CONTEXT_CHARS) -> str:
+    return text if len(text) <= limit else text[: limit - 15].rstrip() + "\n...[truncated]"
+
+
+def _field(obj, name, default=None):
+    if isinstance(obj, dict):
+        return obj.get(name, default)
+    return getattr(obj, name, default)
+
+
+def _texts_from_result(entry) -> list[str]:
+    """Pull renderable strings out of one recall/search result entry.
+
+    Local ``recall`` returns pydantic entries with ``.text``; remote recall
+    returns the same shape as dicts; legacy ``search`` returns ``SearchResult``
+    objects whose ``search_result`` may be a string or a list of payloads.
+    """
+    if entry is None:
+        return []
+    if isinstance(entry, str):
+        return [entry]
+    for key in ("text", "content"):
+        val = _field(entry, key)
+        if isinstance(val, str) and val.strip():
+            return [val]
+    val = _field(entry, "search_result")
+    if val is None and isinstance(entry, (list, tuple)):
+        val = list(entry)
+    if isinstance(val, str):
+        return [val]
+    if isinstance(val, (list, tuple)):
+        out: list[str] = []
+        for v in val:
+            out.extend(_texts_from_result(v))
+        return out
+    if isinstance(val, dict):
+        return _texts_from_result(val)
+    return []
+
+
+class CogneeAdapter(MemoryAdapter):
+    name = "cognee"
+    required_env: tuple[str, ...] = ("LLM_API_KEY",)
+
+    def __init__(self, **options):
+        super().__init__(**options)
+        self.mode = options.get("mode", "local")
+        if self.mode not in ("local", "cloud"):
+            raise ValueError(f"cognee mode must be 'local' or 'cloud', not {self.mode!r}")
+        self.pipeline = options.get("pipeline", "graph")
+        if self.pipeline not in ("graph", "chunks"):
+            raise ValueError(f"cognee pipeline must be 'graph' or 'chunks', not {self.pipeline!r}")
+        if self.pipeline == "chunks" and self.mode != "local":
+            raise ValueError("pipeline='chunks' runs Cognee's indexing tasks locally; use mode='local'")
+        self.api = options.get("api", "v2")
+        if self.api not in ("v1", "v2"):
+            raise ValueError(f"cognee api must be 'v1' or 'v2', not {self.api!r}")
+        default_qt = "CHUNKS" if self.pipeline == "chunks" else "GRAPH_COMPLETION"
+        self.query_type_name = str(options.get("query_type", default_qt)).upper()
+        self.ingest_mode = options.get("ingest", "session")
+        if self.ingest_mode not in ("session", "turn"):
+            raise ValueError(f"cognee ingest must be 'session' or 'turn', not {self.ingest_mode!r}")
+        self.top_k = int(options.get("top_k", 10))
+        self.reset = options.get("reset", "dataset")
+
+        if self.mode == "cloud":
+            self.required_env = ("COGNEE_API_KEY", "COGNEE_SERVICE_URL")
+        elif self.pipeline == "chunks":
+            self.required_env = ()
+        else:
+            self.required_env = ("LLM_API_KEY",)
+
+        self._cognee = None
+        self._loop: asyncio.AbstractEventLoop | None = None
+        self._root: str | None = None
+        self._owns_root = False
+        self._ns: str | None = None
+        self._pending: list[str] = []  # v1 / chunks: datasets that need processing
+
+    # ---- plumbing ------------------------------------------------------
+    def _run(self, coro):
+        if self._loop is None:
+            raise RuntimeError("CogneeAdapter.setup() was not called")
+        return self._loop.run_until_complete(coro)
+
+    @property
+    def is_completion(self) -> bool:
+        return self.query_type_name.endswith("_COMPLETION") or self.query_type_name in (
+            "FEELING_LUCKY",
+            "TEMPORAL",
+            "NATURAL_LANGUAGE",
+        )
+
+    def _search_type(self):
+        try:
+            return self._cognee.SearchType[self.query_type_name]
+        except KeyError as exc:
+            names = ", ".join(getattr(self._cognee.SearchType, "__members__", {}))
+            raise ValueError(f"unknown cognee query_type {self.query_type_name!r}; known: {names}") from exc
+
+    # ---- lifecycle -----------------------------------------------------
+    def setup(self) -> None:
+        super().setup()  # env check against the mode-specific required_env
+        if self.mode == "local":
+            os.environ.setdefault("ENABLE_BACKEND_ACCESS_CONTROL", "false")
+        try:
+            import cognee  # noqa: PLC0415
+        except ImportError as exc:
+            raise AdapterUnavailable(f"cognee is not installed: {INSTALL_HINT}") from exc
+        self._cognee = cognee
+        self._loop = asyncio.new_event_loop()
+
+        if self.mode == "local":
+            root = self.options.get("root_dir")
+            if root:
+                self._root = str(Path(root).resolve())
+                Path(self._root).mkdir(parents=True, exist_ok=True)
+            else:
+                self._root = tempfile.mkdtemp(prefix="ripplebench_cognee_")
+                self._owns_root = True
+            cfg = getattr(cognee, "config", None)
+            if cfg is not None and hasattr(cfg, "data_root_directory"):
+                cfg.data_root_directory(os.path.join(self._root, "data"))
+            if cfg is not None and hasattr(cfg, "system_root_directory"):
+                cfg.system_root_directory(os.path.join(self._root, "system"))
+        else:
+            self._connect_cloud()
+
+    def _connect_cloud(self) -> None:
+        cognee = self._cognee
+        serve = getattr(cognee, "serve", None)
+        if serve is None:
+            raise AdapterUnavailable(
+                "this cognee version has no cognee.serve(); upgrade: " + INSTALL_HINT
+            )
+        cred_path = None
+        before: bytes | None = None
+        if not self.options.get("persist_credentials", False):
+            try:
+                from cognee.api.v1.serve.credentials import get_credentials_path  # noqa: PLC0415
+
+                cred_path = Path(get_credentials_path())
+            except Exception:  # noqa: BLE001 - layout differs across versions
+                cred_path = Path.home() / ".cognee" / "cloud_credentials.json"
+            before = cred_path.read_bytes() if cred_path.exists() else None
+        try:
+            self._run(
+                serve(
+                    url=os.environ["COGNEE_SERVICE_URL"],
+                    api_key=os.environ["COGNEE_API_KEY"],
+                )
+            )
+        finally:
+            # serve() writes the key to disk; restore what was there before.
+            if cred_path is not None:
+                try:
+                    if before is None:
+                        if cred_path.exists():
+                            cred_path.unlink()
+                    else:
+                        cred_path.write_bytes(before)
+                except OSError:
+                    pass
+
+    def teardown(self) -> None:
+        if self._loop is not None:
+            if self.mode == "cloud" and hasattr(self._cognee, "disconnect"):
+                try:
+                    self._run(self._cognee.disconnect())
+                except Exception:  # noqa: BLE001
+                    pass
+            self._loop.close()
+            self._loop = None
+        if self._owns_root and self._root and not self.options.get("keep_data", False):
+            shutil.rmtree(self._root, ignore_errors=True)
+
+    # ---- per scenario --------------------------------------------------
+    def start_scenario(self, scenario: Scenario) -> None:
+        self._ns = self.namespace(scenario)
+        self._pending = []
+
+    def _texts_for(self, session: Session) -> list[str]:
+        if self.ingest_mode == "turn":
+            return [f"[{session.date}] {t.role}: {t.content}" for t in session.turns]
+        lines = [f"[{session.date}] {t.role}: {t.content}" for t in session.turns]
+        return ["\n".join(lines)]
+
+    def ingest_session(self, session: Session) -> None:
+        cognee = self._cognee
+        for text in self._texts_for(session):
+            if self.api == "v2" and self.pipeline == "graph":
+                self._run(cognee.remember(text, dataset_name=self._ns))
+            else:
+                self._run(cognee.add(text, dataset_name=self._ns))
+                if self._ns not in self._pending:
+                    self._pending.append(self._ns)
+
+    def finish_ingest(self) -> None:
+        if not self._pending:
+            return
+        cognee = self._cognee
+        if self.pipeline == "chunks":
+            self._run(self._index_chunks_only())
+        else:
+            self._run(cognee.cognify(datasets=list(self._pending)))
+        self._pending = []
+
+    async def _index_chunks_only(self):
+        """Classify, chunk and embed the added text, with no LLM call."""
+        cognee = self._cognee
+        try:
+            from cognee.api.v1.cognify.cognify import get_indexing_tasks  # noqa: PLC0415
+        except ImportError as exc:
+            raise AdapterUnavailable(
+                "pipeline='chunks' needs cognee>=1.6 (get_indexing_tasks); " + INSTALL_HINT
+            ) from exc
+        tasks = await get_indexing_tasks()
+        kwargs = {"tasks": tasks, "dataset": self._ns, "pipeline_name": "ripplebench_chunks"}
+        params = inspect.signature(cognee.run_custom_pipeline).parameters
+        if "skip_connection_test" in params:
+            kwargs["skip_connection_test"] = True  # the connection test calls the LLM
+        await cognee.run_custom_pipeline(**kwargs)
+
+    def retrieve(self, question: str) -> RetrievalResult:
+        cognee = self._cognee
+        qtype = self._search_type()
+        if self.api == "v2":
+            kwargs = {"query_type": qtype, "datasets": [self._ns], "top_k": self.top_k}
+            try:
+                if "auto_route" in inspect.signature(cognee.recall).parameters:
+                    kwargs["auto_route"] = False
+            except (TypeError, ValueError):
+                pass
+            raw = self._run(cognee.recall(question, **kwargs))
+        else:
+            raw = self._run(
+                cognee.search(
+                    question, query_type=qtype, datasets=[self._ns], top_k=self.top_k
+                )
+            )
+        raw = list(raw or [])
+
+        texts: list[str] = []
+        markers: list[str] = []
+        sources: list[str] = []
+        for entry in raw:
+            source = _field(entry, "source")
+            if source == "system":  # memory-state marker, not data
+                markers.append(str(_field(entry, "text", "")))
+                continue
+            if source:
+                sources.append(str(source))
+            texts.extend(t.strip() for t in _texts_from_result(entry) if t and t.strip())
+
+        meta = {"query_type": self.query_type_name, "n_results": len(raw), "sources": sources}
+        if markers:
+            meta["markers"] = markers
+        if self.is_completion:
+            answer = "\n".join(texts).strip()
+            return RetrievalResult(
+                context=_truncate(answer),
+                items=texts,
+                native_answer=answer or None,
+                meta=meta,
+            )
+        return RetrievalResult(context=_truncate("\n\n".join(texts)), items=texts, meta=meta)
+
+    def end_scenario(self) -> None:
+        cognee = self._cognee
+        if self._ns is None or cognee is None:
+            return
+        try:
+            if self.reset == "all" and self.mode == "local":
+                self._run(cognee.prune.prune_data())
+                self._run(cognee.prune.prune_system(metadata=True))
+            elif self.reset != "none":
+                self._run(cognee.forget(dataset=self._ns))
+        finally:
+            self._ns = None
+            self._pending = []

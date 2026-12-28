@@ -1,0 +1,83 @@
+name: Benchmark
+
+# Start from the Actions tab: Benchmark -> Run workflow.
+# Keys come from repository secrets (Settings -> Secrets and variables -> Actions).
+
+on:
+  workflow_dispatch:
+    inputs:
+      system:
+        description: "Adapter (cognee, mem0, zep, letta, full-context, bm25, recency, null)"
+        required: true
+        default: cognee
+      split:
+        description: "Split (mini, dev, test, handwritten, all)"
+        required: true
+        default: mini
+      answer_mode:
+        description: "reader, native or context"
+        required: true
+        default: reader
+      reader:
+        description: "Reader model, provider:model"
+        required: false
+        default: "openai:gpt-6-luna"
+      limit:
+        description: "Max scenarios (blank for all)"
+        required: false
+        default: ""
+      options:
+        description: "Adapter options, space-separated key=value (e.g. mode=cloud)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      COGNEE_API_KEY: ${{ secrets.COGNEE_API_KEY }}
+      COGNEE_SERVICE_URL: ${{ secrets.COGNEE_SERVICE_URL }}
+      MEM0_API_KEY: ${{ secrets.MEM0_API_KEY }}
+      ZEP_API_KEY: ${{ secrets.ZEP_API_KEY }}
+      LETTA_API_KEY: ${{ secrets.LETTA_API_KEY }}
+      MEM0_TELEMETRY: "False"
+      INPUT_SYSTEM: ${{ inputs.system }}
+      INPUT_SPLIT: ${{ inputs.split }}
+      INPUT_MODE: ${{ inputs.answer_mode }}
+      INPUT_READER: ${{ inputs.reader }}
+      INPUT_LIMIT: ${{ inputs.limit }}
+      INPUT_OPTIONS: ${{ inputs.options }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          case "$INPUT_SYSTEM" in
+            cognee|mem0|zep|letta) pip install -e ".[$INPUT_SYSTEM]" ;;
+            *) pip install -e . ;;
+          esac
+      - name: Run
+        run: |
+          args=(run --system "$INPUT_SYSTEM" --split "$INPUT_SPLIT" --answer-mode "$INPUT_MODE"
+                --run-id "$INPUT_SYSTEM-$INPUT_SPLIT-$INPUT_MODE-${GITHUB_RUN_ID}")
+          if [ "$INPUT_MODE" = "reader" ]; then args+=(--reader "$INPUT_READER"); fi
+          if [ -n "$INPUT_LIMIT" ]; then args+=(--limit "$INPUT_LIMIT"); fi
+          for kv in $INPUT_OPTIONS; do args+=(--opt "$kv"); done
+          ripplebench "${args[@]}"
+      - name: Leaderboard for this run
+        if: always()
+        run: ripplebench leaderboard results --out results/LEADERBOARD.md && cat results/LEADERBOARD.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ripplebench-${{ inputs.system }}-${{ inputs.split }}-${{ github.run_id }}
+          path: results/

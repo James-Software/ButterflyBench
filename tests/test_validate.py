@@ -1,0 +1,166 @@
+"""Tests for ripplebench.validate: it passes good data and catches broken data."""
+
+from __future__ import annotations
+
+import copy
+from pathlib import Path
+
+import pytest
+
+from ripplebench.generate import build
+from ripplebench.schema import Probe, Session, Turn, load_scenarios
+from ripplebench.validate import contains, normalize, overlaps, validate, validate_path
+
+DATA = Path(__file__).resolve().parents[1] / "data" / "ripplebench-v0.1"
+
+
+@pytest.fixture(scope="module")
+def base():
+    sc, _ = build.build_scenario("relocation_us", "explicit", 0, seed=99)
+    return sc
+
+
+@pytest.fixture
+def sc(base):
+    return copy.deepcopy(base)
+
+
+def _first(sc, kind):
+    return next(p for p in sc.probes if p.kind == kind)
+
+
+def _has(errs, needle):
+    return any(needle in e for e in errs)
+
+
+def test_normalize_and_contains():
+    assert normalize("Dr. O'Neil, PST!") == "dr o neil pst"
+    assert contains("I'm on Pacific time.", "pacific")
+    assert not contains("Eastern", "ET")  # whole words only
+    assert not contains("CEST", "CET")
+    assert overlaps("Central European Time", "Central")
+    assert not overlaps("not taxed", "set aside")
+
+
+def test_good_scenario_passes(sc):
+    assert validate([sc]) == []
+
+
+def test_catches_leak_in_question(sc):
+    p = _first(sc, "ripple")
+    if "forced-choice" in p.note:
+        p.note = ""
+    p.question = f"Is it {p.answers[0]} now?"
+    assert _has(validate([sc]), "leaks its own alias")
+
+
+def test_catches_root_in_question(sc):
+    p = _first(sc, "invalidated")
+    root = _first(sc, "direct").answers[0]
+    p.question = f"Now that I'm in {root}, how long is my commute?"
+    assert _has(validate([sc]), "mentions the root value")
+
+
+def test_catches_gold_stale_overlap(sc):
+    p = _first(sc, "ripple")
+    p.stale = p.stale + [p.answers[0] + " time"]
+    assert _has(validate([sc]), "overlaps stale alias")
+
+
+def test_catches_restated_dependent_in_update(sc):
+    p = _first(sc, "invalidated")
+    upd = next(s for s in sc.sessions if s.kind == "update")
+    upd.turns.append(Turn("user", f"Oh and {p.stale[0]} is still the same, by the way."))
+    assert _has(validate([sc]), "restated in/after the update")
+
+
+def test_catches_filler_mentioning_fact(sc):
+    p = _first(sc, "stable")
+    filler = next(s for s in sc.sessions if s.kind == "filler")
+    filler.turns[0].content += f" Unrelated, but {p.answers[0]}."
+    assert _has(validate([sc]), "filler session")
+
+
+def test_catches_stale_never_stated(sc):
+    p = _first(sc, "invalidated")
+    p.stale = ["Zanzibar Gym"]
+    assert _has(validate([sc]), "never stated in a background session")
+
+
+def test_catches_root_missing_from_update(sc):
+    d = _first(sc, "direct")
+    d.answers = ["Atlantis"]
+    d.evidence = ["Atlantis"]
+    assert _has(validate([sc]), "root value never stated in an update")
+
+
+def test_catches_bad_dates(sc):
+    sc.sessions[1].date = sc.sessions[0].date
+    sc.ask_date = "2020-01-01"
+    errs = validate([sc])
+    assert _has(errs, "not after previous session")
+    assert _has(errs, "ask_date")
+
+
+def test_catches_bad_enums_and_kinds(sc):
+    sc.update_style = "sideways"
+    sc.probes[1].kind = "maybe"
+    sc.sessions.append(Session(id="x", date="2026-12-30", kind="gossip", turns=[Turn("user", "hi")]))
+    errs = validate([sc])
+    assert _has(errs, "update_style")
+    assert _has(errs, "kind 'maybe'")
+    assert _has(errs, "kind 'gossip'")
+
+
+def test_catches_invalidated_without_unknown(sc):
+    p = _first(sc, "invalidated")
+    p.expects_unknown = False
+    assert _has(validate([sc]), "expects_unknown")
+
+
+def test_catches_missing_answers(sc):
+    p = _first(sc, "stable")
+    p.answers = []
+    assert _has(validate([sc]), "needs >= 1 answer")
+
+
+def test_catches_duplicate_ids(sc):
+    other = copy.deepcopy(sc)
+    errs = validate([sc, other])
+    assert _has(errs, "scenario id used 2 times")
+    assert _has(errs, "probe id used 2 times")
+
+
+def test_catches_session_layout(sc):
+    sc.sessions = [s for s in sc.sessions if s.kind != "update"]
+    assert _has(validate([sc]), "update sessions")
+
+
+def test_catches_stable_colliding_with_change(sc):
+    p = _first(sc, "stable")
+    p.answers = list(_first(sc, "direct").stale)
+    assert _has(validate([sc]), "overlaps changed-fact alias")
+
+
+def test_catches_missing_hop2_tag(sc):
+    sc.probes.append(Probe(id="extra", question="What else?", kind="stable", hop=0, answers=["x"], evidence=["x"],
+                           path=["p"]))
+    sc.tags = [t for t in sc.tags if t != "hop2"]
+    if any(p.hop >= 2 for p in sc.probes):
+        assert _has(validate([sc]), "no 'hop2' tag")
+
+
+@pytest.mark.skipif(not DATA.exists(), reason="dataset not generated")
+def test_shipped_dataset_is_valid():
+    errs, scenarios = validate_path(DATA)
+    assert errs == [], errs[:10]
+    assert len(scenarios) >= 300
+
+
+@pytest.mark.skipif(not (DATA / "handwritten.jsonl").exists(), reason="no handwritten split")
+def test_handwritten_split():
+    hw = load_scenarios(DATA / "handwritten.jsonl")
+    assert len(hw) == 12
+    assert all(s.source == "handwritten" for s in hw)
+    assert all(any(p.hop >= 2 for p in s.probes) for s in hw)
+    assert validate(hw) == []
