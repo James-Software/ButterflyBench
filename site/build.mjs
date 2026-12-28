@@ -13,7 +13,7 @@ const NAMES = {
   bm25: 'Keyword search', recency: 'Last 8 turns',
   'full-context': 'Whole conversation', null: 'No memory',
 };
-// Used until a run says so itself with "category" and "ceiling" in summary.json.
+// Defaults for runs without "category" and "ceiling" in summary.json.
 const PLAIN_SYSTEMS = new Set(['null', 'recency', 'bm25', 'full-context']);
 const PLAIN_CATEGORIES = new Set(['plain', 'baseline', 'generic', 'method', 'normal']);
 const TRACKS = { mini: 'Short set', dev: 'Development set', test: 'Test set', long: 'Long histories', all: 'All questions' };
