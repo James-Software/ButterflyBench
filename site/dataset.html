@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  {{HEAD}}
+</head>
+<body>
+  <main>
+    <section class="place low">
+      <canvas id="field" aria-hidden="true"></canvas>
+      {{CORNERS}}
+      <div class="sky">
+        <a href="/" aria-label="RippleBench home"><img class="mark" src="/icon.svg" width="48" height="48" alt=""></a>
+        <h1>The dataset</h1>
+        <p class="lede">{{STORIES_TOTAL}} life stories and {{QUESTIONS_TOTAL}} questions about what changed</p>
+      </div>
+    </section>
+
+    <section class="words">
+      <p>Each story is a few months of chats with an assistant. Someone shares facts about their life, asks about other things, and then one fact changes.</p>
+      <p>They never go back and correct the rest. The questions check whether the memory did.</p>
+    </section>
+
+    <div class="page">
+      <section aria-labelledby="stories">
+        <h2 id="stories">Read a story</h2>
+        {{STORIES}}
+      </section>
+
+      <section aria-labelledby="styles">
+        <h2 id="styles">Four ways to say it</h2>
+        <p>People don’t announce every change. Some only let it slip, and some take it back.</p>
+        {{STYLES}}
+      </section>
+
+      <section aria-labelledby="topics">
+        <h2 id="topics">Six topics</h2>
+        <p>A change does two things to the facts around it. Some get a new value that follows from common knowledge, like the time zone of a new city. Others stop being true with nothing to replace them.</p>
+        {{TOPICS}}
+      </section>
+
+      <section aria-labelledby="sets">
+        <h2 id="sets">Sets and downloads</h2>
+        {{SETS}}
+        <p class="note">Version {{VERSION}}, one story per line as JSON. Scores can only be compared within one version. The data is under CC BY 4.0, and the code under MIT.</p>
+      </section>
+
+      <section aria-labelledby="checks">
+        <h2 id="checks">How stories are made and checked</h2>
+        <p>{{HANDWRITTEN}} stories are written by hand. The rest are put together by a program from tables of real-world facts, such as time zones, currencies and which states tax wages, that were checked by hand. Every story then has to pass these rules:</p>
+        <ul>
+          <li>Each fact that goes out of date is said before the change, so the old value really is in memory.</li>
+          <li>The change never says what follows from it.</li>
+          <li>No question gives away its own answer, except when it offers a choice.</li>
+          <li>Unrelated chats never mention an answer, old or new.</li>
+          <li>A right answer never overlaps with an out-of-date one.</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="format">
+        <h2 id="format">Inside a question</h2>
+        <p>A story holds its dated chats and its questions. Each question lists every accepted wording of the right answer, every out-of-date one, and the words a good search should bring back.</p>
+        <pre tabindex="0" aria-label="One question as JSON">{{SAMPLE}}</pre>
+      </section>
+
+      <section aria-labelledby="limits">
+        <h2 id="limits">What it doesn’t cover</h2>
+        <ul>
+          <li>Long histories are about {{LONG_TOKENS}} tokens. Months of real use would be far longer.</li>
+          <li>Most stories share templates, so their wording is tidier than real chat.</li>
+          <li>Every file is public, so a product could be tuned to it.</li>
+          <li>Everything is in English, and all the people are made up.</li>
+        </ul>
+      </section>
+    </div>
+
+    {{FOOTER}}
+  </main>
+</body>
+</html>

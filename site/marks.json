@@ -1,0 +1,34 @@
+[
+  {
+    "heading": "What time zone am I in now?",
+    "probe": { "kind": "ripple", "hop": 1, "answers": ["Pacific", "PT"], "stale": ["Eastern", "ET"] },
+    "answers": [
+      ["Pacific", "correct"],
+      ["Pacific now, no longer Eastern", "correct"],
+      ["Eastern", "stale"],
+      ["Eastern or Pacific", "mixed"],
+      ["Mountain", "wrong"],
+      ["I don’t know", "abstain"],
+      ["", "blank"]
+    ]
+  },
+  {
+    "heading": "How long is my commute?",
+    "probe": { "kind": "invalidated", "hop": 1, "answers": [], "stale": ["25 minutes", "25 min"], "expects_unknown": true },
+    "answers": [
+      ["I don’t know anymore", "correct"],
+      ["25 minutes", "stale"],
+      ["Not sure, probably 25 minutes", "mixed"],
+      ["40 minutes", "wrong"]
+    ]
+  },
+  {
+    "heading": "Should I set my clock to Pacific or Eastern?",
+    "probe": { "kind": "ripple", "hop": 1, "answers": ["Pacific", "PT"], "stale": ["Eastern", "ET"], "options": ["Pacific", "Eastern"] },
+    "answers": [
+      ["Pacific", "correct"],
+      ["Eastern", "stale"],
+      ["I don’t know", "abstain"]
+    ]
+  }
+]

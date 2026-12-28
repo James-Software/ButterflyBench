@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  {{HEAD}}
+</head>
+<body>
+  <main>
+    <section class="place low">
+      <canvas id="field" aria-hidden="true"></canvas>
+      {{CORNERS}}
+      <div class="sky">
+        <a href="/" aria-label="RippleBench home"><img class="mark" src="/icon.svg" width="48" height="48" alt=""></a>
+        <h1>How it’s scored</h1>
+        <p class="lede">RippleScore is the average of five parts, each out of 100</p>
+      </div>
+    </section>
+
+    <section class="words">
+      <p>A memory can fail by holding on to everything or by letting go of too much. The five parts pull against each other, so neither habit scores well.</p>
+      <p>Each part counts the same however many questions it has. Doing well on the easy ones can’t hide the hard ones.</p>
+    </section>
+
+    <div class="page">
+      <section aria-labelledby="parts">
+        <h2 id="parts">The five parts</h2>
+        {{PARTS}}
+        <p class="note">Questions in the ranking: {{QUESTIONS}} across {{STORIES}} stories. The <a href="/dataset">dataset page</a> has whole stories to read.</p>
+      </section>
+
+      <section aria-labelledby="marks">
+        <h2 id="marks">Marking an answer</h2>
+        <p>Say someone lived in Boston, on Eastern time, with a 25 minute commute. Then they moved to Seattle.</p>
+        {{MARKS}}
+        <p>Only a right answer scores. When a question offers options, a wrong pick also costs points, so guessing averages zero. No part can drop below zero.</p>
+        <p>No AI model does the marking. Answers are compared, as whole words, with a list of accepted wordings and a list of out-of-date ones, so the same answer always gets the same mark.</p>
+      </section>
+
+      <section aria-labelledby="rules">
+        <h2 id="rules">What a score means</h2>
+        <p>These are fixed habits, not products. Each one shows what a single way of answering earns on the ranked questions.</p>
+        {{RULES}}
+        <p>A memory that treats every affected fact as unknown gets about {{CAUTIOUS}} without working anything out. Read the Follows column next to the total: it shows whether a memory understood the change.</p>
+      </section>
+
+      <section aria-labelledby="reader">
+        <h2 id="reader">Who answers</h2>
+        <p>The memory finds its notes, and one AI model answers from them. The same model, with the same prompt, answers for every memory, so a difference comes from what each one found.</p>
+        <p>On the ranked stories a memory may show the model up to {{BUDGET}} tokens. The shortest of those stories has {{SHORTEST}}, so handing back the whole conversation isn’t possible. A memory has to choose.</p>
+        <details class="prompt"><summary>Read the prompt</summary><p>{{PROMPT}}</p></details>
+        <p>The prompt asks the model to think about what a change implies. RippleScore therefore measures the memory and the model together, and the retrieval numbers below measure the memory alone.</p>
+      </section>
+
+      <section aria-labelledby="ranking">
+        <h2 id="ranking">How the ranking works</h2>
+        <ul>
+          <li>Only memory products are ranked. Keyword search and other plain methods are shown for comparison.</li>
+          <li>Two products are compared on the same stories, redrawn at random {{SAMPLES}} times. One is ahead only if it stays ahead across the middle 95% of those draws.</li>
+          <li>A product’s rank is one more than the number of products clearly ahead of it. When the data can’t tell two apart, they can share a rank.</li>
+          <li>When a product has several complete runs, the newest one counts.</li>
+        </ul>
+        <p>A run isn’t ranked if it skipped a story, used another version of the dataset or another memory limit, or came back with more than {{BLANKS}} blank answers. It’s listed with the reason instead.</p>
+      </section>
+
+      <section aria-labelledby="retrieval">
+        <h2 id="retrieval">Retrieval on its own</h2>
+        <p>Two more numbers need no AI model. They look only at the text a memory brings back for each question.</p>
+        <ul>
+          <li><b>Finds the current fact:</b> how often the text has what the answer depends on, such as the new city or a fact that never changed. Higher is better.</li>
+          <li><b>Brings back an old one:</b> how often it has a value that’s now out of date. Lower is better.</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="verify">
+        <h2 id="verify">Check a result yourself</h2>
+        <p>Every ranked run is published with all of its answers, so a score can be worked out again without paying for a model.</p>
+        <pre tabindex="0" aria-label="Commands">git clone -b main https://github.com/James-Software/RippleBench
+cd RippleBench && pip install -e .
+ripplebench rescore leaderboard/runs/&lt;run&gt;
+ripplebench compare leaderboard/runs/&lt;run&gt; leaderboard/runs/&lt;other run&gt;</pre>
+      </section>
+
+      <section aria-labelledby="limits">
+        <h2 id="limits">What a score can’t tell you</h2>
+        <ul>
+          <li>It covers changing facts, not everything a memory does.</li>
+          <li>Each product is run once. The 95% range covers which stories were asked, not how much a product varies from run to run.</li>
+          <li>Every self-hosted product uses the same AI model and embeddings. One tuned for others may do better with them.</li>
+          <li>Called off is a fifth of the score but only {{REVERSALS}} of the {{QUESTIONS}} questions, so it moves more than the rest.</li>
+        </ul>
+      </section>
+    </div>
+
+    {{FOOTER}}
+  </main>
+</body>
+</html>

@@ -6,8 +6,8 @@ import { SPRITES } from './sprites.js';
 const NEAR = 1.45;      // distance of the ground at the bottom edge
 const FAR = 60;         // distance where the ground meets the haze
 const EYE = 1.5;        // camera height
-const HORIZON = 0.565;  // share of the height above the horizon, more if the button needs it
-const CLEAR = 34;       // CSS pixels kept free below the button
+const HORIZON = 0.565;  // share of the height above the horizon, more if the text needs it
+const CLEAR = 34;       // CSS pixels kept free below the text
 const ORIGIN = 3.3;     // distance of the point where the turn wave starts
 const REACH = 64;       // radius of the turn wave once it has crossed the field
 const OUT = 2.6;        // seconds for the turn wave to cross
@@ -149,8 +149,9 @@ export function createField(canvas) {
     if (!box.width || !box.height) return;
     scale = Math.max(3, Math.round(box.width / 480));
     const w = Math.ceil(box.width / scale), h = Math.ceil(box.height / scale);
-    const button = canvas.parentElement.querySelector('button')?.getBoundingClientRect();
-    const line = Math.round(Math.max(h * HORIZON, Math.min(h * 0.74, button ? (button.bottom - box.top + CLEAR) / scale : 0)));
+    // The land starts below the last thing in the sky: the button, or the line under a page's title.
+    const lowest = (canvas.parentElement.querySelector('button') ?? canvas.parentElement.querySelector('.lede'))?.getBoundingClientRect();
+    const line = Math.round(Math.max(h * HORIZON, Math.min(h * 0.74, lowest ? (lowest.bottom - box.top + CLEAR) / scale : 0)));
     if (w === W && h === H && line === sky) return;
     W = canvas.width = w;
     H = canvas.height = h;

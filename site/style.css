@@ -28,16 +28,35 @@ body {
 /* The place */
 .place {
   position: relative;
-  height: 100svh;
+  --tall: 100svh;
+  height: var(--tall);
   min-height: 640px;
   overflow: hidden;
   /* The scene in flat color, for the moment before the canvas draws or when it can't. */
-  --sun: min(37.5svh, 62vw);
+  --sun: min(calc(var(--tall) * 0.375), 62vw);
   background:
     linear-gradient(transparent 56.5%, #ffe27a 56.5%, #fcc522),
-    radial-gradient(circle at 50% calc(var(--sun) - 1.2svh), #fff var(--sun), transparent calc(var(--sun) + 1px)),
+    radial-gradient(circle at 50% calc(var(--sun) - var(--tall) * 0.012), #fff var(--sun), transparent calc(var(--sun) + 1px)),
     #ffeda3;
 }
+/* A page's own strip of the field. */
+.place.low { --tall: clamp(400px, 54svh, 520px); min-height: 0; }
+.low .sky { padding-top: 32px; }
+.low h1 { font-size: clamp(38px, 4.4vw, 52px); }
+.low .lede { max-width: 16em; margin-top: 10px; line-height: 1.35; }
+/* The other pages, in the two top corners of the sky. */
+.corners {
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  padding: 28px 32px;
+  font-weight: 500;
+  pointer-events: none;
+}
+.corners a { padding-block: 8px; text-decoration-color: transparent; pointer-events: auto; }
+.corners a[aria-current] { text-decoration-color: var(--ink); }
 #field {
   position: absolute;
   top: 0;
@@ -57,7 +76,7 @@ body {
   text-align: center;
   pointer-events: none;
 }
-.sky button { pointer-events: auto; }
+.sky :is(a, button) { pointer-events: auto; }
 /* The mark is the one pure black on the page. */
 .mark { display: block; width: 48px; height: 48px; margin-bottom: 18px; }
 h1 { font: 600 clamp(48px, min(6.4vw, 9.4svh), 80px)/1 "Instrument Sans", system-ui, sans-serif; letter-spacing: -0.045em; }
@@ -115,7 +134,7 @@ button span { grid-area: 1 / 1; transition: opacity 180ms var(--ease-out), filte
 button:active { transform: scale(0.97); }
 
 /* The page below */
-.words, .results, footer { width: min(100% - 48px, 760px); margin-inline: auto; }
+.words, .results, .page, footer { width: min(100% - 48px, 760px); margin-inline: auto; }
 .words { padding-block: clamp(72px, 12vh, 136px); font-size: clamp(20px, 2.2vw, 25px); line-height: 1.45; letter-spacing: -0.015em; text-wrap: pretty; }
 .words p + p { margin-top: 1em; }
 h2 { scroll-margin-top: 32px; font-size: 20px; font-weight: 500; letter-spacing: -0.015em; }
@@ -143,6 +162,7 @@ table { width: 100%; border-collapse: collapse; font-size: 16px; font-variant-nu
 th, td { padding: 14px 0 14px 20px; border-bottom: 1px solid var(--line); text-align: right; vertical-align: top; font-weight: 400; white-space: nowrap; }
 th:first-child, td:first-child { padding-left: 0; text-align: left; }
 .ranked th:nth-child(2) { text-align: left; }
+.scores th[scope="row"] { min-width: 112px; white-space: normal; }
 thead th { padding-block: 8px; font-size: 14px; color: var(--soft); }
 tbody th { font-weight: 500; }
 table.narrow th:not(:first-child) { white-space: normal; }
@@ -166,6 +186,61 @@ h4 { margin-top: 48px; }
 .score small { margin-top: 2px; }
 .pending { max-width: 34em; margin-top: 12px; text-wrap: pretty; }
 .note { max-width: 38em; margin-top: 14px; font-size: 14px; color: var(--soft); }
+
+/* The dataset and scoring pages */
+.page > section + section { margin-top: 96px; }
+.page > section > p, .page ul { max-width: 38em; margin-top: 12px; text-wrap: pretty; }
+.page .scroll + p { margin-top: 24px; }
+.page ul { padding: 0; list-style: none; }
+.page li + li { margin-top: 8px; }
+.page ul li { position: relative; padding-left: 20px; }
+/* One art pixel, like the dotted line. */
+.page ul li::before { content: ""; position: absolute; left: 0; top: 0.65em; width: 6px; height: 6px; background: #ffc414; }
+.page b { font-weight: 600; }
+pre {
+  margin-top: 20px;
+  padding: 16px 20px;
+  overflow-x: auto;
+  background: #fffbe6;
+  font: 14px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+/* Tables of words rather than numbers: cells wrap and read from the left. */
+:is(.prose, .asked, .marks) :is(th, td) { text-align: left; white-space: normal; }
+:is(.prose, .asked) tbody :is(th, td) { text-wrap: pretty; }
+.prose th[scope="row"] { min-width: 132px; }
+.prose :is(th, td):last-child, .marks tr:not(.group) > :last-child, .sets :is(th, td):not(:first-child) { text-align: right; white-space: nowrap; }
+.sets th a { display: inline-block; margin-top: 4px; font-weight: 500; }
+.asked th[scope="row"] { width: 56%; font-weight: 400; }
+.asked td:nth-child(2) { color: var(--soft); }
+.asked td:nth-child(3) { font-weight: 500; }
+.marks th[scope="row"] { font-weight: 400; }
+
+/* A story: dates on the left, what was said on the right. The assistant is quieter. */
+.chat { margin-top: 20px; padding: 0; list-style: none; }
+.chat > li { display: grid; grid-template-columns: 76px 1fr; padding-block: 14px; border-bottom: 1px solid var(--line); }
+.chat time { font-size: 14px; line-height: 26px; color: var(--soft); font-variant-numeric: tabular-nums; }
+.chat p { max-width: 36em; text-wrap: pretty; }
+.chat p + p { margin-top: 6px; }
+.chat .assistant, .chat details { color: var(--soft); }
+.chat details p { margin-top: 6px; }
+.chat u { text-decoration: underline dotted #dd9a00 3px; text-underline-offset: 5px; }
+mark { padding: 2px 4px; margin-left: -4px; background: var(--yellow); color: inherit; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+summary { cursor: pointer; list-style: none; touch-action: manipulation; }
+summary::-webkit-details-marker { display: none; }
+/* A pixel plus that becomes a minus. */
+summary::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 10px;
+  background: linear-gradient(#dd9a00 0 0) center / 10px 2px no-repeat, linear-gradient(#dd9a00 0 0) center / 2px 10px no-repeat;
+}
+[open] > summary::before { background-size: 10px 2px, 0 0; }
+.prompt { max-width: 38em; margin-top: 16px; }
+.prompt summary { font-weight: 500; }
+.prompt p { margin-top: 10px; padding: 16px 20px; background: #fffbe6; }
+
 footer { display: flex; flex-wrap: wrap; gap: 8px 28px; padding-block: 96px 56px; }
 a { color: inherit; text-decoration: underline; text-decoration-color: var(--yellow); text-decoration-thickness: 2px; text-underline-offset: 5px; transition: text-decoration-color 160ms ease; }
 
@@ -173,11 +248,18 @@ a { color: inherit; text-decoration: underline; text-decoration-color: var(--yel
   button:hover::before { background: #ffc414; }
   .picker a:hover { color: var(--ink); }
   .picker a:not([aria-selected="true"]):hover::before { background: var(--line); }
-  a:hover { text-decoration-color: var(--ink); }
+  a:hover, .corners a:hover { text-decoration-color: var(--ink); }
 }
 @media (max-width: 560px) {
+  .corners { padding-inline: 24px; font-size: 15px; }
+  .chat > li { display: block; }
+  .chat time { display: block; }
+  :is(.prose, .asked, .marks) :is(th, td):not(:first-child) { padding-left: 14px; }
+  .prose th[scope="row"] { min-width: 84px; }
+  .prose :is(th, td), .asked :is(th, td) { font-size: 14px; }
+  .sets thead th:not(:first-child) { white-space: normal; vertical-align: bottom; }
+  .sets :is(th, td):not(:first-child) { padding-left: 10px; }
   .facts { grid-template-columns: repeat(2, 132px); row-gap: 12px; }
-  .scores th[scope="row"] { min-width: 112px; white-space: normal; }
   .scores :is(th, td):not(:first-child) { padding-left: 14px; }
 }
 /* Short screens: keep the button clear of the field. */

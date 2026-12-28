@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Callable
 
 from ripplebench.schema import Probe, Scenario
-from ripplebench.scoring import ripple_score, score_answer
+from ripplebench.scoring import family_scores, ripple_score, score_answer
 
 Strategy = Callable[[Scenario, Probe], str]
 
@@ -75,6 +75,15 @@ def records_for(scenarios: list[Scenario], strategy: Strategy) -> list[dict]:
                     "outcome": score_answer(p, strategy(scn, p)),
                 }
             )
+    return out
+
+
+def rule_scores(scenarios: list[Scenario]) -> dict[str, dict]:
+    """RippleScore and family scores of every fixed rule."""
+    out = {}
+    for name, fn in STRATEGIES.items():
+        recs = records_for(scenarios, fn)
+        out[name] = {"score": ripple_score(recs), "families": {k: round(v, 4) for k, v in family_scores(recs).items()}}
     return out
 
 

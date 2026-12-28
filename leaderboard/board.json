@@ -1,10 +1,20 @@
 {
  "dataset_version": "0.2",
  "memory_budget": 1000,
+ "max_blank_share": 0.01,
+ "bootstrap_samples": 2000,
+ "reader_prompt": "You are a personal assistant answering a question about the user, using the memory notes provided plus common knowledge. The notes come from earlier conversations and may include facts that have since changed; when notes conflict, go by the most recent one, and think about what a change implies for related facts. Give only the current answer, in a few words, with no explanation and without mentioning past values. If the question offers options, answer with one of them. If the current answer can't be worked out from the notes plus common knowledge (for example, an old detail no longer holds and the new one was never mentioned), answer exactly: UNKNOWN",
  "splits": {
   "dev": {
    "n_scenarios": 54,
    "n_probes": 419,
+   "families": {
+    "direct": 54,
+    "ripple": 98,
+    "invalidated": 69,
+    "stable": 141,
+    "reversal": 57
+   },
    "tokens_min": 408,
    "tokens_median": 582,
    "ranked": false
@@ -12,6 +22,13 @@
   "test": {
    "n_scenarios": 306,
    "n_probes": 2405,
+   "families": {
+    "direct": 306,
+    "ripple": 565,
+    "invalidated": 409,
+    "stable": 777,
+    "reversal": 348
+   },
    "tokens_min": 359,
    "tokens_median": 582,
    "ranked": false
@@ -19,6 +36,13 @@
   "handwritten": {
    "n_scenarios": 12,
    "n_probes": 77,
+   "families": {
+    "direct": 12,
+    "ripple": 22,
+    "invalidated": 12,
+    "stable": 24,
+    "reversal": 7
+   },
    "tokens_min": 350,
    "tokens_median": 420,
    "ranked": false
@@ -26,6 +50,13 @@
   "mini": {
    "n_scenarios": 24,
    "n_probes": 188,
+   "families": {
+    "direct": 24,
+    "ripple": 45,
+    "invalidated": 31,
+    "stable": 64,
+    "reversal": 24
+   },
    "tokens_min": 408,
    "tokens_median": 595,
    "ranked": false
@@ -33,6 +64,13 @@
   "long": {
    "n_scenarios": 72,
    "n_probes": 557,
+   "families": {
+    "direct": 72,
+    "ripple": 128,
+    "invalidated": 92,
+    "stable": 182,
+    "reversal": 83
+   },
    "tokens_min": 2456,
    "tokens_median": 2895,
    "ranked": true
@@ -40,9 +78,68 @@
   "all": {
    "n_scenarios": 372,
    "n_probes": 2901,
+   "families": {
+    "direct": 372,
+    "ripple": 685,
+    "invalidated": 490,
+    "stable": 942,
+    "reversal": 412
+   },
    "tokens_min": 350,
    "tokens_median": 573,
    "ranked": false
+  }
+ },
+ "rules": {
+  "always-unknown": {
+   "score": 0.2,
+   "families": {
+    "direct": 0.0,
+    "stable": 0.0,
+    "invalidated": 1.0,
+    "ripple": 0.0,
+    "reversal": 0.0
+   }
+  },
+  "never-update": {
+   "score": 0.45,
+   "families": {
+    "direct": 0.25,
+    "stable": 1.0,
+    "invalidated": 0.0,
+    "ripple": 0.0,
+    "reversal": 1.0
+   }
+  },
+  "root-only": {
+   "score": 0.6,
+   "families": {
+    "direct": 1.0,
+    "stable": 1.0,
+    "invalidated": 0.0,
+    "ripple": 0.0,
+    "reversal": 1.0
+   }
+  },
+  "cautious-guesser": {
+   "score": 0.6983,
+   "families": {
+    "direct": 1.0,
+    "stable": 1.0,
+    "invalidated": 1.0,
+    "ripple": 0.0938,
+    "reversal": 0.3976
+   }
+  },
+  "oracle (sanity check)": {
+   "score": 1.0,
+   "families": {
+    "direct": 1.0,
+    "stable": 1.0,
+    "invalidated": 1.0,
+    "ripple": 1.0,
+    "reversal": 1.0
+   }
   }
  },
  "tracks": [],

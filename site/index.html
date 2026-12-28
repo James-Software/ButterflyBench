@@ -1,27 +1,13 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>RippleBench</title>
-  <meta name="description" content="An open benchmark for AI memory. When one fact changes, does the memory update the facts that depend on it?">
-  <meta name="color-scheme" content="only light">
-  <meta name="theme-color" content="#ffeda3">
-  <meta property="og:title" content="RippleBench">
-  <meta property="og:description" content="When one fact changes, does the memory update the facts that depend on it?">
-  <meta property="og:type" content="website">
-  <meta property="og:image" content="{{ORIGIN}}/og.png">
-  <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" href="/icon.svg" type="image/svg+xml">
-  <link rel="preload" href="/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="modulepreload" href="/field.js">
-  <link rel="modulepreload" href="/sprites.js">
-  <link rel="stylesheet" href="/style.css">
+  {{HEAD}}
 </head>
 <body>
   <main>
     <section class="place">
       <canvas id="field" aria-hidden="true"></canvas>
+      {{CORNERS}}
       <div class="sky">
         <img class="mark" src="/icon.svg" width="48" height="48" alt="">
         <h1>RippleBench</h1>
@@ -42,25 +28,15 @@
     <section class="words">
       <p>RippleBench tracks which AI memory tool is the best right now.</p>
       <p>A memory that keeps facts as separate notes can go on giving you your old time zone after you move.</p>
-      <p>The ranking asks {{QUESTIONS}} questions about {{SCENARIOS}} life stories buried in unrelated chat. A good memory changes what should change, forgets what it can no longer know, and leaves the rest alone.</p>
+      <p>The <a href="/scoring">ranking</a> asks {{QUESTIONS}} questions about {{SCENARIOS}} <a href="/dataset">life stories</a> buried in unrelated chat. A good memory changes what should change, forgets what it can no longer know, and leaves the rest alone.</p>
     </section>
 
     <section class="results" aria-labelledby="results">
       <h2 id="results">Results</h2>
-      <nav class="picker" aria-label="Benchmarks">
-        {{PICKER}}
-      </nav>
-      <div class="panels">
-      {{PANELS}}
-      </div>
+      {{RESULTS}}
     </section>
 
-    <footer>
-      <a href="https://github.com/James-Software/RippleBench">GitHub</a>
-      <a href="https://github.com/James-Software/RippleBench/tree/main/data">Dataset</a>
-      <a href="https://github.com/James-Software/RippleBench/blob/main/docs/DESIGN.md">How it’s scored</a>
-    </footer>
+    {{FOOTER}}
   </main>
-  <script type="module" src="/main.js"></script>
 </body>
 </html>

@@ -27,8 +27,8 @@ Other checks worth knowing about:
   aliases the update itself names ("I moved from Boston to Seattle"): those
   say nothing about stale retrieval. It may be empty only when every old
   alias is named in an update.
-* ``long.jsonl``, when present, holds one long variant per dev scenario
-  (id + ``-long``, tag ``long``): the dev scenario buried in 30-40 more filler
+* ``long.jsonl``, when present, holds long variants of test scenarios
+  (id + ``-long``, tag ``long``): the test scenario buried in 30-40 more filler
   sessions. Long scenarios use ``LONG_LIMITS`` and must keep the base
   scenario's non-filler sessions and probes exactly (``validate_long``).
 """

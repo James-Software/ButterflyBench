@@ -23,9 +23,10 @@ import json
 from collections import Counter
 from pathlib import Path
 
+from ripplebench.readers import SYSTEM_PROMPT
 from ripplebench.runner import ANSWERS, CHARS_PER_TOKEN, DEFAULT_CONTEXT_BUDGETS, MEMORY_BUDGET, RECORDS, load_records
 from ripplebench.schema import DEFAULT_DATA, SCHEMA_VERSION, SPLITS, load_split
-from ripplebench.scoring import FAMILIES, paired_difference
+from ripplebench.scoring import BOOTSTRAP_ITERS, FAMILIES, family, paired_difference
 
 DISPLAY_NAMES = {
     "null": "No memory", "full-context": "Full conversation", "recency": "Recent turns",
@@ -148,9 +149,11 @@ def dataset_facts(data: str | Path) -> dict:
             scns = load_split(data, split)
         except FileNotFoundError:
             continue
+        families = Counter(family({"update_style": s.update_style, "kind": p.kind, "hop": p.hop}) for s in scns for p in s.probes)
         lengths = sorted(sum(len(x.transcript()) for x in s.sessions) // CHARS_PER_TOKEN for s in scns)
         out[split] = {
             "n_scenarios": len(scns), "n_probes": sum(len(s.probes) for s in scns),
+            "families": {k: families[k] for k in FAMILIES},
             "tokens_min": lengths[0], "tokens_median": lengths[len(lengths) // 2],
             # Ranked only when no conversation fits in the memory budget.
             "ranked": lengths[0] > MEMORY_BUDGET,
@@ -216,7 +219,7 @@ def _rank(products: list[dict]) -> tuple[list[dict], list[dict]]:
 
 def build_board(runs: list[dict], data: str | Path = DEFAULT_DATA) -> dict:
     """Everything LEADERBOARD.md and the website show."""
-    from ripplebench.floors import floors
+    from ripplebench.floors import floors, rule_scores
 
     facts = dataset_facts(data)
     excluded, good = [], []
@@ -257,7 +260,11 @@ def build_board(runs: list[dict], data: str | Path = DEFAULT_DATA) -> dict:
 
     excluded.sort(key=lambda x: (order(x[0]["split"]), not _answered(x[0]), -(x[0].get("ripple_score") or 0), x[0]["run_id"]))
     return {
-        "dataset_version": SCHEMA_VERSION, "memory_budget": MEMORY_BUDGET, "splits": facts, "tracks": tracks,
+        "dataset_version": SCHEMA_VERSION, "memory_budget": MEMORY_BUDGET, "max_blank_share": MAX_BLANK_SHARE,
+        "bootstrap_samples": BOOTSTRAP_ITERS, "reader_prompt": SYSTEM_PROMPT, "splits": facts,
+        # What fixed answering rules score on the ranked questions.
+        "rules": next((rule_scores(load_split(data, k)) for k, v in facts.items() if v["ranked"]), {}),
+        "tracks": tracks,
         "retrieval": retrieval,
         "not_compared": [{**entry(s), "answer_mode": s.get("answer_mode"), "dataset_version": s.get("dataset_version") or "0.1",
                           "why": why} for s, why in excluded if not s.get("cannot_run")],
@@ -302,6 +309,7 @@ INTRO = (
 REFERENCES = {
     "root-only": "Remembers everything it was told, works out nothing",
     "never-update": "Never updates anything",
+    "cautious-guesser": "Answers \"unknown\" to every fact that depends on the change, or guesses between options",
     "always-unknown": "Always answers \"unknown\"",
 }
 
