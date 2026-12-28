@@ -96,7 +96,7 @@ button {
   transition: transform 160ms var(--ease-out);
 }
 /* Corners cut in art pixels, whose size field.js sets. On ::before so the focus ring isn't clipped. */
-button::before {
+button::before, .picker a::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -118,21 +118,41 @@ button:active { transform: scale(0.97); }
 .words, .results, footer { width: min(100% - 48px, 760px); margin-inline: auto; }
 .words { padding-block: clamp(72px, 12vh, 136px); font-size: clamp(20px, 2.2vw, 25px); line-height: 1.45; letter-spacing: -0.015em; text-wrap: pretty; }
 .words p + p { margin-top: 1em; }
-h2 { font-size: 20px; font-weight: 500; letter-spacing: -0.015em; }
-.note + h2 { margin-top: 72px; }
+h2 { scroll-margin-top: 32px; font-size: 20px; font-weight: 500; letter-spacing: -0.015em; }
+
+/* One results table at a time. Without the script these are links to every table, stacked. */
+.picker { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 20px; }
+.picker a {
+  position: relative;
+  isolation: isolate;
+  padding: 9px 16px;
+  color: var(--soft);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 160ms ease;
+}
+.picker a::before { background: transparent; }
+.picker a[aria-selected="true"] { color: var(--ink); }
+.picker a[aria-selected="true"]::before { background: var(--yellow); }
+.panel:not([role]) + .panel { margin-top: 72px; }
 .scroll { margin-top: 16px; overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 16px; font-variant-numeric: tabular-nums; }
 th, td { padding: 14px 0 14px 20px; border-bottom: 1px solid var(--line); text-align: right; vertical-align: top; font-weight: 400; white-space: nowrap; }
-th:first-child { padding-left: 0; text-align: left; }
+th:first-child, td:first-child { padding-left: 0; text-align: left; }
+.ranked th:nth-child(2) { text-align: left; }
 thead th { padding-block: 8px; font-size: 14px; color: var(--soft); }
 tbody th { font-weight: 500; }
 table.narrow th:not(:first-child) { white-space: normal; }
 small { display: block; font-size: 14px; font-weight: 400; color: var(--soft); }
 .score span { padding: 2px 8px; margin-right: -8px; font-weight: 600; }
-tbody:first-of-type tr:nth-child(2) .score span { background: var(--yellow); }
+.score.top span { background: var(--yellow); }
 .group th { padding: 28px 0 8px; font-size: 14px; font-weight: 600; }
-h3 { margin-top: 40px; font-size: 17px; font-weight: 500; }
-.scroll + h3 { margin-top: 56px; }
+h3, h4 { font-size: 17px; font-weight: 500; }
+h3 { margin-top: 32px; }
+h4 { margin-top: 48px; }
 /* A dotted pixel line: nothing below it has everything in view. */
 .ceiling {
   display: flex;
@@ -144,16 +164,21 @@ h3 { margin-top: 40px; font-size: 17px; font-weight: 500; }
 }
 .ceiling b { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .score small { margin-top: 2px; }
+.pending { max-width: 34em; margin-top: 12px; text-wrap: pretty; }
 .note { max-width: 38em; margin-top: 14px; font-size: 14px; color: var(--soft); }
 footer { display: flex; flex-wrap: wrap; gap: 8px 28px; padding-block: 96px 56px; }
 a { color: inherit; text-decoration: underline; text-decoration-color: var(--yellow); text-decoration-thickness: 2px; text-underline-offset: 5px; transition: text-decoration-color 160ms ease; }
 
 @media (hover: hover) and (pointer: fine) {
   button:hover::before { background: #ffc414; }
+  .picker a:hover { color: var(--ink); }
+  .picker a:not([aria-selected="true"]):hover::before { background: var(--line); }
   a:hover { text-decoration-color: var(--ink); }
 }
 @media (max-width: 560px) {
   .facts { grid-template-columns: repeat(2, 132px); row-gap: 12px; }
+  .scores th[scope="row"] { min-width: 112px; white-space: normal; }
+  .scores :is(th, td):not(:first-child) { padding-left: 14px; }
 }
 /* Short screens: keep the button clear of the field. */
 @media (max-height: 680px) {

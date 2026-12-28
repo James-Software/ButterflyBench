@@ -13,7 +13,7 @@ on:
         required: true
         default: cognee
       split:
-        description: "Split (mini, dev, test, handwritten, long, all)"
+        description: "Split: long is the one that ranks products; mini, dev, test, handwritten and all are for checks"
         required: true
         default: mini
       answer_mode:
@@ -73,6 +73,9 @@ jobs:
       # An OpenRouter key saved as LLM_API_KEY works too.
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY || secrets.LLM_API_KEY }}
       RIPPLEBENCH_LLM: ${{ inputs.llm }}
+      # Optional repository variables: pin the reader's OpenRouter hosts and reasoning effort.
+      RIPPLEBENCH_READER_PROVIDER: ${{ vars.RIPPLEBENCH_READER_PROVIDER }}
+      RIPPLEBENCH_READER_REASONING: ${{ vars.RIPPLEBENCH_READER_REASONING }}
       COGNEE_API_KEY: ${{ secrets.COGNEE_API_KEY }}
       COGNEE_SERVICE_URL: ${{ secrets.COGNEE_SERVICE_URL }}
       MEM0_API_KEY: ${{ secrets.MEM0_API_KEY }}
@@ -162,12 +165,13 @@ jobs:
           path: shards/
       - name: Merge shards
         run: |
-          dirs=$(ls -d shards/shard-*/shard-* 2>/dev/null || true)
-          if [ -z "$dirs" ]; then echo "no shard results"; exit 1; fi
+          # Shards that stopped early have no summary; without them the run counts as incomplete.
+          dirs=$(ls shards/shard-*/shard-*/summary.json 2>/dev/null | xargs -rn1 dirname || true)
+          if [ -z "$dirs" ]; then echo "no finished shards"; exit 1; fi
           ripplebench merge $dirs --out "results/$RUN_ID"
       - name: Leaderboard for this run
         if: always()
-        run: mkdir -p results && ripplebench leaderboard results --no-floors --out results/LEADERBOARD.md && cat results/LEADERBOARD.md >> "$GITHUB_STEP_SUMMARY"
+        run: mkdir -p results && ripplebench leaderboard results --out results/LEADERBOARD.md && cat results/LEADERBOARD.md >> "$GITHUB_STEP_SUMMARY"
       - name: Print summary
         if: always()
         run: for f in results/*/summary.json; do [ -f "$f" ] && { echo "== $f"; cat "$f"; echo; }; done; true

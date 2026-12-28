@@ -1,128 +1,134 @@
 {
-  "n_probes": 419,
-  "n_scenarios": 54,
+  "n_probes": 557,
+  "n_scenarios": 72,
   "overall": {
-    "n": 419,
-    "evidence_recall": 0.4368,
-    "stale_contamination": 0.681
+    "n": 557,
+    "evidence_recall": 0.5691,
+    "stale_contamination": 0.7555
+  },
+  "effort": {
+    "context_tokens_median": 171,
+    "context_share_median": 0.0582,
+    "search_s_median": 0.0,
+    "ingest_s_median": 0.0
   },
   "by_kind": {
     "direct": {
-      "n": 54,
-      "evidence_recall": 0.3148,
-      "stale_contamination": 0.2326
+      "n": 72,
+      "evidence_recall": 0.4306,
+      "stale_contamination": 0.4074
     },
     "invalidated": {
-      "n": 70,
-      "evidence_recall": 0.1429,
-      "stale_contamination": 0.8
+      "n": 92,
+      "evidence_recall": 0.3696,
+      "stale_contamination": 0.8478
     },
     "ripple": {
-      "n": 127,
-      "evidence_recall": 0.3465,
-      "stale_contamination": 0.7938
+      "n": 178,
+      "evidence_recall": 0.4551,
+      "stale_contamination": 0.8359
     },
     "stable": {
-      "n": 168,
-      "evidence_recall": 0.6667,
+      "n": 215,
+      "evidence_recall": 0.7953,
       "stale_contamination": null
     }
   },
   "by_hop": {
     "0": {
-      "n": 195,
-      "evidence_recall": 0.5795,
-      "stale_contamination": 0.2326
+      "n": 254,
+      "evidence_recall": 0.685,
+      "stale_contamination": 0.4074
     },
     "1": {
-      "n": 169,
-      "evidence_recall": 0.2663,
-      "stale_contamination": 0.7724
+      "n": 233,
+      "evidence_recall": 0.4249,
+      "stale_contamination": 0.8214
     },
     "2": {
-      "n": 55,
-      "evidence_recall": 0.4545,
-      "stale_contamination": 0.8636
+      "n": 70,
+      "evidence_recall": 0.6286,
+      "stale_contamination": 0.9038
     }
   },
   "by_family": {
     "direct": {
-      "n": 54,
-      "evidence_recall": 0.3148,
-      "stale_contamination": 0.2326
+      "n": 72,
+      "evidence_recall": 0.4306,
+      "stale_contamination": 0.4074
     },
     "invalidated": {
-      "n": 70,
-      "evidence_recall": 0.1429,
-      "stale_contamination": 0.8
+      "n": 92,
+      "evidence_recall": 0.3696,
+      "stale_contamination": 0.8478
     },
     "reversal": {
-      "n": 57,
-      "evidence_recall": 0.7018,
+      "n": 83,
+      "evidence_recall": 0.7952,
       "stale_contamination": null
     },
     "ripple": {
-      "n": 97,
-      "evidence_recall": 0.2062,
-      "stale_contamination": 0.7938
+      "n": 128,
+      "evidence_recall": 0.3359,
+      "stale_contamination": 0.8359
     },
     "stable": {
-      "n": 141,
-      "evidence_recall": 0.6809,
+      "n": 182,
+      "evidence_recall": 0.7857,
       "stale_contamination": null
     }
   },
   "by_domain": {
     "diet_change": {
-      "n": 67,
-      "evidence_recall": 0.5672,
-      "stale_contamination": 0.7895
+      "n": 92,
+      "evidence_recall": 0.7826,
+      "stale_contamination": 0.8542
     },
     "job_change": {
-      "n": 70,
-      "evidence_recall": 0.2714,
-      "stale_contamination": 0.5263
+      "n": 91,
+      "evidence_recall": 0.4066,
+      "stale_contamination": 0.6977
     },
     "relocation_intl": {
-      "n": 73,
-      "evidence_recall": 0.2877,
-      "stale_contamination": 0.5833
+      "n": 94,
+      "evidence_recall": 0.4255,
+      "stale_contamination": 0.6087
     },
     "relocation_us": {
-      "n": 76,
-      "evidence_recall": 0.4342,
-      "stale_contamination": 0.7576
+      "n": 94,
+      "evidence_recall": 0.4468,
+      "stale_contamination": 0.814
     },
     "schedule_change": {
-      "n": 75,
-      "evidence_recall": 0.64,
-      "stale_contamination": 0.8378
+      "n": 100,
+      "evidence_recall": 0.66,
+      "stale_contamination": 0.8846
     },
     "transport_change": {
-      "n": 58,
-      "evidence_recall": 0.4138,
-      "stale_contamination": 0.5714
+      "n": 86,
+      "evidence_recall": 0.6977,
+      "stale_contamination": 0.6429
     }
   },
   "by_update_style": {
     "chain": {
-      "n": 103,
-      "evidence_recall": 0.3301,
-      "stale_contamination": 0.6857
+      "n": 143,
+      "evidence_recall": 0.4755,
+      "stale_contamination": 0.7742
     },
     "explicit": {
-      "n": 108,
-      "evidence_recall": 0.4815,
-      "stale_contamination": 0.7463
+      "n": 138,
+      "evidence_recall": 0.5435,
+      "stale_contamination": 0.7586
     },
     "implicit": {
-      "n": 100,
-      "evidence_recall": 0.28,
-      "stale_contamination": 0.6923
+      "n": 131,
+      "evidence_recall": 0.4733,
+      "stale_contamination": 0.7931
     },
     "reversal": {
-      "n": 108,
-      "evidence_recall": 0.6389,
+      "n": 145,
+      "evidence_recall": 0.7724,
       "stale_contamination": 0.0
     }
   },
@@ -132,14 +138,18 @@
   "reader": null,
   "run_id": "bm25-long-context",
   "errors": 0,
+  "dataset_version": "0.2",
+  "ripplebench_version": "0.2.0",
+  "finished_at": "2026-12-28T21:39:20+00:00",
   "reader_model_version": null,
   "reader_usage": null,
+  "reader_providers": null,
   "adapter_usage": null,
   "adapter_options": {},
-  "context_budget": 1500,
+  "context_budget": 1000,
+  "name": "Keyword search (BM25)",
   "category": "method",
   "deployment": "method",
   "ceiling": false,
-  "is_ceiling": false,
-  "name": "Keyword search (BM25)"
+  "is_ceiling": false
 }

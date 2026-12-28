@@ -19,6 +19,7 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: ruff check src tests
       - run: ripplebench validate
+      - run: node site/build.mjs
       - run: pytest -q
       - name: Retrieval-only smoke run (no keys)
         run: ripplebench run --system bm25 --split mini --answer-mode context --out /tmp/rb

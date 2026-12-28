@@ -1,0 +1,717 @@
+{
+ "dataset_version": "0.2",
+ "memory_budget": 1000,
+ "splits": {
+  "dev": {
+   "n_scenarios": 54,
+   "n_probes": 419,
+   "tokens_min": 408,
+   "tokens_median": 582,
+   "ranked": false
+  },
+  "test": {
+   "n_scenarios": 306,
+   "n_probes": 2405,
+   "tokens_min": 359,
+   "tokens_median": 582,
+   "ranked": false
+  },
+  "handwritten": {
+   "n_scenarios": 12,
+   "n_probes": 77,
+   "tokens_min": 350,
+   "tokens_median": 420,
+   "ranked": false
+  },
+  "mini": {
+   "n_scenarios": 24,
+   "n_probes": 188,
+   "tokens_min": 408,
+   "tokens_median": 595,
+   "ranked": false
+  },
+  "long": {
+   "n_scenarios": 72,
+   "n_probes": 557,
+   "tokens_min": 2456,
+   "tokens_median": 2895,
+   "ranked": true
+  },
+  "all": {
+   "n_scenarios": 372,
+   "n_probes": 2901,
+   "tokens_min": 350,
+   "tokens_median": 573,
+   "ranked": false
+  }
+ },
+ "tracks": [],
+ "retrieval": [
+  {
+   "split": "long",
+   "ceiling": {
+    "system": "full-context",
+    "name": "Full conversation",
+    "variant": "",
+    "type": "method",
+    "run_id": "full-context-long-context",
+    "split": "long",
+    "n_scenarios": 72,
+    "n_probes": 557,
+    "cannot_run": true,
+    "status": "can't run: 72 of 72 conversations are longer than the 1,000-token memory budget, and this method needs the whole conversation"
+   },
+   "entries": [
+    {
+     "system": "bm25",
+     "name": "Keyword search (BM25)",
+     "variant": "",
+     "type": "method",
+     "run_id": "bm25-long-context",
+     "split": "long",
+     "n_scenarios": 72,
+     "n_probes": 557,
+     "evidence_recall": 0.5691,
+     "stale_contamination": 0.7555,
+     "effort": {
+      "context_tokens_median": 171,
+      "context_share_median": 0.0582,
+      "search_s_median": 0.0,
+      "ingest_s_median": 0.0
+     },
+     "cost_usd_per_scenario": null
+    },
+    {
+     "system": "recency",
+     "name": "Recent turns",
+     "variant": "",
+     "type": "method",
+     "run_id": "recency-long-context",
+     "split": "long",
+     "n_scenarios": 72,
+     "n_probes": 557,
+     "evidence_recall": 0.2136,
+     "stale_contamination": 0.0,
+     "effort": {
+      "context_tokens_median": 991,
+      "context_share_median": 0.3411,
+      "search_s_median": 0.0,
+      "ingest_s_median": 0.0
+     },
+     "cost_usd_per_scenario": null
+    },
+    {
+     "system": "null",
+     "name": "No memory",
+     "variant": "",
+     "type": "method",
+     "run_id": "null-long-context",
+     "split": "long",
+     "n_scenarios": 72,
+     "n_probes": 557,
+     "evidence_recall": 0.0,
+     "stale_contamination": 0.0,
+     "effort": {
+      "context_tokens_median": 0,
+      "context_share_median": 0.0,
+      "search_s_median": 0.0,
+      "ingest_s_median": 0.0
+     },
+     "cost_usd_per_scenario": null
+    }
+   ]
+  },
+  {
+   "split": "all",
+   "ceiling": {
+    "system": "full-context",
+    "name": "Full conversation",
+    "variant": "",
+    "type": "method",
+    "run_id": "full-context-all-context",
+    "split": "all",
+    "n_scenarios": 372,
+    "n_probes": 2901,
+    "evidence_recall": 1.0,
+    "stale_contamination": 0.947,
+    "effort": {
+     "context_tokens_median": 656,
+     "context_share_median": 1.1337,
+     "search_s_median": 0.0,
+     "ingest_s_median": 0.0
+    },
+    "cost_usd_per_scenario": null
+   },
+   "entries": [
+    {
+     "system": "recency",
+     "name": "Recent turns",
+     "variant": "",
+     "type": "method",
+     "run_id": "recency-all-context",
+     "split": "all",
+     "n_scenarios": 372,
+     "n_probes": 2901,
+     "evidence_recall": 1.0,
+     "stale_contamination": 0.947,
+     "effort": {
+      "context_tokens_median": 656,
+      "context_share_median": 1.1337,
+      "search_s_median": 0.0,
+      "ingest_s_median": 0.0
+     },
+     "cost_usd_per_scenario": null
+    },
+    {
+     "system": "bm25",
+     "name": "Keyword search (BM25)",
+     "variant": "",
+     "type": "method",
+     "run_id": "bm25-all-context",
+     "split": "all",
+     "n_scenarios": 372,
+     "n_probes": 2901,
+     "evidence_recall": 0.5388,
+     "stale_contamination": 0.7364,
+     "effort": {
+      "context_tokens_median": 66,
+      "context_share_median": 0.1119,
+      "search_s_median": 0.0,
+      "ingest_s_median": 0.0
+     },
+     "cost_usd_per_scenario": null
+    },
+    {
+     "system": "null",
+     "name": "No memory",
+     "variant": "",
+     "type": "method",
+     "run_id": "null-all-context",
+     "split": "all",
+     "n_scenarios": 372,
+     "n_probes": 2901,
+     "evidence_recall": 0.0,
+     "stale_contamination": 0.0,
+     "effort": {
+      "context_tokens_median": 0,
+      "context_share_median": 0.0,
+      "search_s_median": 0.0,
+      "ingest_s_median": 0.0
+     },
+     "cost_usd_per_scenario": null
+    }
+   ]
+  }
+ ],
+ "not_compared": [
+  {
+   "system": "bm25",
+   "name": "Keyword search (BM25)",
+   "variant": "",
+   "type": "method",
+   "run_id": "bm25-long-reader-52372724757",
+   "split": "long",
+   "n_scenarios": 54,
+   "n_probes": 419,
+   "reader": "openrouter:deepseek/deepseek-v4.1-flash",
+   "score": 0.3736,
+   "ci95": [
+    0.3274,
+    0.4194
+   ],
+   "families": {
+    "direct": 0.3148,
+    "ripple": 0.0,
+    "invalidated": 0.3286,
+    "stable": 0.6809,
+    "reversal": 0.5439
+   },
+   "ripple_by_hop": {
+    "1": 0.0,
+    "2": 0.0227
+   },
+   "stale_rate": 0.2721,
+   "blank_answers": 8,
+   "evidence_recall": 0.4368,
+   "stale_contamination": 0.681,
+   "effort": {
+    "context_tokens_median": 136,
+    "search_s_median": 0.001,
+    "ingest_s_median": 0.0
+   },
+   "cost_usd_per_scenario": null,
+   "answer_mode": "reader",
+   "dataset_version": "0.1",
+   "why": [
+    "run on dataset v0.1",
+    "8 of 419 answers came back blank"
+   ]
+  },
+  {
+   "system": "null",
+   "name": "No memory",
+   "variant": "",
+   "type": "method",
+   "run_id": "null-long-reader-52372727617",
+   "split": "long",
+   "n_scenarios": 54,
+   "n_probes": 419,
+   "reader": "openrouter:deepseek/deepseek-v4.1-flash",
+   "score": 0.2,
+   "ci95": [
+    0.2,
+    0.2
+   ],
+   "families": {
+    "direct": 0.0,
+    "ripple": 0.0,
+    "invalidated": 1.0,
+    "stable": 0.0,
+    "reversal": 0.0
+   },
+   "ripple_by_hop": {
+    "1": 0.0,
+    "2": 0.0
+   },
+   "stale_rate": 0.0,
+   "blank_answers": 0,
+   "evidence_recall": 0.0,
+   "stale_contamination": 0.0,
+   "effort": {
+    "context_tokens_median": 0,
+    "search_s_median": 0.0,
+    "ingest_s_median": 0.0
+   },
+   "cost_usd_per_scenario": null,
+   "answer_mode": "reader",
+   "dataset_version": "0.1",
+   "why": [
+    "run on dataset v0.1"
+   ]
+  },
+  {
+   "system": "cognee",
+   "name": "Cognee",
+   "variant": "pipeline=chunks, top_k=8",
+   "type": "self-hosted",
+   "run_id": "cognee-long-context-52376679347",
+   "split": "long",
+   "n_scenarios": 54,
+   "n_probes": 419,
+   "evidence_recall": 0.9475,
+   "stale_contamination": 0.9238,
+   "effort": {},
+   "cost_usd_per_scenario": 0.0,
+   "answer_mode": "context",
+   "dataset_version": "0.1",
+   "why": [
+    "run on dataset v0.1"
+   ]
+  },
+  {
+   "system": "cognee",
+   "name": "Cognee",
+   "variant": "pipeline=chunks, top_k=8",
+   "type": "self-hosted",
+   "run_id": "cognee-all-context-52260624576",
+   "split": "all",
+   "n_scenarios": 372,
+   "n_probes": 2913,
+   "evidence_recall": 0.9993,
+   "stale_contamination": 0.9474,
+   "effort": {},
+   "cost_usd_per_scenario": null,
+   "answer_mode": "context",
+   "dataset_version": "0.1",
+   "why": [
+    "run on dataset v0.1"
+   ]
+  },
+  {
+   "system": "full-context",
+   "name": "Full conversation",
+   "variant": "",
+   "type": "method",
+   "run_id": "full-context-mini-reader-52363077506",
+   "split": "mini",
+   "n_scenarios": 24,
+   "n_probes": 188,
+   "reader": "openrouter:deepseek/deepseek-v4.1-flash",
+   "score": 0.9081,
+   "ci95": [
+    0.8737,
+    0.9471
+   ],
+   "families": {
+    "direct": 1.0,
+    "ripple": 0.8636,
+    "invalidated": 0.75,
+    "stable": 0.9688,
+    "reversal": 0.9583
+   },
+   "ripple_by_hop": {
+    "1": 0.8636,
+    "2": 0.8636
+   },
+   "stale_rate": 0.016,
+   "blank_answers": 12,
+   "evidence_recall": 1.0,
+   "stale_contamination": 0.9474,
+   "effort": {
+    "context_tokens_median": 659,
+    "search_s_median": 0.0,
+    "ingest_s_median": 0.0
+   },
+   "cost_usd_per_scenario": null,
+   "answer_mode": "reader",
+   "dataset_version": "0.1",
+   "why": [
+    "run on dataset v0.1",
+    "12 of 188 answers came back blank"
+   ]
+  },
+  {
+   "system": "memoryos",
+   "name": "MemoryOS",
+   "variant": "",
+   "type": "self-hosted",
+   "run_id": "memoryos-mini-reader-52383290504",
+   "split": "mini",
+   "n_scenarios": 24,
+   "n_probes": 188,
+   "reader": "openrouter:deepseek/deepseek-v4.1-flash",
+   "score": 0.8925,
+   "ci95": [
+    0.8615,
+    0.9245
+   ],
+   "families": {
+    "direct": 1.0,
+    "ripple": 0.8636,
+    "invalidated": 0.7188,
+    "stable": 0.9219,
+    "reversal": 0.9583
+   },
+   "ripple_by_hop": {
+    "1": 0.9091,
+    "2": 0.8182
+   },
+   "stale_rate": 0.0106,
+   "blank_answers": 16,
+   "evidence_recall": 0.9947,
+   "stale_contamination": 0.9579,
+   "effort": {
+    "context_tokens_median": 645,
+    "search_s_median": 0.459,
+    "ingest_s_median": 29.8
+   },
+   "cost_usd_per_scenario": 0.0016,
+   "answer_mode": "reader",
+   "dataset_version": "0.1",
+   "why": [
+    "run on dataset v0.1",
+    "16 of 188 answers came back blank"
+   ]
+  },
+  {
+   "system": "langmem",
+   "name": "LangMem",
+   "variant": "",
+   "type": "self-hosted",
+   "run_id": "langmem-mini-reader-52383287544",
+   "split": "mini",
+   "n_scenarios": 24,
+   "n_probes": 188,
+   "reader": "openrouter:deepseek/deepseek-v4.1-flash",
+   "score": 0.8537,
+   "ci95": [
+    0.7202,
+    0.9602
+   ],
+   "families": {
+    "direct": 0.9167,
+    "ripple": 0.9091,
+    "invalidated": 0.9688,
+    "stable": 0.8906,
+    "reversal": 0.5833
+   },
+   "ripple_by_hop": {
+    "1": 0.9545,
+    "2": 0.8636
+   },
+   "stale_rate": 0.0266,
+   "blank_answers": 9,
+   "evidence_recall": 0.9894,
+   "stale_contamination": 0.8632,
+   "effort": {
+    "context_tokens_median": 1000,
+    "search_s_median": 0.508,
+    "ingest_s_median": 97.9
+   },
+   "cost_usd_per_scenario": 0.0124,
+   "answer_mode": "reader",
+   "dataset_version": "0.1",
+   "why": [
+    "run on dataset v0.1",
+    "9 of 188 answers came back blank"
+   ]
+  },
+  {
+   "system": "cognee",
+   "name": "Cognee",
+   "variant": "",
+   "type": "self-hosted",
+   "run_id": "cognee-mini-reader-52383277886",
+   "split": "mini",
+   "n_scenarios": 24,
+   "n_probes": 188,
+   "reader": "openrouter:deepseek/deepseek-v4.1-flash",
+   "score": 0.8323,
+   "ci95": [
+    0.7902,
+    0.8769
+   ],
+   "families": {
+    "direct": 1.0,
+    "ripple": 0.75,
+    "invalidated": 0.5,
+    "stable": 0.9531,
+    "reversal": 0.9583
+   },
+   "ripple_by_hop": {
+    "1": 0.8182,
+    "2": 0.6818
+   },
+   "stale_rate": 0.0266,
+   "blank_answers": 25,
+   "evidence_recall": 1.0,
+   "stale_contamination": 0.9579,
+   "effort": {
+    "context_tokens_median": 1000,
+    "search_s_median": 1.121,
+    "ingest_s_median": 196.9
+   },
+   "cost_usd_per_scenario": 0.022,
+   "answer_mode": "reader",
+   "dataset_version": "0.1",
+   "why": [
+    "run on dataset v0.1",
+    "25 of 188 answers came back blank"
+   ]
+  },
+  {
+   "system": "letta-selfhosted",
+   "name": "Letta",
+   "variant": "",
+   "type": "self-hosted",
+   "run_id": "letta-selfhosted-mini-reader-52383284698",
+   "split": "mini",
+   "n_scenarios": 24,
+   "n_probes": 188,
+   "reader": "openrouter:deepseek/deepseek-v4.1-flash",
+   "score": 0.8102,
+   "ci95": [
+    0.7473,
+    0.8752
+   ],
+   "families": {
+    "direct": 0.9167,
+    "ripple": 0.6136,
+    "invalidated": 0.5938,
+    "stable": 0.9688,
+    "reversal": 0.9583
+   },
+   "ripple_by_hop": {
+    "1": 0.6364,
+    "2": 0.5909
+   },
+   "stale_rate": 0.0266,
+   "blank_answers": 26,
+   "evidence_recall": 1.0,
+   "stale_contamination": 0.9053,
+   "effort": {
+    "context_tokens_median": 980,
+    "search_s_median": 0.13,
+    "ingest_s_median": 51.1
+   },
+   "cost_usd_per_scenario": null,
+   "answer_mode": "reader",
+   "dataset_version": "0.1",
+   "why": [
+    "run on dataset v0.1",
+    "26 of 188 answers came back blank"
+   ]
+  },
+  {
+   "system": "mem0-oss",
+   "name": "Mem0",
+   "variant": "",
+   "type": "self-hosted",
+   "run_id": "mem0-oss-mini-reader-52383281818",
+   "split": "mini",
+   "n_scenarios": 24,
+   "n_probes": 188,
+   "reader": "openrouter:deepseek/deepseek-v4.1-flash",
+   "score": 0.7952,
+   "ci95": [
+    0.7348,
+    0.8541
+   ],
+   "families": {
+    "direct": 1.0,
+    "ripple": 0.5227,
+    "invalidated": 0.625,
+    "stable": 0.9531,
+    "reversal": 0.875
+   },
+   "ripple_by_hop": {
+    "1": 0.7273,
+    "2": 0.3182
+   },
+   "stale_rate": 0.0798,
+   "blank_answers": 14,
+   "evidence_recall": 0.9255,
+   "stale_contamination": 0.9368,
+   "effort": {
+    "context_tokens_median": 166,
+    "search_s_median": 0.537,
+    "ingest_s_median": 56.3
+   },
+   "cost_usd_per_scenario": 0.0031,
+   "answer_mode": "reader",
+   "dataset_version": "0.1",
+   "why": [
+    "run on dataset v0.1",
+    "14 of 188 answers came back blank"
+   ]
+  },
+  {
+   "system": "graphiti",
+   "name": "Graphiti",
+   "variant": "",
+   "type": "self-hosted",
+   "run_id": "graphiti-mini-reader-52378586807",
+   "split": "mini",
+   "n_scenarios": 24,
+   "n_probes": 188,
+   "reader": "openrouter:deepseek/deepseek-v4.1-flash",
+   "score": 0.4453,
+   "ci95": [
+    0.3426,
+    0.5559
+   ],
+   "families": {
+    "direct": 0.5833,
+    "ripple": 0.0909,
+    "invalidated": 0.5,
+    "stable": 0.7188,
+    "reversal": 0.3333
+   },
+   "ripple_by_hop": {
+    "1": 0.2273,
+    "2": 0.0
+   },
+   "stale_rate": 0.1649,
+   "blank_answers": 6,
+   "evidence_recall": 0.516,
+   "stale_contamination": 0.5368,
+   "effort": {
+    "context_tokens_median": 28,
+    "search_s_median": 0.502,
+    "ingest_s_median": 312.9
+   },
+   "cost_usd_per_scenario": 0.0434,
+   "answer_mode": "reader",
+   "dataset_version": "0.1",
+   "why": [
+    "run on dataset v0.1",
+    "6 of 188 answers came back blank"
+   ]
+  },
+  {
+   "system": "bm25",
+   "name": "Keyword search (BM25)",
+   "variant": "",
+   "type": "method",
+   "run_id": "bm25-mini-reader-52363074219",
+   "split": "mini",
+   "n_scenarios": 24,
+   "n_probes": 188,
+   "reader": "openrouter:deepseek/deepseek-v4.1-flash",
+   "score": 0.3917,
+   "ci95": [
+    0.3211,
+    0.4621
+   ],
+   "families": {
+    "direct": 0.2917,
+    "ripple": 0.0,
+    "invalidated": 0.2188,
+    "stable": 0.7812,
+    "reversal": 0.6667
+   },
+   "ripple_by_hop": {
+    "1": 0.0,
+    "2": 0.0455
+   },
+   "stale_rate": 0.2819,
+   "blank_answers": 7,
+   "evidence_recall": 0.4628,
+   "stale_contamination": 0.7579,
+   "effort": {
+    "context_tokens_median": 66,
+    "search_s_median": 0.0,
+    "ingest_s_median": 0.0
+   },
+   "cost_usd_per_scenario": null,
+   "answer_mode": "reader",
+   "dataset_version": "0.1",
+   "why": [
+    "run on dataset v0.1",
+    "7 of 188 answers came back blank"
+   ]
+  },
+  {
+   "system": "null",
+   "name": "No memory",
+   "variant": "",
+   "type": "method",
+   "run_id": "null-mini-reader-52363070715",
+   "split": "mini",
+   "n_scenarios": 24,
+   "n_probes": 188,
+   "reader": "openrouter:deepseek/deepseek-v4.1-flash",
+   "score": 0.2,
+   "ci95": [
+    0.2,
+    0.2
+   ],
+   "families": {
+    "direct": 0.0,
+    "ripple": 0.0,
+    "invalidated": 1.0,
+    "stable": 0.0,
+    "reversal": 0.0
+   },
+   "ripple_by_hop": {
+    "1": 0.0,
+    "2": 0.0
+   },
+   "stale_rate": 0.0,
+   "blank_answers": 1,
+   "evidence_recall": 0.0,
+   "stale_contamination": 0.0,
+   "effort": {
+    "context_tokens_median": 0,
+    "search_s_median": 0.0,
+    "ingest_s_median": 0.0
+   },
+   "cost_usd_per_scenario": null,
+   "answer_mode": "reader",
+   "dataset_version": "0.1",
+   "why": [
+    "run on dataset v0.1"
+   ]
+  }
+ ]
+}

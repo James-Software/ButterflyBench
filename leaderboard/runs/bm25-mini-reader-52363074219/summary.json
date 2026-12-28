@@ -4,15 +4,15 @@
   "overall": {
     "n": 188,
     "accuracy": 0.4787,
-    "score": 0.391,
+    "score": 0.4096,
     "stale_rate": 0.2819,
     "evidence_recall": 0.4628,
     "stale_contamination": 0.7579
   },
-  "ripple_score": 0.0,
+  "ripple_score": 0.3917,
   "ripple_score_ci95": [
-    0.0,
-    0.1871
+    0.3211,
+    0.4621
   ],
   "family_scores": {
     "direct": 0.2917,
@@ -23,14 +23,15 @@
   },
   "ripple_gap": 0.2917,
   "outcomes": {
-    "abstain": 41,
+    "abstain": 37,
+    "blank": 7,
     "correct": 90,
     "stale": 53,
-    "wrong": 4
+    "wrong": 1
   },
   "ripple_by_hop": {
-    "1": -0.1818,
-    "2": -0.1136
+    "1": 0.0,
+    "2": 0.0455
   },
   "by_kind": {
     "direct": {
@@ -52,7 +53,7 @@
     "ripple": {
       "n": 57,
       "accuracy": 0.3158,
-      "score": 0.0263,
+      "score": 0.0877,
       "stale_rate": 0.4737,
       "evidence_recall": 0.3158,
       "stale_contamination": 0.8636
@@ -86,7 +87,7 @@
     "2": {
       "n": 28,
       "accuracy": 0.3929,
-      "score": 0.0536,
+      "score": 0.1786,
       "stale_rate": 0.3571,
       "evidence_recall": 0.4286,
       "stale_contamination": 0.9091
@@ -120,7 +121,7 @@
     "ripple": {
       "n": 44,
       "accuracy": 0.2045,
-      "score": -0.1477,
+      "score": -0.0682,
       "stale_rate": 0.5909,
       "evidence_recall": 0.2045,
       "stale_contamination": 0.8636
@@ -138,7 +139,7 @@
     "diet_change": {
       "n": 30,
       "accuracy": 0.5667,
-      "score": 0.4667,
+      "score": 0.5,
       "stale_rate": 0.2333,
       "evidence_recall": 0.5667,
       "stale_contamination": 0.75
@@ -162,7 +163,7 @@
     "relocation_us": {
       "n": 32,
       "accuracy": 0.5,
-      "score": 0.4062,
+      "score": 0.4375,
       "stale_rate": 0.3125,
       "evidence_recall": 0.4688,
       "stale_contamination": 0.8667
@@ -170,7 +171,7 @@
     "schedule_change": {
       "n": 35,
       "accuracy": 0.6,
-      "score": 0.4714,
+      "score": 0.4857,
       "stale_rate": 0.2571,
       "evidence_recall": 0.6571,
       "stale_contamination": 0.9474
@@ -178,7 +179,7 @@
     "transport_change": {
       "n": 28,
       "accuracy": 0.5357,
-      "score": 0.3214,
+      "score": 0.3571,
       "stale_rate": 0.1786,
       "evidence_recall": 0.5,
       "stale_contamination": 0.5385
@@ -188,7 +189,7 @@
     "chain": {
       "n": 52,
       "accuracy": 0.4231,
-      "score": 0.3269,
+      "score": 0.3462,
       "stale_rate": 0.4231,
       "evidence_recall": 0.3462,
       "stale_contamination": 0.8286
@@ -196,7 +197,7 @@
     "explicit": {
       "n": 47,
       "accuracy": 0.4255,
-      "score": 0.3298,
+      "score": 0.383,
       "stale_rate": 0.234,
       "evidence_recall": 0.4468,
       "stale_contamination": 0.7143
@@ -239,5 +240,12 @@
   "deployment": "method",
   "is_ceiling": false,
   "ceiling": false,
-  "name": "Keyword search (BM25)"
+  "name": "Keyword search (BM25)",
+  "dataset_version": "0.1",
+  "blank_answers": 7,
+  "effort": {
+    "context_tokens_median": 66,
+    "search_s_median": 0.0,
+    "ingest_s_median": 0.0
+  }
 }

@@ -306,18 +306,45 @@ FILLER_EXCLUDE = {
     "schedule_change": {"stargazing"},
 }
 
+# Topics that answer a stable-fact question a second time. "I'm learning
+# guitar" weeks after "I've been really into birdwatching" makes guitar a fair
+# answer to "What hobby have I been getting into lately?", so these stay out of
+# any scenario that asks about that fact.
+COMPETING_FILLER = {
+    "hobby": {
+        "guitar-chords", "knitting", "chess-openings", "sourdough", "board-games", "camping-pack", "stargazing",
+        "monstera", "crossword",
+        # long filler
+        "major-scale", "time-signatures", "relative-minor", "triads", "circle-of-fifths", "tempo-terms", "metronome",
+        "tritone", "phone-travel-photos", "hiking-essentials", "blossom-end-rot", "compost-basics", "succulent-care",
+        "pruning-roses", "seed-depth", "repotting", "mowing-height", "aphids", "hydrangea-color", "squat-form",
+        "deadlift-back", "pushup-form", "plank-hold", "running-cadence", "warm-up", "rest-days", "strength-overload",
+        "poke-test",
+    },
+    "instrument": {
+        "guitar-chords",
+        "major-scale", "time-signatures", "relative-minor", "triads", "circle-of-fifths", "tempo-terms", "metronome",
+        "tritone",
+    },
+    "book": {"mystery-books", "shakespeare-plays"},
+}
+
+
+def competing_filler(stable_keys) -> set[str]:
+    """Filler topics to keep out of a scenario that asks about ``stable_keys``."""
+    return set().union(*(COMPETING_FILLER.get(k, set()) for k in stable_keys))
+
+
 # ---------------------------------------------------------------- long filler
 
-# Extra filler for the "long" split (data/ripplebench-v0.1/long.jsonl), which
-# buries each dev scenario in 30-40 more sessions to stress retrieval at
-# scale. Same shape and rules as FILLERS, plus two more: the user states no
-# fact about themselves (no home, job, commute, diet, schedule, family, pets),
-# and no name that appears anywhere in world.py is used (cities, states,
-# countries, languages, companies, time zones, currencies, diets, dishes,
-# shifts, meals, transport modes; see ``world_terms``). Clock times, dates,
-# "N minutes" durations and slashed numbers are avoided too, since probe
-# aliases use those forms. FILLERS itself is left untouched so the dev, test
-# and mini splits regenerate byte for byte.
+# Extra filler for the "long" split (long.jsonl), which buries test scenarios in
+# 30-40 more sessions to stress retrieval at scale. Same shape and rules as
+# FILLERS, plus two more: the user states no fact about themselves (no home,
+# job, commute, diet, schedule, family, pets), and no name that appears anywhere
+# in world.py is used (cities, states, countries, languages, companies, time
+# zones, currencies, diets, dishes, shifts, meals, transport modes; see
+# ``world_terms``). Clock times, dates, "N minutes" durations and slashed numbers
+# are avoided too, since probe aliases use those forms.
 LONG_FILLERS: tuple[tuple[str, tuple[str, ...]], ...] = (
     # ---- code
     ("python-list-comprehension", (

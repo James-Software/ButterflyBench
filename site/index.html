@@ -42,17 +42,17 @@
     <section class="words">
       <p>RippleBench tracks which AI memory tool is the best right now.</p>
       <p>A memory that keeps facts as separate notes can go on giving you your old time zone after you move.</p>
-      <p>The benchmark checks for that with {{QUESTIONS}} questions across {{SCENARIOS}} life stories. A good memory changes what should change, forgets what it can no longer know, and leaves the rest alone.</p>
+      <p>The ranking asks {{QUESTIONS}} questions about {{SCENARIOS}} life stories buried in unrelated chat. A good memory changes what should change, forgets what it can no longer know, and leaves the rest alone.</p>
     </section>
 
     <section class="results" aria-labelledby="results">
       <h2 id="results">Results</h2>
-      {{RESULTS}}
-      <p class="note">Out of 100. The ceiling is the same model reading every message instead of using a memory. The small range is the 95% confidence interval. A wide range means the run was small and the score could still move a lot.</p>
-
-      <h2 id="retrieval">What gets retrieved</h2>
-      {{RETRIEVAL}}
-      <p class="note">Percent of the questions each one applies to, with no AI model answering. For old facts, lower is better.</p>
+      <nav class="picker" aria-label="Benchmarks">
+        {{PICKER}}
+      </nav>
+      <div class="panels">
+      {{PANELS}}
+      </div>
     </section>
 
     <footer>

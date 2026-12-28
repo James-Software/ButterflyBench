@@ -6,13 +6,23 @@ import pytest
 from ripplebench.adapters import get_adapter
 from ripplebench.adapters.baselines import BM25Adapter
 from ripplebench.cli import main as cli_main
-from ripplebench.leaderboard import collect, render
+from ripplebench.leaderboard import build_board, collect, render
 from ripplebench.readers import FunctionReader, get_reader
-from ripplebench.runner import RunConfig, rescore, run_benchmark
+from ripplebench.runner import RunConfig, load_records, publish, reanswer, rescore, run_benchmark
 from ripplebench.schema import Probe, Scenario, Session, Turn, load_split
-from ripplebench.scoring import context_flags, ripple_score, says_unknown, score_answer, summarize
+from ripplebench.scoring import (
+    ScenarioTotals,
+    bootstrap_ci,
+    context_flags,
+    credit,
+    paired_difference,
+    ripple_score,
+    says_unknown,
+    score_answer,
+    summarize,
+)
 
-DATA = Path(__file__).resolve().parents[1] / "data" / "ripplebench-v0.1"
+DATA = Path(__file__).resolve().parents[1] / "data" / "ripplebench-v0.2"
 
 
 def probe(**kw):
@@ -34,7 +44,8 @@ def probe(**kw):
         ("Not sure, probably Eastern", "stale"),
         ("PT (UTC-8)", "correct"),
         ("UNKNOWN", "abstain"),
-        ("", "abstain"),
+        ("", "blank"),  # the reader failed; the memory is not to blame
+        ("  ", "blank"),
         ("Mountain", "wrong"),
         ("pet", "wrong"),  # "pet" must not match "PT" or "ET" as a substring
     ],
@@ -86,18 +97,70 @@ def _recs(**families):
     return out
 
 
-def test_ripple_score_is_harmonic_mean_of_families():
-    recs = _recs(direct=[1, 1], ripple=[1, 0, 0, 0], invalidated=[1, 1], stable=[1, 1])
-    hm = round(4 / (1 + 4 + 1 + 1), 4)
-    assert ripple_score(recs) == hm
+def _rev(*vals, scenario="s1"):
+    return [{"scenario_id": scenario, "kind": "stable", "hop": 1, "domain": "d", "update_style": "reversal",
+             "outcome": "correct" if ok else "stale"} for ok in vals]
+
+
+def test_ripple_score_is_the_mean_of_five_families():
+    recs = _recs(direct=[1, 1], ripple=[1, 0, 0, 0], invalidated=[1, 1], stable=[1, 1]) + _rev(1, 0)
+    assert ripple_score(recs) == round((1 + 0.25 + 1 + 1 + 0.5) / 5, 4)
     s = summarize(recs)
     assert s["ripple_gap"] == 0.75
     assert s["ripple_by_hop"] == {"1": 0.25}
     assert s["family_scores"]["ripple"] == 0.25
 
 
-def test_a_zero_family_zeroes_the_score():
-    assert ripple_score(_recs(direct=[1], ripple=[0, 0], stable=[1])) == 0.0
+def test_a_zero_family_costs_a_fifth_not_everything():
+    recs = _recs(direct=[1], ripple=[0, 0], invalidated=[1], stable=[1]) + _rev(1)
+    assert ripple_score(recs) == 0.8
+
+
+def test_no_score_when_a_family_is_missing():
+    assert ripple_score(_recs(direct=[1], ripple=[1], invalidated=[1], stable=[1])) is None
+    assert summarize(_recs(direct=[1], ripple=[1]))["ripple_score"] is None
+
+
+def test_declining_to_pick_costs_nothing():
+    two = {"n_options": 2}
+    assert credit({**two, "outcome": "correct"}) == 1.0
+    assert credit({**two, "outcome": "stale"}) == credit({**two, "outcome": "wrong"}) == -1.0
+    assert credit({"n_options": 3, "outcome": "stale"}) == -0.5
+    assert credit({**two, "outcome": "abstain"}) == credit({**two, "outcome": "blank"}) == 0.0
+    assert credit({"n_options": 0, "outcome": "stale"}) == 0.0
+
+
+def _run(n, ripple_ok, prefix="s"):
+    """n scenarios, a quarter of them reversals, with every family present."""
+    out = []
+    for i in range(n):
+        sid = f"{prefix}{i:02d}"
+        rev = i % 4 == 0
+        rows = [("direct", 0, True), ("stable", 0, True), ("invalidated", 1, True), ("ripple", 1, ripple_ok(i))]
+        for kind, hop, ok in rows:
+            if rev and kind == "invalidated":
+                continue
+            out.append({"scenario_id": sid, "kind": kind, "hop": hop, "domain": "d",
+                        "update_style": "reversal" if rev else "explicit", "outcome": "correct" if ok else "stale"})
+    return out
+
+
+def test_every_resample_contains_every_family():
+    # One reversal scenario in eight: resampling without strata would often lose it.
+    recs = _run(8, lambda i: i != 4)
+    t = ScenarioTotals(recs)
+    assert all(t.score(ids) is not None for ids in t.resamples(300, seed=1))
+    lo, hi = bootstrap_ci(recs, iters=300)
+    assert 0.5 < lo <= ripple_score(recs) <= hi <= 1.0
+
+
+def test_paired_difference_separates_only_clear_gaps():
+    good, same, bad = _run(40, lambda i: True), _run(40, lambda i: i != 3), _run(40, lambda i: i % 3 == 0)
+    d = paired_difference(good, bad, iters=300)
+    assert d["difference"] > 0 and d["separable"] and d["n_scenarios"] == 40
+    assert paired_difference(bad, good, iters=300)["difference"] == -d["difference"]
+    assert not paired_difference(good, same, iters=300)["separable"]
+    assert paired_difference(good, _run(40, lambda i: True, prefix="other")) is None
 
 
 def test_forced_choice_guessing_is_corrected():
@@ -116,13 +179,14 @@ def test_reversal_dependents_form_their_own_family():
     assert "reversal" in summarize(recs)["family_scores"]
 
 
-def test_trivial_strategies_score_zero():
+def test_fixed_rules_have_known_scores():
     from ripplebench.floors import floors
 
     f = floors(load_split(DATA, "all"))
     assert f["oracle (sanity check)"] == 1.0
-    for name in ("always-unknown", "never-update", "root-only", "cautious-guesser"):
-        assert f[name] < 0.05, (name, f[name])
+    assert f["always-unknown"] == 0.2  # only the "now unknown" family
+    assert f["root-only"] == 0.6  # recalls everything it was told, works out nothing
+    assert f["always-unknown"] < f["never-update"] < f["root-only"] < f["cautious-guesser"] < 0.75
 
 
 def tiny_scenario() -> Scenario:
@@ -170,7 +234,7 @@ def test_runner_end_to_end(tmp_path):
     # rescore keeps outcomes stable
     assert rescore(tmp_path / "r1")["n_probes"] == 2
 
-    board = render(collect(tmp_path))
+    board = render(build_board(collect(tmp_path)))
     assert "Full conversation" in board and "RippleScore" in board
 
 
@@ -183,8 +247,71 @@ def test_runner_records_errors_and_continues(tmp_path):
 
     cfg = RunConfig(system="boom", split="unit", answer_mode="context", run_id="r2")
     summary = run_benchmark(Boom(), [tiny_scenario()], cfg, out_dir=tmp_path, log=lambda *_: None)
-    assert summary["errors"] == 1
+    assert summary["errors"] == 1  # one scenario, counted once however often it is tried
     assert "service down" in (tmp_path / "r2" / "errors.log").read_text()
+
+
+def test_a_failed_scenario_is_tried_again(tmp_path):
+    class Flaky(BM25Adapter):
+        name = "flaky"
+        calls = 0
+
+        def finish_ingest(self):
+            Flaky.calls += 1
+            if Flaky.calls == 1:
+                raise RuntimeError("rate limited")
+            super().finish_ingest()
+
+    cfg = RunConfig(system="flaky", split="unit", answer_mode="context", run_id="r3")
+    summary = run_benchmark(Flaky(), [tiny_scenario()], cfg, out_dir=tmp_path, log=lambda *_: None)
+    assert summary["errors"] == 0 and summary["n_scenarios"] == 1
+    assert len(load_records(tmp_path / "r3" / "records.jsonl")) == 2
+
+
+def _answered_run(tmp_path, run_id, answer, name="fake"):
+    cfg = RunConfig(system="full-context", split="unit", answer_mode="reader", reader=name, run_id=run_id)
+    return run_benchmark(get_adapter("full-context"), [tiny_scenario()], cfg, reader=FunctionReader(answer, name),
+                         out_dir=tmp_path, log=lambda *_: None)
+
+
+def test_reanswer_uses_the_saved_memory(tmp_path):
+    first = _answered_run(tmp_path, "a", lambda q, c, p, d: "Seattle" if "city" in q else "")
+    assert first["blank_answers"] == 1 and first["outcomes"] == {"blank": 1, "correct": 1}
+
+    seen = []
+
+    def better(q, context, persona, ask_date):
+        seen.append((q, persona, ask_date))
+        return "Pacific" if "moved to Seattle" in context else "UNKNOWN"
+
+    filled = reanswer(tmp_path / "a", FunctionReader(better, "fake"), tmp_path / "b", blanks_only=True)
+    assert seen == [("What time zone am I in now?", "Ana", "2026-06-01")]
+    assert filled["blank_answers"] == 0 and filled["outcomes"] == {"correct": 2}
+    assert filled["run_id"] == "b" and filled["reanswered_from"] == "a" and filled["system"] == "full-context"
+    assert load_records(tmp_path / "a" / "records.jsonl")[1]["outcome"] == "blank"  # the first run is untouched
+
+    # another reader may answer everything, but not fill another reader's blanks
+    assert reanswer(tmp_path / "a", FunctionReader(better, "other"), tmp_path / "c")["reader"] == "other"
+    with pytest.raises(ValueError, match="own reader"):
+        reanswer(tmp_path / "a", FunctionReader(better, "other"), tmp_path / "d", blanks_only=True)
+
+
+def test_publish_keeps_answers_that_can_be_rescored(tmp_path):
+    _answered_run(tmp_path / "results", "a", lambda *a: "Seattle")
+    dest = publish(tmp_path / "results" / "a", tmp_path / "runs")
+    saved = load_records(dest / "answers.jsonl")
+    assert len(saved) == 2 and all("context" not in r and r["answer"] == "Seattle" for r in saved)
+    before = json.loads((dest / "summary.json").read_text())
+    after = rescore(dest)
+    assert after["outcomes"] == before["outcomes"]
+    assert (after["system"], after["reader"], after["dataset_version"]) == ("full-context", "fake", "0.2")
+
+
+def test_records_keep_what_the_reader_saw(tmp_path):
+    _answered_run(tmp_path, "a", lambda *a: "Seattle")
+    r = load_records(tmp_path / "a" / "records.jsonl")[0]
+    assert len(r["context"]) == r["context_chars"] and "moved to Seattle" in r["context"]
+    assert r["history_chars"] > 0 and (r["persona"], r["ask_date"]) == ("Ana", "2026-06-01")
 
 
 def test_bm25_finds_relevant_turn():
@@ -195,6 +322,76 @@ def test_bm25_finds_relevant_turn():
         a.ingest_session(s)
     a.finish_ingest()
     assert "sourdough" in a.retrieve("sourdough tips").context
+
+
+def test_baselines_fill_the_memory_budget():
+    from ripplebench.adapters.baselines import MAX_CONTEXT_CHARS
+    from ripplebench.runner import CHARS_PER_TOKEN, MEMORY_BUDGET
+
+    assert MAX_CONTEXT_CHARS == MEMORY_BUDGET * CHARS_PER_TOKEN
+    a = get_adapter("recency")
+    scn = load_split(DATA, "long")[0]
+    a.start_scenario(scn)
+    for s in scn.sessions:
+        a.ingest_session(s)
+    res = a.retrieve("anything")
+    assert 0.8 * MAX_CONTEXT_CHARS < len(res.context) <= MAX_CONTEXT_CHARS
+    assert res.items == a.lines[-len(res.items):]
+
+
+def _openrouter(monkeypatch, replies):
+    """An OpenRouter reader whose HTTP calls return ``replies`` in turn."""
+    from ripplebench import readers
+
+    for k in ("RIPPLEBENCH_READER_MAX_TOKENS", "RIPPLEBENCH_READER_PROVIDER", "RIPPLEBENCH_READER_REASONING"):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-test")
+    sent, queue = [], list(replies)
+
+    def post(url, payload, headers, **_):
+        sent.append(payload)
+        out = queue.pop(0)
+        if isinstance(out, Exception):
+            raise out
+        return out
+
+    monkeypatch.setattr(readers, "_post_json", post)
+    return get_reader("openrouter:some/model"), sent
+
+
+def _reply(text, finish="stop", host="HostA"):
+    return {"choices": [{"message": {"content": text}, "finish_reason": finish}], "provider": host,
+            "usage": {"prompt_tokens": 10, "completion_tokens": 5}}
+
+
+def test_reader_asks_again_when_the_answer_is_empty(monkeypatch):
+    r, sent = _openrouter(monkeypatch, [_reply("", "length"), {"error": {"message": "overloaded"}}, _reply("Pacific", host="HostB")])
+    assert r.answer("q", "ctx", "Ana", "2026-06-01") == "Pacific"
+    limits = [p["max_completion_tokens"] for p in sent]
+    assert limits == [4096, 8192, 16384]
+    assert r.finish_reason == "stop" and r.providers == {"HostA": 1, "HostB": 1}
+    assert r.usage["calls"] == 3
+
+
+def test_reader_gives_up_with_a_blank_not_a_guess(monkeypatch):
+    r, sent = _openrouter(monkeypatch, [_reply(None, "length")] * 3)
+    assert r.answer("q", "ctx", "Ana", "2026-06-01") == "" and len(sent) == 3
+    assert r.finish_reason == "length"
+
+
+def test_reader_drops_settings_a_model_rejects(monkeypatch):
+    r, sent = _openrouter(monkeypatch, [RuntimeError("reader HTTP 400: temperature not supported"), _reply("a"), _reply("b")])
+    assert r.answer("q", "", "Ana", "2026-06-01") == "a" and r.answer("q", "", "Ana", "2026-06-01") == "b"
+    assert ["temperature" in p for p in sent] == [True, False, False]
+
+
+def test_reader_host_and_reasoning_can_be_pinned(monkeypatch):
+    r, sent = _openrouter(monkeypatch, [_reply("a")])
+    monkeypatch.setenv("RIPPLEBENCH_READER_PROVIDER", "HostA, HostB")
+    monkeypatch.setenv("RIPPLEBENCH_READER_REASONING", "low")
+    r.answer("q", "", "Ana", "2026-06-01")
+    assert sent[0]["provider"] == {"order": ["HostA", "HostB"], "allow_fallbacks": False}
+    assert sent[0]["reasoning"] == {"effort": "low"}
 
 
 def test_reader_needs_keys(monkeypatch):
@@ -268,6 +465,12 @@ def test_shards_partition_and_merge(tmp_path):
     assert cli_main(["merge", str(tmp_path / "s1"), str(tmp_path / "s2"), "--out", str(tmp_path / "all")]) == 0
     merged = json.loads((tmp_path / "all" / "summary.json").read_text())
     assert merged["n_scenarios"] == 24 and merged["system"] == "bm25"
+
+
+def test_merge_refuses_unfinished_shards(tmp_path, capsys):
+    (tmp_path / "s1").mkdir()
+    assert cli_main(["merge", str(tmp_path / "s1"), "--out", str(tmp_path / "all")]) == 2
+    assert "unfinished run(s)" in capsys.readouterr().err and not (tmp_path / "all").exists()
 
 
 def test_cognee_usage_callback_counts_tokens():

@@ -1,12 +1,12 @@
 """Generate the RippleBench dataset.
 
-    python -m ripplebench.generate.build --seed 1234 --out data/ripplebench-v0.1
+    python -m ripplebench.generate.build --seed 1234 --out data/ripplebench-v0.2
 
 Writes dev.jsonl (~15%), test.jsonl (the rest), mini.jsonl (one dev
-scenario per domain x style) and long.jsonl (every dev scenario with 30-40
-extra filler sessions, see ``build_long``), then prints counts. Every scenario is checked
-with ``ripplebench.validate`` as it is built; a draw that fails is redrawn
-from the same deterministic random stream.
+scenario per domain x style) and long.jsonl (three test scenarios per domain x
+style, each with 30-40 extra filler sessions, see ``build_long``), then prints
+counts. Every scenario is checked with ``ripplebench.validate`` as it is built;
+a draw that fails is redrawn from the same deterministic random stream.
 """
 
 from __future__ import annotations
@@ -14,12 +14,13 @@ from __future__ import annotations
 import argparse
 import copy
 import datetime as dt
+import functools
 import random
 import sys
 from collections import Counter
 from pathlib import Path
 
-from ripplebench.schema import UPDATE_STYLES, Probe, Scenario, Session, Turn, dump_scenarios
+from ripplebench.schema import DEFAULT_DATA, UPDATE_STYLES, Probe, Scenario, Session, Turn, dump_scenarios
 from ripplebench.validate import (
     FORCED_CHOICE,
     LONG_SUFFIX,
@@ -38,6 +39,7 @@ from . import templates as T
 DEFAULT_PER_CELL = 15
 DEV_FRACTION = 0.15
 MAX_ATTEMPTS = 400
+LONG_PER_CELL = 3  # test scenarios per domain x style that get a long variant
 LONG_EXTRA = (30, 40)  # extra filler sessions per long scenario
 LONG_AFTER = (10, 14)  # how many of them go after the last update session
 
@@ -241,7 +243,7 @@ def build_scenario(domain: str, style: str, index: int, seed: int) -> tuple[Scen
         n_up = len(story.updates)
         n_fill = rng.randint(2, 5)
         all_aliases = [a for p in probes for a in p.answers + p.stale]
-        banned = T.FILLER_EXCLUDE.get(domain, set())
+        banned = T.FILLER_EXCLUDE.get(domain, set()) | T.competing_filler(sf.key for sf in stables)
         fillers = [f for f in T.FILLERS if f[0] not in banned and not any(contains_any(t, all_aliases) for t in f[1])]
         if len(fillers) < n_fill:
             continue
@@ -313,15 +315,22 @@ def split(scenarios: list[Scenario], seed: int) -> tuple[list[Scenario], list[Sc
     return dev, test, mini
 
 
+@functools.cache
+def _fillers_naming_the_world() -> frozenset[str]:
+    return frozenset(T.filler_world_hits(T.FILLERS + T.LONG_FILLERS))
+
+
 def _long_pool(base: Scenario) -> list[tuple[str, tuple[str, ...]]]:
     """Filler that may be added to ``base``: FILLERS + LONG_FILLERS minus the
     topics banned for its domain, minus any filler mentioning one of its
     probe aliases (the same test the normal build applies), minus fillers
     already in the scenario and any that names something from world.py."""
-    banned = T.FILLER_EXCLUDE.get(base.domain, set()) | T.LONG_FILLER_EXCLUDE.get(base.domain, set())
+    asked = {p.path[0].removeprefix("profile.") for p in base.probes if p.path}
+    banned = (T.FILLER_EXCLUDE.get(base.domain, set()) | T.LONG_FILLER_EXCLUDE.get(base.domain, set())
+              | T.competing_filler(asked))
     all_aliases = [a for p in base.probes for a in p.answers + p.stale]
     present = {tuple(t.content for t in s.turns) for s in base.sessions if s.kind == "filler"}
-    dirty = set(T.filler_world_hits(T.FILLERS + T.LONG_FILLERS))
+    dirty = _fillers_naming_the_world()
     return [f for f in T.FILLERS + T.LONG_FILLERS
             if f[0] not in banned and f[0] not in dirty and tuple(f[1]) not in present
             and not any(contains_any(t, all_aliases) for t in f[1])]
@@ -402,9 +411,23 @@ def build_long_scenario(base: Scenario, seed: int) -> Scenario:
     return sc
 
 
-def build_long(dev: list[Scenario], seed: int) -> list[Scenario]:
-    """The long split: one long variant (id + "-long") per dev scenario."""
-    return [build_long_scenario(s, seed) for s in dev]
+def long_bases(test: list[Scenario]) -> list[Scenario]:
+    """The test scenarios that get a long variant: the first ``LONG_PER_CELL``
+    of every domain x style. They come from test, not dev, so the split that
+    ranks systems is not one that adapters are tuned on."""
+    seen: Counter = Counter()
+    out = []
+    for s in test:
+        cell = (s.domain, s.update_style)
+        if s.source == "generated" and seen[cell] < LONG_PER_CELL:
+            seen[cell] += 1
+            out.append(s)
+    return out
+
+
+def build_long(test: list[Scenario], seed: int) -> list[Scenario]:
+    """The long split: a long variant (id + "-long") of each of ``long_bases``."""
+    return [build_long_scenario(s, seed) for s in long_bases(test)]
 
 
 def _counts(scenarios: list[Scenario]) -> str:
@@ -423,7 +446,7 @@ def _counts(scenarios: list[Scenario]) -> str:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Generate RippleBench scenarios.")
     ap.add_argument("--seed", type=int, default=1234)
-    ap.add_argument("--out", default="data/ripplebench-v0.1")
+    ap.add_argument("--out", default=str(DEFAULT_DATA))
     ap.add_argument("--per-cell", type=int, default=DEFAULT_PER_CELL,
                     help="scenarios per domain x update style (default 15)")
     args = ap.parse_args(argv)
@@ -438,7 +461,7 @@ def main(argv: list[str] | None = None) -> int:
     dump_scenarios(dev, out / "dev.jsonl")
     dump_scenarios(test, out / "test.jsonl")
     dump_scenarios(mini, out / "mini.jsonl")
-    long = build_long(dev, args.seed)
+    long = build_long(test, args.seed)
     dump_scenarios(long, out / "long.jsonl")
     n_fill = [sum(se.kind == "filler" for se in s.sessions) for s in long]
     print(f"wrote {len(dev)} dev, {len(test)} test, {len(mini)} mini, {len(long)} long scenarios to {out}")

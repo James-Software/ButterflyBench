@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ripplebench"
-version = "0.1.0"
+version = "0.2.0"
 description = "A benchmark for how AI agent memory handles changing facts and their knock-on effects."
 readme = "README.md"
 requires-python = ">=3.10"

@@ -1,14 +1,31 @@
-"""Build LEADERBOARD.md from saved run summaries."""
+"""Build the leaderboard from published runs.
+
+``build_board`` turns ``leaderboard/runs/*`` into one structure, ``render``
+writes it as LEADERBOARD.md, and the website reads the same structure from
+``leaderboard/board.json``, so the two always agree.
+
+What gets ranked:
+  - Only memory products, against each other, on the same questions answered by
+    the same reader.
+  - Only on splits whose conversations are longer than the memory budget. On a
+    short conversation a system can hand all of it back, so the score mostly
+    measures the reader.
+  - Only complete runs on the current dataset with (almost) no blank answers.
+
+A system's rank is 1 + the number of systems that score clearly higher, meaning
+the 95% interval of their paired difference excludes 0. Systems the data can't
+tell apart share a rank.
+"""
 
 from __future__ import annotations
 
 import json
+from collections import Counter
 from pathlib import Path
 
-
-def _pct(x) -> str:
-    return "–" if x is None else f"{100 * x:.1f}"
-
+from ripplebench.runner import ANSWERS, CHARS_PER_TOKEN, DEFAULT_CONTEXT_BUDGETS, MEMORY_BUDGET, RECORDS, load_records
+from ripplebench.schema import DEFAULT_DATA, SCHEMA_VERSION, SPLITS, load_split
+from ripplebench.scoring import FAMILIES, paired_difference
 
 DISPLAY_NAMES = {
     "null": "No memory", "full-context": "Full conversation", "recency": "Recent turns",
@@ -19,23 +36,33 @@ DISPLAY_NAMES = {
 # Options that don't change which system variant ran (the model shows in its own column).
 _HIDDEN_OPTIONS = {"llm", "run_id", "start_server"}
 
+BASELINES = {"null", "recency", "bm25", "full-context"}
+CEILINGS = {"full-context"}
+HOSTED = {"mem0", "zep", "letta"}
+
+MAX_BLANK_SHARE = 0.01  # a run with more blank answers than this says too little about its memory
+SPLIT_ORDER = ("long", "test", "all", "handwritten", "dev", "mini")
+FAMILY_LABELS = {"direct": "Changed", "ripple": "Follows", "invalidated": "Now unknown", "stable": "Unrelated",
+                 "reversal": "Called off"}
+
+
+# ---------------------------------------------------------------- one run
+
 
 def display_name(system: str) -> str:
     return DISPLAY_NAMES.get(system, system)
 
 
+def variant(s: dict) -> str:
+    """Adapter options that define which variant of a system ran."""
+    opts = {k: v for k, v in (s.get("adapter_options") or {}).items() if k not in _HIDDEN_OPTIONS}
+    return ", ".join(f"{k}={v}" for k, v in sorted(opts.items()))
+
+
 def label(s: dict) -> str:
     """Display name plus any variant-defining adapter options."""
-    opts = {k: v for k, v in (s.get("adapter_options") or {}).items() if k not in _HIDDEN_OPTIONS}
-    name = display_name(s["system"])
-    if not opts:
-        return name
-    return f"{name} ({', '.join(f'{k}={v}' for k, v in sorted(opts.items()))})"
-
-
-BASELINES = {"null", "recency", "bm25", "full-context"}
-CEILINGS = {"full-context"}
-HOSTED = {"mem0", "zep", "letta"}
+    v = variant(s)
+    return f"{display_name(s['system'])} ({v})" if v else display_name(s["system"])
 
 
 def category(s: dict) -> str:
@@ -59,119 +86,301 @@ def kind(s: dict) -> str:
     return "self-hosted"
 
 
-def collect(results_dir: str | Path) -> list[dict]:
+def collect(runs_dir: str | Path) -> list[dict]:
+    """Every run's summary, with its folder under ``_dir``."""
     out = []
-    for f in sorted(Path(results_dir).glob("*/summary.json")):
+    for f in sorted(Path(runs_dir).glob("*/summary.json")):
         s = json.loads(f.read_text())
         s.setdefault("run_id", f.parent.name)
+        s["_dir"] = f.parent
         out.append(s)
     return out
 
 
+def _records(s: dict) -> list[dict]:
+    if "_records" not in s:
+        d = s.get("_dir")
+        s["_records"] = [] if d is None else (load_records(d / ANSWERS) or load_records(d / RECORDS))
+    return s["_records"]
+
+
+def _answered(s: dict) -> bool:
+    return s.get("answer_mode") in ("reader", "native")
+
+
+def _reader(s: dict) -> str:
+    return s.get("reader") or "none" if s.get("answer_mode") == "reader" else "the system itself"
+
+
+def _cost(s: dict) -> float | None:
+    """The memory system's own LLM cost per scenario, in dollars."""
+    cost = (s.get("adapter_usage") or {}).get("cost_usd")
+    return round(cost / s["n_scenarios"], 4) if cost is not None and s.get("n_scenarios") else None
+
+
+def entry(s: dict) -> dict:
+    """The fields of a run that the leaderboard and website show."""
+    o = s.get("overall") or {}
+    out = {
+        "system": s["system"], "name": display_name(s["system"]), "variant": variant(s), "type": kind(s),
+        "run_id": s["run_id"], "split": s["split"], "n_scenarios": s.get("n_scenarios"), "n_probes": s.get("n_probes"),
+    }
+    if s.get("cannot_run"):
+        return {**out, "cannot_run": True, "status": s.get("status")}
+    if _answered(s):
+        out |= {
+            "reader": _reader(s), "score": s.get("ripple_score"), "ci95": s.get("ripple_score_ci95"),
+            "families": s.get("family_scores") or {}, "ripple_by_hop": s.get("ripple_by_hop") or {},
+            "stale_rate": o.get("stale_rate"), "blank_answers": s.get("blank_answers"),
+        }
+    return {**out, "evidence_recall": o.get("evidence_recall"), "stale_contamination": o.get("stale_contamination"),
+            "effort": s.get("effort") or {}, "cost_usd_per_scenario": _cost(s)}
+
+
+# ---------------------------------------------------------------- the board
+
+
+def dataset_facts(data: str | Path) -> dict:
+    """Size and conversation length of every split, read from the dataset."""
+    out = {}
+    for split in (*SPLITS, "all"):
+        try:
+            scns = load_split(data, split)
+        except FileNotFoundError:
+            continue
+        lengths = sorted(sum(len(x.transcript()) for x in s.sessions) // CHARS_PER_TOKEN for s in scns)
+        out[split] = {
+            "n_scenarios": len(scns), "n_probes": sum(len(s.probes) for s in scns),
+            "tokens_min": lengths[0], "tokens_median": lengths[len(lengths) // 2],
+            # Ranked only when no conversation fits in the memory budget.
+            "ranked": lengths[0] > MEMORY_BUDGET,
+        }
+    return out
+
+
+def problems(s: dict, facts: dict) -> list[str]:
+    """Why a run can't be compared with the others on its split (empty = it can)."""
+    version = s.get("dataset_version") or "0.1"
+    if version != SCHEMA_VERSION:
+        out = [f"run on dataset v{version}"]
+    else:
+        out = []
+        want = facts.get(s["split"])
+        if want is None:
+            out.append(f"unknown split {s['split']}")
+        elif s.get("errors") or (s.get("n_scenarios"), s.get("n_probes")) != (want["n_scenarios"], want["n_probes"]):
+            out.append(f"{s.get('n_scenarios')} of {want['n_scenarios']} scenarios finished")
+        budget = DEFAULT_CONTEXT_BUDGETS.get(s["split"])
+        if not is_ceiling(s) and s.get("context_budget") != budget:
+            out.append(f"memory budget {s.get('context_budget') or 'off'}, not {budget or 'off'}")
+    blanks = s.get("blank_answers") or 0
+    if blanks > MAX_BLANK_SHARE * (s.get("n_probes") or 1):
+        out.append(f"{blanks} of {s['n_probes']} answers came back blank")
+    if _answered(s) and not s.get("cannot_run") and s.get("ripple_score") is None:
+        out.append("no RippleScore (a question family is missing)")
+    return out
+
+
+def _latest(runs: list[dict]) -> tuple[list[dict], list[dict]]:
+    """Split runs into the newest per system variant and the ones it replaces."""
+    keep: dict[str, dict] = {}
+    old = []
+    for s in sorted(runs, key=lambda s: (s.get("finished_at") or "", s["run_id"])):
+        key = f"{s['system']}|{variant(s)}"
+        # A full conversation that was allowed to run beats one that wasn't.
+        if key in keep and s.get("cannot_run") and not keep[key].get("cannot_run"):
+            old.append(s)
+            continue
+        if key in keep:
+            old.append(keep[key])
+        keep[key] = s
+    return list(keep.values()), old
+
+
+def _rank(products: list[dict]) -> tuple[list[dict], list[dict]]:
+    """Entries with ranks, best first, and every pairwise comparison."""
+    products = sorted(products, key=lambda s: -s["ripple_score"])
+    beaten: Counter = Counter()
+    pairs = []
+    for i, a in enumerate(products):
+        for b in products[i + 1:]:
+            d = paired_difference(_records(a), _records(b))
+            if d is None:
+                raise ValueError(f"{a['run_id']} and {b['run_id']} can't be compared: publish both runs' answers "
+                                 "(ripplebench publish)")
+            pairs.append({"a": label(a), "b": label(b), **d})
+            if d["separable"]:
+                beaten[(b if d["difference"] > 0 else a)["run_id"]] += 1
+    return [{"rank": 1 + beaten[s["run_id"]], **entry(s)} for s in products], pairs
+
+
+def build_board(runs: list[dict], data: str | Path = DEFAULT_DATA) -> dict:
+    """Everything LEADERBOARD.md and the website show."""
+    from ripplebench.floors import floors
+
+    facts = dataset_facts(data)
+    excluded, good = [], []
+    for s in runs:
+        why = problems(s, facts)
+        (excluded.append((s, why)) if why else good.append(s))
+
+    def order(split: str) -> int:
+        return SPLIT_ORDER.index(split) if split in SPLIT_ORDER else len(SPLIT_ORDER)
+
+    tracks = []
+    for split, reader in sorted({(s["split"], _reader(s)) for s in good if _answered(s)}, key=lambda k: (order(k[0]), k)):
+        rows, old = _latest([s for s in good if _answered(s) and (s["split"], _reader(s)) == (split, reader)])
+        excluded += [(s, ["replaced by a newer run"]) for s in old]
+        ceilings = [s for s in rows if is_ceiling(s)]
+        products = [s for s in rows if category(s) == "branded"]
+        methods = sorted((s for s in rows if category(s) == "method" and not is_ceiling(s)), key=lambda s: -s["ripple_score"])
+        ranked = facts[split]["ranked"]
+        if ranked:
+            entries, pairs = _rank(products)
+        else:
+            entries, pairs = [entry(s) for s in sorted(products, key=lambda s: -s["ripple_score"])], []
+        tracks.append({
+            "split": split, "reader": reader, "ranked": ranked, **{k: v for k, v in facts[split].items() if k != "ranked"},
+            "ceiling": entry(ceilings[0]) if ceilings else None, "products": entries,
+            "methods": [entry(s) for s in methods], "comparisons": pairs,
+            "references": floors(load_split(data, split)),
+        })
+
+    retrieval = []
+    for split in sorted({s["split"] for s in good if not _answered(s)}, key=order):
+        rows, old = _latest([s for s in good if not _answered(s) and s["split"] == split])
+        excluded += [(s, ["replaced by a newer run"]) for s in old]
+        ceilings = [s for s in rows if is_ceiling(s)]
+        rest = sorted((s for s in rows if not is_ceiling(s)), key=lambda s: -(s["overall"].get("evidence_recall") or 0))
+        retrieval.append({"split": split, "ceiling": entry(ceilings[0]) if ceilings else None,
+                          "entries": [entry(s) for s in rest]})
+
+    excluded.sort(key=lambda x: (order(x[0]["split"]), not _answered(x[0]), -(x[0].get("ripple_score") or 0), x[0]["run_id"]))
+    return {
+        "dataset_version": SCHEMA_VERSION, "memory_budget": MEMORY_BUDGET, "splits": facts, "tracks": tracks,
+        "retrieval": retrieval,
+        "not_compared": [{**entry(s), "answer_mode": s.get("answer_mode"), "dataset_version": s.get("dataset_version") or "0.1",
+                          "why": why} for s, why in excluded if not s.get("cannot_run")],
+    }
+
+
+# ---------------------------------------------------------------- markdown
+
+
+def _pct(x) -> str:
+    # The nudge rounds halves up, as the website does.
+    return "–" if x is None else f"{100 * x + 1e-9:.1f}"
+
+
+def _num(x, spec: str = ",") -> str:
+    return "–" if x is None else format(x, spec)
+
+
+def _table(head: list[str], rows: list[list]) -> list[str]:
+    return ["| " + " | ".join(head) + " |", "|" + "---|" * len(head),
+            *("| " + " | ".join(str(c) for c in r) + " |" for r in rows), ""]
+
+
+def _full_name(e: dict) -> str:
+    return f"{e['name']} ({e['variant']})" if e.get("variant") else e["name"]
+
+
+def _score(e: dict) -> str:
+    if e.get("cannot_run"):
+        return "can't run"
+    ci = e.get("ci95")
+    return f"**{_pct(e.get('score'))}**" + (f" ({_pct(ci[0])}–{_pct(ci[1])})" if ci else "")
+
+
 INTRO = (
-    "RippleScore is the harmonic mean of five family scores: the changed fact itself (direct), "
-    "facts whose new value follows from it (ripple), facts it makes unknown (invalidated), facts "
-    "it should leave alone (stable), and dependent facts when a change is called off (reversal). "
-    "Forced-choice questions are corrected for guessing, so a coin flip scores 0 on them. The "
-    "harmonic mean is low whenever any family is low, so a system has to handle all five. "
-    "Stale is the share of answers that repeat an out-of-date value (lower is better)."
+    "RippleScore is the mean of five scores out of 100: the changed fact itself, facts whose new value *follows* "
+    "from it, facts it makes *unknown*, facts it leaves alone (*unrelated*), and dependent facts when a change is "
+    "*called off*. Forced-choice questions are corrected for guessing, so a coin flip scores 0 on them. "
+    "Brackets show the 95% interval over scenarios."
 )
 
-
-_HEAD = (
-    "| System | Type | Split | Answered by | RippleScore (95% CI) | Direct | Ripple hop 1 | Ripple hop 2 | "
-    "Invalidated | Stable | Reversal | Stale | Questions |"
-)
-_RULE = "|---|---|---|---|---|---|---|---|---|---|---|---|---|"
-
-
-def _row(s: dict) -> str:
-    fam = s.get("family_scores", {})
-    ci = s.get("ripple_score_ci95")
-    ci_txt = f" ({_pct(ci[0])}–{_pct(ci[1])})" if ci else ""
-    hop = _ripple_by_hop(s)
-    who = s.get("reader") if s.get("answer_mode") == "reader" else "system itself"
-    score = "can't run" if s.get("cannot_run") else f"**{_pct(s.get('ripple_score'))}**{ci_txt}"
-    return (
-        f"| {label(s)} | {kind(s)} | {s['split']} | {who} | {score} | "
-        f"{_pct(fam.get('direct'))} | {_pct(hop.get(1))} | {_pct(hop.get(2))} | "
-        f"{_pct(fam.get('invalidated'))} | {_pct(fam.get('stable'))} | {_pct(fam.get('reversal'))} | "
-        f"{_pct(s['overall'].get('stale_rate'))} | {s['n_probes']} |"
-    )
+REFERENCES = {
+    "root-only": "Remembers everything it was told, works out nothing",
+    "never-update": "Never updates anything",
+    "always-unknown": "Always answers \"unknown\"",
+}
 
 
-def _ranked(rows: list[dict]) -> list[dict]:
-    return sorted(rows, key=lambda s: (s["split"], -(s.get("ripple_score") or 0)))
+def _track(t: dict) -> list[str]:
+    name = f"{t['split']} split, answered by {t['reader']}"
+    lines = [f"## {'Ranking' if t['ranked'] else 'Not ranked'}: {name}", ""]
+    size = f"{t['n_scenarios']} scenarios, {t['n_probes']:,} questions, conversations of about {t['tokens_median']:,} tokens."
+    if t["ranked"]:
+        lines += [f"{size} A system may show the reader at most {MEMORY_BUDGET:,} tokens of memory. Rank is 1 plus the "
+                  "number of products that score clearly higher (95% interval of the paired difference excludes 0), so "
+                  "products the data can't tell apart share a rank.", ""]
+    else:
+        lines += [f"{size} These conversations fit inside the {MEMORY_BUDGET:,}-token memory budget, so a system can hand "
+                  "back all of one. Use this split to check a setup, not to compare products.", ""]
+    head = ["System", "Type", "RippleScore", *FAMILY_LABELS.values(), "Stale answers"]
+
+    def row(e: dict) -> list:
+        fam = e.get("families") or {}
+        return [_full_name(e), e["type"], _score(e), *(_pct(fam.get(k)) for k in FAMILIES), _pct(e.get("stale_rate"))]
+
+    if t["products"]:
+        if t["ranked"]:
+            lines += _table(["Rank", *head], [[e["rank"], *row(e)] for e in t["products"]])
+        else:
+            lines += _table(head, [row(e) for e in t["products"]])
+    else:
+        lines += ["No memory product has a complete run here yet.", ""]
+    refs = [row(e) for e in ([t["ceiling"]] if t["ceiling"] else []) + t["methods"]]
+    refs += [[text, "reference", f"**{_pct(t['references'][key])}**"] + ["–"] * (len(head) - 3)
+             for key, text in REFERENCES.items()]
+    lines += ["For reference:", "", *_table(head, refs)]
+    if t["comparisons"]:
+        lines += ["Paired differences:", "", *_table(
+            ["Comparison", "Difference (95% interval)", "Clear?"],
+            [[f"{p['a']} − {p['b']}", f"{100 * p['difference']:+.1f} ({100 * p['ci95'][0]:+.1f} to {100 * p['ci95'][1]:+.1f})",
+              "yes" if p["separable"] else "no"] for p in t["comparisons"]])]
+    effort = [e for e in t["products"] + t["methods"] if e.get("effort")]
+    if effort:
+        lines += ["Cost and speed (medians; cost is the memory system's own LLM calls):", "", *_table(
+            ["System", "Memory shown (tokens)", "Share of conversation", "Search (s)", "Storing a story (s)", "LLM cost per story"],
+            [[_full_name(e), _num(e["effort"].get("context_tokens_median")),
+              "–" if e["effort"].get("context_share_median") is None else f"{100 * e['effort']['context_share_median']:.0f}%",
+              _num(e["effort"].get("search_s_median"), ".2f"), _num(e["effort"].get("ingest_s_median"), ".1f"),
+              "–" if e.get("cost_usd_per_scenario") is None else f"${e['cost_usd_per_scenario']:.3f}"] for e in effort])]
+    return lines
 
 
-def render(summaries: list[dict], floors: dict[str, float | None] | None = None) -> str:
-    answered = [s for s in summaries if s.get("answer_mode") in ("reader", "native")]
-    context_only = [s for s in summaries if s.get("answer_mode") == "context"]
-    lines = ["# RippleBench leaderboard", "", INTRO, ""]
-    ceilings = [s for s in answered if is_ceiling(s)]
-    branded = [s for s in answered if category(s) == "branded"]
-    methods = [s for s in answered if category(s) == "method" and not is_ceiling(s)]
-    if ceilings:
+def render(board: dict) -> str:
+    lines = ["# RippleBench leaderboard", "", INTRO, "", f"Dataset v{board['dataset_version']}.", ""]
+    if not any(t["ranked"] and t["products"] for t in board["tracks"]):
+        lines += ["**No product is ranked yet.** A ranking needs complete runs on the `long` split of the current dataset.", ""]
+    for t in board["tracks"]:
+        lines += _track(t)
+    if board["retrieval"]:
         lines += [
-            "**Ceiling.** Full conversation gives the reader every message, so it shows how close a memory "
-            "system gets to remembering everything. It is a reference line, not a ranked entry.",
-            "",
-            _HEAD,
-            _RULE,
-        ]
-        lines += [_row(s) for s in _ranked(ceilings)]
-        lines.append("")
-    if branded:
-        lines += ["## Memory systems", "", _HEAD, _RULE]
-        lines += [_row(s) for s in _ranked(branded)]
-        lines.append("")
-    if methods:
-        lines += ["## Plain methods", "", _HEAD, _RULE]
-        lines += [_row(s) for s in _ranked(methods)]
-        lines.append("")
-    if answered:
-        lines += ["Family scores are guess-corrected and clamped to 0–100.", ""]
-    if floors:
-        lines += [
-            "## Reference floors",
-            "",
-            "What fixed answering rules score on the full dataset, using the question labels instead of "
-            "memory. Every real system should beat these.",
-            "",
-            "| Rule | RippleScore |",
-            "|---|---|",
-        ]
-        lines += [f"| {name} | {_pct(v)} |" for name, v in floors.items()]
-        lines.append("")
-    if context_only:
-        lines += [
-            "## Retrieval only (no reader)",
-            "",
+            "## Retrieval only (no reader)", "",
             "Evidence recall: retrieved memory contains the current fact a question depends on. "
-            "Stale contamination: retrieved memory contains an out-of-date fact (lower is better).",
-            "",
-            "| System | Type | Split | Evidence recall | Stale contamination | Questions |",
-            "|---|---|---|---|---|---|",
+            "Stale contamination: retrieved memory contains an out-of-date fact (lower is better).", "",
         ]
-        for s in sorted(context_only, key=lambda s: (s["split"], -(s["overall"].get("evidence_recall") or 0))):
-            o = s["overall"]
-            if s.get("cannot_run"):
-                lines.append(f"| {label(s)} | {kind(s)} | {s['split']} | can't run | can't run | {s['n_probes']} |")
-                continue
-            lines.append(
-                f"| {label(s)} | {kind(s)} | {s['split']} | {_pct(o.get('evidence_recall'))} | "
-                f"{_pct(o.get('stale_contamination'))} | {s['n_probes']} |"
-            )
-        lines.append("")
-    if not summaries:
-        lines.append("No runs yet.")
-    return "\n".join(lines) + "\n"
+        rows = []
+        for t in board["retrieval"]:
+            for e in t["entries"] + ([t["ceiling"]] if t["ceiling"] else []):
+                blocked = e.get("cannot_run")
+                rows.append([_full_name(e), e["type"], t["split"],
+                             "can't run" if blocked else _pct(e["evidence_recall"]),
+                             "can't run" if blocked else _pct(e["stale_contamination"]),
+                             "–" if blocked else _num(e["effort"].get("context_tokens_median")), f"{e['n_probes']:,}"])
+        lines += _table(["System", "Type", "Split", "Evidence recall", "Stale contamination", "Memory shown (tokens)",
+                         "Questions"], rows)
+    if board["not_compared"]:
+        lines += ["## Runs that are not compared", "",
+                  "These runs are kept for the record. Their numbers can't be set against the tables above.", "",
+                  *_table(["System", "Split", "RippleScore", "Evidence recall", "Why it isn't compared", "Run"],
+                          [[_full_name(e), e["split"], _score(e) if e.get("score") is not None else "–",
+                            _pct(e.get("evidence_recall")), "; ".join(e["why"]), f"`{e['run_id']}`"]
+                           for e in board["not_compared"]])]
+    return "\n".join(lines).rstrip("\n") + "\n"
 
 
-def _ripple_by_hop(s: dict) -> dict[int, float | None]:
-    # by_hop mixes kinds; ripple-only hop accuracies are stored by the runner
-    # under "ripple_by_hop" when available, else fall back to by_hop.
-    rb = s.get("ripple_by_hop")
-    if rb:
-        return {int(k): (None if v is None else min(1.0, max(0.0, v))) for k, v in rb.items()}
-    return {int(k): v.get("accuracy") for k, v in s.get("by_hop", {}).items() if k != "0"}
+def board_json(board: dict) -> str:
+    return json.dumps(board, indent=1, ensure_ascii=False) + "\n"

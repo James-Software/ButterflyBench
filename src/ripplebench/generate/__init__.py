@@ -1,6 +1,6 @@
 """Deterministic generator for RippleBench scenarios.
 
-Entry point: ``python -m ripplebench.generate.build --seed 1234 --out data/ripplebench-v0.1``.
+Entry point: ``python -m ripplebench.generate.build --seed 1234 --out data/ripplebench-v0.2``.
 
 Modules:
     world      hand-checked world-knowledge tables (time zones, cities, countries, companies, diets, shifts)

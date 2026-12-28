@@ -1,4 +1,4 @@
-"""Writes the hand-written scenarios: python scripts/build_handwritten.py data/ripplebench-v0.1/handwritten.jsonl"""
+"""Writes the hand-written scenarios: python scripts/build_handwritten.py data/ripplebench-v0.2/handwritten.jsonl"""
 import sys
 
 from ripplebench.generate import world as W

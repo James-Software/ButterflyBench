@@ -4,15 +4,15 @@
   "overall": {
     "n": 419,
     "accuracy": 0.1671,
-    "score": 0.0107,
+    "score": 0.1671,
     "stale_rate": 0.0,
     "evidence_recall": 0.0,
     "stale_contamination": 0.0
   },
-  "ripple_score": 0.0,
+  "ripple_score": 0.2,
   "ripple_score_ci95": [
-    0.0,
-    0.0
+    0.2,
+    0.2
   ],
   "family_scores": {
     "direct": 0.0,
@@ -50,7 +50,7 @@
     "ripple": {
       "n": 127,
       "accuracy": 0.0,
-      "score": -0.5157,
+      "score": 0.0,
       "stale_rate": 0.0,
       "evidence_recall": 0.0,
       "stale_contamination": 0.0
@@ -76,7 +76,7 @@
     "1": {
       "n": 169,
       "accuracy": 0.4142,
-      "score": 0.2308,
+      "score": 0.4142,
       "stale_rate": 0.0,
       "evidence_recall": 0.0,
       "stale_contamination": 0.0
@@ -84,7 +84,7 @@
     "2": {
       "n": 55,
       "accuracy": 0.0,
-      "score": -0.6273,
+      "score": 0.0,
       "stale_rate": 0.0,
       "evidence_recall": 0.0,
       "stale_contamination": 0.0
@@ -110,7 +110,7 @@
     "reversal": {
       "n": 57,
       "accuracy": 0.0,
-      "score": -0.2719,
+      "score": 0.0,
       "stale_rate": 0.0,
       "evidence_recall": 0.0,
       "stale_contamination": null
@@ -118,7 +118,7 @@
     "ripple": {
       "n": 97,
       "accuracy": 0.0,
-      "score": -0.5155,
+      "score": 0.0,
       "stale_rate": 0.0,
       "evidence_recall": 0.0,
       "stale_contamination": 0.0
@@ -136,7 +136,7 @@
     "diet_change": {
       "n": 67,
       "accuracy": 0.194,
-      "score": -0.1194,
+      "score": 0.194,
       "stale_rate": 0.0,
       "evidence_recall": 0.0,
       "stale_contamination": 0.0
@@ -160,7 +160,7 @@
     "relocation_us": {
       "n": 76,
       "accuracy": 0.1447,
-      "score": 0.0658,
+      "score": 0.1447,
       "stale_rate": 0.0,
       "evidence_recall": 0.0,
       "stale_contamination": 0.0
@@ -168,7 +168,7 @@
     "schedule_change": {
       "n": 75,
       "accuracy": 0.1467,
-      "score": -0.1267,
+      "score": 0.1467,
       "stale_rate": 0.0,
       "evidence_recall": 0.0,
       "stale_contamination": 0.0
@@ -176,7 +176,7 @@
     "transport_change": {
       "n": 58,
       "accuracy": 0.1034,
-      "score": -0.2069,
+      "score": 0.1034,
       "stale_rate": 0.0,
       "evidence_recall": 0.0,
       "stale_contamination": 0.0
@@ -186,7 +186,7 @@
     "chain": {
       "n": 103,
       "accuracy": 0.2913,
-      "score": 0.1456,
+      "score": 0.2913,
       "stale_rate": 0.0,
       "evidence_recall": 0.0,
       "stale_contamination": 0.0
@@ -194,7 +194,7 @@
     "explicit": {
       "n": 108,
       "accuracy": 0.1944,
-      "score": 0.0093,
+      "score": 0.1944,
       "stale_rate": 0.0,
       "evidence_recall": 0.0,
       "stale_contamination": 0.0
@@ -202,7 +202,7 @@
     "implicit": {
       "n": 100,
       "accuracy": 0.19,
-      "score": 0.04,
+      "score": 0.19,
       "stale_rate": 0.0,
       "evidence_recall": 0.0,
       "stale_contamination": 0.0
@@ -210,7 +210,7 @@
     "reversal": {
       "n": 108,
       "accuracy": 0.0,
-      "score": -0.1435,
+      "score": 0.0,
       "stale_rate": 0.0,
       "evidence_recall": 0.0,
       "stale_contamination": 0.0
@@ -239,5 +239,12 @@
     "shard-1",
     "shard-2"
   ],
-  "name": "No memory"
+  "name": "No memory",
+  "dataset_version": "0.1",
+  "blank_answers": 0,
+  "effort": {
+    "context_tokens_median": 0,
+    "search_s_median": 0.0,
+    "ingest_s_median": 0.0
+  }
 }

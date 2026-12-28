@@ -2,9 +2,12 @@
 
     ripplebench run --system bm25 --split mini --answer-mode context
     ripplebench run --system cognee --split mini --reader openai:gpt-6-luna
-    ripplebench validate data/ripplebench-v0.1
-    ripplebench leaderboard results/ --out LEADERBOARD.md
+    ripplebench validate
+    ripplebench compare results/<run_a> results/<run_b>
+    ripplebench reanswer results/<run_id> --reader anthropic:claude-haiku-5-5 --out results/<new_id>
     ripplebench rescore results/<run_id>
+    ripplebench publish results/<run_id>
+    ripplebench leaderboard --out LEADERBOARD.md --json leaderboard/board.json
     ripplebench list
 """
 
@@ -16,8 +19,7 @@ import sys
 from pathlib import Path
 
 from ripplebench.adapters import ADAPTERS, AdapterUnavailable, get_adapter
-
-DEFAULT_DATA = Path(__file__).resolve().parents[2] / "data" / "ripplebench-v0.1"
+from ripplebench.schema import DEFAULT_DATA
 
 
 def _parse_options(pairs: list[str]) -> dict:
@@ -94,12 +96,21 @@ def _print_summary(s: dict) -> None:
     print()
     if s.get("ripple_score") is not None:
         print(f"RippleScore: {pct(s['ripple_score'])}  (95% CI {s.get('ripple_score_ci95')})")
+    elif "family_scores" in s and not s.get("cannot_run"):
+        print("RippleScore: none (some question families have no answers in this run)")
+    if s.get("cannot_run"):
+        print(s["status"])
+        return
+    if s.get("family_scores"):
         for k, v in s["by_family"].items():
             print(f"  {k:12s} score {pct(v.get('score')):>7}  accuracy {pct(v.get('accuracy')):>7}  "
                   f"stale {pct(v.get('stale_rate')):>7}  n={v['n']}")
         print(f"  ripple score by hop: {s.get('ripple_by_hop')}")
     o = s["overall"]
     print(f"Retrieval: evidence recall {pct(o.get('evidence_recall'))}, stale contamination {pct(o.get('stale_contamination'))}")
+    if s.get("blank_answers"):
+        print(f"{s['blank_answers']} of {s['n_probes']} answers came back blank and score 0; "
+              "ask them again with: ripplebench reanswer <run> --blanks-only --out <new run>")
     if s.get("errors"):
         print(f"{s['errors']} scenarios failed; see errors.log in the run folder")
 
@@ -111,17 +122,60 @@ def cmd_validate(args) -> int:
 
 
 def cmd_leaderboard(args) -> int:
-    from ripplebench.floors import floors
-    from ripplebench.leaderboard import collect, render
-    from ripplebench.schema import load_split
+    from ripplebench.leaderboard import board_json, build_board, collect, render
 
-    fl = None if args.no_floors else floors(load_split(args.data, "all"))
-    text = render(collect(args.results), floors=fl)
+    board = build_board(collect(args.runs), args.data)
+    if args.json:
+        Path(args.json).write_text(board_json(board), encoding="utf-8")
+        print(f"wrote {args.json}")
     if args.out:
-        Path(args.out).write_text(text)
+        Path(args.out).write_text(render(board), encoding="utf-8")
         print(f"wrote {args.out}")
-    else:
-        print(text)
+    if not (args.out or args.json):
+        print(render(board))
+    return 0
+
+
+def cmd_compare(args) -> int:
+    from ripplebench.leaderboard import collect, label
+    from ripplebench.runner import ANSWERS, RECORDS, load_records
+    from ripplebench.scoring import paired_difference
+
+    recs, names = [], []
+    for d in map(Path, (args.run_a, args.run_b)):
+        recs.append(load_records(d / RECORDS) or load_records(d / ANSWERS))
+        names.append(next((label(s) for s in collect(d.parent) if s["_dir"] == d), d.name))
+    diff = paired_difference(*recs)
+    if diff is None:
+        print("can't compare: the runs share fewer than two scenarios, or a question family is missing", file=sys.stderr)
+        return 2
+    lo, hi = diff["ci95"]
+    print(f"{names[0]} − {names[1]}: {100 * diff['difference']:+.1f} points (95% interval {100 * lo:+.1f} to {100 * hi:+.1f}, "
+          f"{diff['n_scenarios']} shared scenarios)")
+    print("The difference is clear." if diff["separable"] else "The data can't tell them apart.")
+    return 0
+
+
+def cmd_reanswer(args) -> int:
+    from ripplebench.readers import get_reader
+    from ripplebench.runner import reanswer
+
+    try:
+        reader = get_reader(args.reader)
+        if reader is None:
+            raise ValueError("reanswer needs a reader, not 'none'")
+        _print_summary(reanswer(args.run_dir, reader, args.out, blanks_only=args.blanks_only))
+    except (RuntimeError, ValueError) as exc:
+        print(exc, file=sys.stderr)
+        return 2
+    return 0
+
+
+def cmd_publish(args) -> int:
+    from ripplebench.runner import publish
+
+    for d in args.run_dirs:
+        print(f"published {publish(d, args.runs)}")
     return 0
 
 
@@ -135,7 +189,11 @@ def cmd_rescore(args) -> int:
 def cmd_merge(args) -> int:
     from ripplebench.runner import merge_runs
 
-    _print_summary(merge_runs(args.run_dirs, args.out))
+    try:
+        _print_summary(merge_runs(args.run_dirs, args.out))
+    except ValueError as exc:
+        print(exc, file=sys.stderr)
+        return 2
     return 0
 
 
@@ -172,7 +230,7 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--reader", default=None, help="provider:model, e.g. openai:gpt-6-luna (env RIPPLEBENCH_READER)")
     r.add_argument("--limit", type=int, default=None)
     r.add_argument("--context-budget", type=int, default=None,
-                   help="tokens of memory the reader may see (default: 1500 on the long split, else no limit; 0 = none)")
+                   help="tokens of memory the reader may see (default: 1000 on the long split, else no limit; 0 = no limit)")
     r.add_argument("--shard", default=None, help="run every n-th scenario, as i/n (for parallel jobs)")
     r.add_argument("--domain", action="append", help="only these domains (repeatable)")
     r.add_argument("--run-id", default=None, help="reuse to resume a run")
@@ -184,12 +242,29 @@ def build_parser() -> argparse.ArgumentParser:
     v.add_argument("path", nargs="?", default=str(DEFAULT_DATA))
     v.set_defaults(fn=cmd_validate)
 
-    lb = sub.add_parser("leaderboard", help="render LEADERBOARD.md from results")
-    lb.add_argument("results", nargs="?", default="results")
-    lb.add_argument("--out", default=None)
+    lb = sub.add_parser("leaderboard", help="build the leaderboard from published runs")
+    lb.add_argument("runs", nargs="?", default="leaderboard/runs")
+    lb.add_argument("--out", default=None, help="write the Markdown page here")
+    lb.add_argument("--json", default=None, help="write the data the website reads here")
     lb.add_argument("--data", default=str(DEFAULT_DATA))
-    lb.add_argument("--no-floors", action="store_true", help="leave out the reference-floor table")
     lb.set_defaults(fn=cmd_leaderboard)
+
+    cp = sub.add_parser("compare", help="paired difference between two runs")
+    cp.add_argument("run_a")
+    cp.add_argument("run_b")
+    cp.set_defaults(fn=cmd_compare)
+
+    ra = sub.add_parser("reanswer", help="answer a saved run's questions again from the memory it retrieved")
+    ra.add_argument("run_dir")
+    ra.add_argument("--reader", default=None, help="provider:model (env RIPPLEBENCH_READER)")
+    ra.add_argument("--blanks-only", action="store_true", help="only questions whose answer came back blank")
+    ra.add_argument("--out", required=True, help="folder for the new run")
+    ra.set_defaults(fn=cmd_reanswer)
+
+    pb = sub.add_parser("publish", help="copy finished runs, with every answer, into the leaderboard folder")
+    pb.add_argument("run_dirs", nargs="+")
+    pb.add_argument("--runs", default="leaderboard/runs")
+    pb.set_defaults(fn=cmd_publish)
 
     rs = sub.add_parser("rescore", help="re-score a saved run")
     rs.add_argument("run_dir")

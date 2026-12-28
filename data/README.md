@@ -1,4 +1,4 @@
-# RippleBench data, v0.1
+# RippleBench data, v0.2
 
 License: CC BY 4.0. All people and conversations are fictional. Company names in `job_change` are real because the ripple questions depend on public facts about them.
 
@@ -8,15 +8,15 @@ License: CC BY 4.0. All people and conversations are fictional. Company names in
 |---|---|---|
 | `mini.jsonl` | 24 | one per domain × update style, taken from dev; for quick, cheap runs |
 | `dev.jsonl` | 54 | tuning and debugging |
-| `test.jsonl` | 306 | reported results |
+| `test.jsonl` | 306 | held-out scenarios; the source of `long` |
 | `handwritten.jsonl` | 12 | messier, hand-written conversations; report separately |
-| `long.jsonl` | 54 | every dev scenario (id + `-long`) buried in 30-40 extra filler sessions, at least 10 of them after the last update; same probes; run with a 1,500-token memory budget (see below) |
+| `long.jsonl` | 72 | ranked results: three test scenarios per domain × update style (id + `-long`), each buried in 30-40 extra filler sessions, at least 10 of them after the last update; same questions |
 
-On `long`, `ripplebench run` caps the memory the reader sees at 1,500 tokens (`--context-budget`, chars / 4). Every long conversation is longer than that, so full-context reports "can't run"; other systems' retrieved memory is cut at a line boundary when it is over the budget (`truncated` in each record).
+On `long`, `ripplebench run` caps the memory the reader sees at 1,000 tokens (`--context-budget`, chars / 4). Every long conversation is more than twice that, so full-context reports "can't run"; other systems' retrieved memory is cut at a line boundary when it is over the budget (`truncated` in each record). `--context-budget 0` lifts the cap, which lets full-context run as a ceiling.
 
-`ripplebench run --split all` loads dev, test and handwritten (not mini, which is inside dev, and not long, which repeats dev's probes).
+`ripplebench run --split all` loads dev, test and handwritten (not mini, which is inside dev, and not long, which repeats test's probes).
 
-In `long.jsonl` every original session keeps its id, date and place in the order; the added filler sessions have ids ending `-fNN` and are drawn without repeats from `FILLERS` and `LONG_FILLERS` in `src/ripplebench/generate/templates.py`, skipping any that mention a probe alias or a name from `world.py`. `ask_date` moves later only when added sessions run past it. The validator checks each long scenario against its dev original.
+In `long.jsonl` every original session keeps its id, date and place in the order; the added filler sessions have ids ending `-fNN` and are drawn without repeats from `FILLERS` and `LONG_FILLERS` in `src/ripplebench/generate/templates.py`, skipping any that mention a probe alias or a name from `world.py`, or whose topic would be a second answer to a stable question (`COMPETING_FILLER`). `ask_date` moves later only when added sessions run past it. The validator checks each long scenario against its test original.
 
 ## Format
 
@@ -41,8 +41,8 @@ One scenario per line. Fields are defined in `src/ripplebench/schema.py`:
 ## Regenerating
 
 ```bash
-PYTHONPATH=src python -m ripplebench.generate.build --seed 1234 --out data/ripplebench-v0.1
-ripplebench validate data/ripplebench-v0.1
+PYTHONPATH=src python -m ripplebench.generate.build --seed 1234 --out data/ripplebench-v0.2
+ripplebench validate data/ripplebench-v0.2
 ```
 
 The generator is deterministic for a seed and leaves `handwritten.jsonl` alone. World knowledge lives in `src/ripplebench/generate/world.py`.

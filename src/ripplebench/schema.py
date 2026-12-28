@@ -17,7 +17,9 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Iterable, Iterator
 
-SCHEMA_VERSION = "0.1"
+# Version of the dataset. Scores are only comparable within one version.
+SCHEMA_VERSION = "0.2"
+DEFAULT_DATA = Path(__file__).resolve().parents[2] / "data" / f"ripplebench-v{SCHEMA_VERSION}"
 
 ROLES = ("user", "assistant")
 SESSION_KINDS = ("background", "filler", "update")
@@ -134,8 +136,9 @@ SPLITS = ("dev", "test", "handwritten", "mini", "long")
 def load_scenarios(path: str | Path) -> list[Scenario]:
     """Load scenarios from a .jsonl file, or every split of a dataset directory.
 
-    For a directory this loads dev, test and handwritten. ``mini`` is a
-    subset of dev, so it is left out to avoid loading scenarios twice.
+    For a directory this loads dev, test and handwritten. ``mini`` (a subset
+    of dev) and ``long`` (test scenarios with more filler) are left out, so no
+    scenario is loaded twice.
     """
     p = Path(path)
     if not p.is_dir():
@@ -149,7 +152,7 @@ def load_scenarios(path: str | Path) -> list[Scenario]:
 
 
 def load_split(dataset_dir: str | Path, split: str) -> list[Scenario]:
-    """Load one named split: dev, test, handwritten, mini, or all."""
+    """Load one named split: dev, test, handwritten, mini, long, or all."""
     if split == "all":
         return load_scenarios(dataset_dir)
     if split not in SPLITS:

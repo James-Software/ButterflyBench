@@ -25,18 +25,20 @@ Each scenario is a short life story told across dated chat sessions: background 
 
 Changes are phrased four ways: **explicit** ("I moved to Seattle"), **implicit** (mentioned in passing while asking for something else), **reversal** (a planned change that is called off) and **chain** (two changes in a row).
 
-**RippleScore** combines five family scores with a harmonic mean: **direct** (the changed fact), **ripple** (facts whose new value follows from it), **invalidated** (facts it makes unknown), **stable** (facts it should leave alone) and **reversal** (dependent facts when a change is called off). Forced-choice questions are corrected for guessing, so a coin flip scores 0 on them. The harmonic mean is low whenever any family is low, so simple rules score 0: always answering "unknown", never updating, or updating only the fact you were told (see `ripplebench floors`). RippleBench also reports a 95% bootstrap interval, the **stale rate** (answers that repeat an out-of-date value), the **ripple gap** (direct minus ripple) and, with no LLM at all, **evidence recall** and **stale contamination** for retrieval. See [docs/DESIGN.md](docs/DESIGN.md).
+**RippleScore** is the mean of five family scores: **direct** (the changed fact), **ripple** (facts whose new value follows from it), **invalidated** (facts it makes unknown), **stable** (facts it should leave alone) and **reversal** (dependent facts when a change is called off). Forced-choice questions are corrected for guessing, so a coin flip scores 0 on them. Two reference points help read it: always answering "unknown" scores 20, and recalling everything perfectly while working out nothing scores 60 (see `ripplebench floors`). RippleBench also reports a 95% bootstrap interval, the **stale rate** (answers that repeat an out-of-date value), the **ripple gap** (direct minus ripple), cost and speed, and, with no LLM at all, **evidence recall** and **stale contamination** for retrieval. See [docs/DESIGN.md](docs/DESIGN.md).
 
-## Dataset (v0.1)
+**Ranking.** Products are ranked on the `long` split only, where every conversation is more than twice the 1,000 tokens of memory a system may show the reader. A rank is 1 plus the number of products that score clearly higher in a paired comparison, so products the data can't tell apart share a rank.
+
+## Dataset (v0.2)
 
 | | |
 |---|---|
 | Scenarios | 372 (360 generated, 12 hand-written) |
-| Questions | 2,913: 372 direct, 917 ripple (561 hop 1, 356 hop 2), 500 invalidated, 1,124 stable (183 of them reversal checks) |
+| Questions | 2,901: 372 direct, 915 ripple (559 hop 1, 356 hop 2), 490 invalidated, 1,124 stable (182 of them reversal checks) |
 | Domains | US moves, international moves, job changes, diet changes, transport changes, work-schedule changes |
-| Splits | `mini` (24, one per domain × style), `dev` (54), `test` (306), `handwritten` (12), `long` (the 54 dev scenarios, each with 30-40 extra filler sessions; not part of `all`). On `long` the reader sees at most 1,500 tokens of memory, less than any of its conversations (about 2,400-3,300 tokens), so passing the whole conversation can't run there |
+| Splits | `mini` (24, one per domain × style), `dev` (54), `test` (306), `handwritten` (12), `long` (72 of the test scenarios, each with 30-40 extra filler sessions; 557 questions; not part of `all`). `long` conversations run about 2,500-3,300 tokens. Tune on `mini` and `dev`; no `long` scenario comes from them |
 
-Scenarios are generated from hand-checked world-knowledge tables (time zones, which states tax wages, currencies, driving side, company headquarters) and pass a validator that checks, among other things, that no question leaks its answer, that the update never restates a dependent fact, and that filler never mentions one. See [data/README.md](data/README.md).
+Scenarios are generated from hand-checked world-knowledge tables (time zones, which states tax wages, currencies, driving side, company headquarters) and pass a validator that checks, among other things, that no question leaks its answer, that the update never restates a dependent fact, that filler never mentions one, and that no filler topic is a second answer to a question. See [data/README.md](data/README.md).
 
 ## Quick start
 
@@ -46,7 +48,7 @@ pip install -e ".[dev]"
 
 ripplebench validate                                   # check the dataset
 ripplebench list                                       # adapters and the env vars they need
-ripplebench floors                                     # what trivial rules score (all 0)
+ripplebench floors                                     # what fixed answering rules score
 ripplebench run --system bm25 --split mini --answer-mode context   # no keys needed
 pytest -q
 ```
@@ -77,6 +79,16 @@ ripplebench run --system cognee --split mini \
   --opt llm=openrouter:<model slug> --reader openrouter:<model slug>
 ```
 
+### Publishing a result
+
+```bash
+ripplebench run --system cognee --split long --reader openrouter:<model slug>
+ripplebench publish results/<run_id>                   # summary and every answer -> leaderboard/runs/
+ripplebench leaderboard --out LEADERBOARD.md --json leaderboard/board.json
+```
+
+The website is built from `leaderboard/board.json`. A run that is incomplete, uses another dataset version or memory budget, or has more than 1% blank answers is listed with the reason instead of being compared. `ripplebench compare <run> <run>` prints the paired difference between two runs, and `ripplebench reanswer <run> --reader <other model> --out <new run>` checks that a result holds for another reader without running the memory system again.
+
 `--answer-mode native` scores Cognee's own graph-completion answer instead of the shared reader's. Runs resume: pass the same `--run-id` to continue one that stopped.
 
 ### Running in the cloud with GitHub Actions
@@ -101,8 +113,8 @@ Never commit a key to the repo; `.env` files are git-ignored.
 | Adapter | What it is | Needs |
 |---|---|---|
 | `null` | retrieves nothing (what the reader guesses) | — |
-| `recency` | last 8 turns | — |
-| `bm25` | lexical search over turns | — |
+| `recency` | the most recent turns, up to the memory budget | — |
+| `bm25` | lexical search over turns, up to the memory budget | — |
 | `full-context` | the whole conversation | — |
 | `cognee` | [Cognee](https://github.com/topoteretes/cognee) `remember` / `recall`, local or cloud | `LLM_API_KEY` or `COGNEE_API_KEY` |
 | `mem0` | Mem0 hosted platform | `MEM0_API_KEY` |
@@ -113,31 +125,7 @@ Adapter details, options and how to add your own: [docs/ADAPTERS.md](docs/ADAPTE
 
 ## Results
 
-Mini split (24 scenarios, 188 questions). Every system runs self-hosted with DeepSeek V4.1 Flash through OpenRouter for its own LLM calls, the same local embedding model, and the same reader. Mini is small, so the 95% intervals are wide; LangMem's interval reaches 0 because its reversal score varies a lot across scenarios.
-
-| System | RippleScore (95% CI) | Direct | Ripple hop 1 | Ripple hop 2 | Invalidated | Stable | Reversal |
-|---|---|---|---|---|---|---|---|
-| Full conversation (ceiling) | 88.0 (81.2–93.8) | 100 | 77 | 86 | 75 | 97 | 92 |
-| MemoryOS | 87.8 (83.2–91.8) | 100 | 91 | 80 | 72 | 92 | 96 |
-| LangMem | 81.5 (0.0–95.2) | 92 | 91 | 80 | 97 | 89 | 58 |
-| Cognee | 76.2 (65.3–85.4) | 100 | 77 | 59 | 50 | 95 | 96 |
-| Letta | 70.3 (42.7–84.4) | 92 | 45 | 43 | 59 | 97 | 96 |
-| Mem0 | 69.8 (53.3–80.0) | 100 | 59 | 27 | 63 | 95 | 83 |
-| Graphiti | 0.0 (0.0–27.9) | 58 | 18 | 0 | 50 | 72 | 23 |
-| Keyword search (BM25) | 0.0 | 29 | 0 | 0 | 22 | 78 | 67 |
-
-On the long split the reader sees at most 1,500 tokens of memory, so passing the whole conversation can't run there.
-
-Retrieval only, no LLM involved. "Current" is evidence recall (the retrieved memory contains the fact the answer depends on); "stale" is stale contamination (it also contains an out-of-date fact; lower is better).
-
-| System | All 372 scenarios: current / stale | Long split (54): current / stale |
-|---|---|---|
-| Full conversation | 100.0% / 94.7% | can't run |
-| Cognee, vector chunks only (top 8) | 99.9% / 94.7% | 94.8% / 92.4% |
-| Keyword search (top 8) | 53.7% / 74.0% | 43.7% / 68.1% |
-| Recent turns (last 8) | 42.3% / 2.6% | 0.0% / 0.0% |
-
-Full results: [LEADERBOARD.md](LEADERBOARD.md).
+[LEADERBOARD.md](LEADERBOARD.md) has the ranking, paired differences, cost and speed, retrieval numbers, and every run that isn't compared with the reason. Each published run keeps its answers in `leaderboard/runs/<run_id>/answers.jsonl`, so scores can be recomputed with `ripplebench rescore`.
 
 ## How RippleBench relates to other work
 
@@ -156,12 +144,14 @@ What RippleBench adds: ripples that follow from **common world knowledge rather 
 ## Repository layout
 
 ```
-data/ripplebench-v0.1/     the dataset (JSONL)
+data/ripplebench-v0.2/     the dataset (JSONL)
 src/ripplebench/           schema, generator, validator, adapters, runner, scoring, CLI
 tests/                     pytest suite (no network, no keys)
 docs/DESIGN.md             design and scoring
 docs/ADAPTERS.md           adapters and writing your own
-LEADERBOARD.md             results
+leaderboard/               published runs, and board.json for the website
+LEADERBOARD.md             results, built from leaderboard/runs
+site/                      the website
 ```
 
 ## Author

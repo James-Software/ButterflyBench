@@ -1,10 +1,16 @@
 {
-  "n_probes": 2913,
+  "n_probes": 2901,
   "n_scenarios": 372,
   "overall": {
-    "n": 2913,
+    "n": 2901,
     "evidence_recall": 1.0,
-    "stale_contamination": 0.9474
+    "stale_contamination": 0.947
+  },
+  "effort": {
+    "context_tokens_median": 656,
+    "context_share_median": 1.1337,
+    "search_s_median": 0.0,
+    "ingest_s_median": 0.0
   },
   "by_kind": {
     "direct": {
@@ -13,12 +19,12 @@
       "stale_contamination": 0.723
     },
     "invalidated": {
-      "n": 500,
+      "n": 490,
       "evidence_recall": 1.0,
       "stale_contamination": 1.0
     },
     "ripple": {
-      "n": 917,
+      "n": 915,
       "evidence_recall": 1.0,
       "stale_contamination": 1.0
     },
@@ -30,12 +36,12 @@
   },
   "by_hop": {
     "0": {
-      "n": 1313,
+      "n": 1314,
       "evidence_recall": 1.0,
       "stale_contamination": 0.723
     },
     "1": {
-      "n": 1244,
+      "n": 1231,
       "evidence_recall": 1.0,
       "stale_contamination": 1.0
     },
@@ -52,12 +58,12 @@
       "stale_contamination": 0.723
     },
     "invalidated": {
-      "n": 500,
+      "n": 490,
       "evidence_recall": 1.0,
       "stale_contamination": 1.0
     },
     "reversal": {
-      "n": 415,
+      "n": 412,
       "evidence_recall": 1.0,
       "stale_contamination": null
     },
@@ -67,16 +73,16 @@
       "stale_contamination": 1.0
     },
     "stable": {
-      "n": 941,
+      "n": 942,
       "evidence_recall": 1.0,
       "stale_contamination": null
     }
   },
   "by_domain": {
     "diet_change": {
-      "n": 487,
+      "n": 482,
       "evidence_recall": 1.0,
-      "stale_contamination": 0.9653
+      "stale_contamination": 0.965
     },
     "job_change": {
       "n": 484,
@@ -94,9 +100,9 @@
       "stale_contamination": 0.9559
     },
     "schedule_change": {
-      "n": 511,
+      "n": 504,
       "evidence_recall": 1.0,
-      "stale_contamination": 0.9468
+      "stale_contamination": 0.9453
     },
     "transport_change": {
       "n": 444,
@@ -106,22 +112,22 @@
   },
   "by_update_style": {
     "chain": {
-      "n": 740,
+      "n": 739,
       "evidence_recall": 1.0,
-      "stale_contamination": 0.9646
+      "stale_contamination": 0.9644
     },
     "explicit": {
       "n": 722,
       "evidence_recall": 1.0,
-      "stale_contamination": 0.9804
+      "stale_contamination": 0.9803
     },
     "implicit": {
-      "n": 711,
+      "n": 703,
       "evidence_recall": 1.0,
-      "stale_contamination": 0.9937
+      "stale_contamination": 0.9936
     },
     "reversal": {
-      "n": 740,
+      "n": 737,
       "evidence_recall": 1.0,
       "stale_contamination": 0.0
     }
@@ -132,11 +138,18 @@
   "reader": null,
   "run_id": "full-context-all-context",
   "errors": 0,
+  "dataset_version": "0.2",
+  "ripplebench_version": "0.2.0",
+  "finished_at": "2026-12-28T21:39:19+00:00",
   "reader_model_version": null,
+  "reader_usage": null,
+  "reader_providers": null,
+  "adapter_usage": null,
   "adapter_options": {},
+  "context_budget": null,
+  "name": "Full conversation",
   "category": "method",
   "deployment": "method",
-  "is_ceiling": true,
   "ceiling": true,
-  "name": "Full conversation"
+  "is_ceiling": true
 }

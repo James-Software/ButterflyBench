@@ -11,7 +11,7 @@ from ripplebench.generate import build
 from ripplebench.schema import Probe, Session, Turn, load_scenarios
 from ripplebench.validate import contains, normalize, overlaps, validate, validate_path
 
-DATA = Path(__file__).resolve().parents[1] / "data" / "ripplebench-v0.1"
+DATA = Path(__file__).resolve().parents[1] / "data" / "ripplebench-v0.2"
 
 
 @pytest.fixture(scope="module")
@@ -212,3 +212,29 @@ def test_direct_stale_evidence_not_named_in_update(sc):
     d = _first(sc, "direct")
     d.stale_evidence = [d.answers[0]]
     assert _has(validate([sc]), "named in an update")
+
+
+def test_catches_filler_that_answers_a_stable_question():
+    from ripplebench.generate import templates as T
+
+    fillers = dict(T.FILLERS + T.LONG_FILLERS)
+    assert set().union(*T.COMPETING_FILLER.values()) <= set(fillers)
+    for i in range(20):
+        sc, _ = build.build_scenario("relocation_us", "explicit", i, seed=99)
+        if any(p.path == ["profile.hobby"] for p in sc.probes):
+            break
+    assert validate([sc]) == []
+    s = next(s for s in sc.sessions if s.kind == "filler")
+    s.turns = [Turn("user" if i % 2 == 0 else "assistant", t) for i, t in enumerate(fillers["guitar-chords"])]
+    assert _has(validate([sc]), "second answer to a stable-fact question")
+
+
+def test_day_to_swing_moves_do_not_ask_about_slots_that_still_work():
+    slots = ("routine.call_time", "routine.appointment_time")
+    moves = set()
+    for s in load_scenarios(DATA):
+        if s.domain == "schedule_change" and s.update_style != "reversal" and any(p.path[-1] in slots for p in s.probes):
+            root = _first(s, "direct")
+            moves.add((root.stale[0], root.answers[0]))
+    assert ("day shift", "swing shift") not in moves
+    assert ("swing shift", "day shift") in moves  # 11am is inside a 9-to-5, so this one has a clear answer

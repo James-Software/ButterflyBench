@@ -29,13 +29,19 @@ the session's turns as "Name: text" lines (the persona's name for the user,
 "Assistant" for the assistant), ``reference_time`` = session date at noon UTC,
 so the validity dates Graphiti derives follow the story's timeline.
 
-Retrieve: ``graphiti.search(question, group_ids=[ns], limit=top_k)`` returns
-fact edges, rendered like the Zep adapter: "(valid from D)", or
-"(valid D1 to D2) [no longer true]" for edges Graphiti invalidated.
+Retrieve: ``graphiti.search(question, group_ids=[ns], limit=top_k,
+sim_min_score=...)`` returns fact edges, rendered like the Zep adapter:
+"(valid from D)", or "(valid D1 to D2) [no longer true]" for edges Graphiti
+invalidated.
 
 Options
     llm               "openrouter:<model slug>" (required unless env RIPPLEBENCH_LLM).
     top_k             edges per question, default 10.
+    sim_min_score     lowest cosine similarity a vector match may have, default 0:
+                      the ``top_k`` best matches are returned, as in the other
+                      adapters. Graphiti's own default is 0.6, which with this
+                      embedding model drops most matches. It applies to questions
+                      only; ingestion keeps Graphiti's own settings.
     include_invalid   keep invalidated edges, marked (default True).
     structured_output "json_schema" (default) or "json_object".
     max_tokens        LLM output cap per call, default Graphiti's 16384.
@@ -210,6 +216,7 @@ class GraphitiAdapter(MemoryAdapter):
 
         self.llm = resolve_llm(options, self.name)
         self.top_k = int(options.get("top_k", 10))
+        self.sim_min_score = float(options.get("sim_min_score", 0.0))
         self.include_invalid = bool(options.get("include_invalid", True))
         self.structured_output = options.get("structured_output", "json_schema")
         if self.structured_output not in ("json_object", "json_schema"):
@@ -354,7 +361,8 @@ class GraphitiAdapter(MemoryAdapter):
         self.last_ingest["edges"] += len(getattr(res, "edges", None) or [])
 
     def retrieve(self, question: str) -> RetrievalResult:
-        results = self._run(self._graphiti.search(question, group_ids=[self._ns], limit=self.top_k))
+        results = self._run(self._graphiti.search(
+            question, group_ids=[self._ns], limit=self.top_k, sim_min_score=self.sim_min_score))
         edges = list(getattr(results, "edges", None) or [])[: self.top_k]
         items: list[str] = []
         skipped = 0

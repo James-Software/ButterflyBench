@@ -6,24 +6,28 @@ Answer outcomes (per probe):
     stale     names a stale value and no current answer
     mixed     names both (hedging between old and new)
     abstain   says it doesn't know when the answer was knowable
-    wrong     anything else
+    wrong     anything else the model said
+    blank     no answer came back at all (a reader failure, not a memory failure)
 
 Context flags (per probe, no reader needed):
     evidence_hit  retrieved context contains any evidence string
     stale_hit     retrieved context contains any stale_evidence string
 
 Headline number:
-    RippleScore = harmonic mean of five family scores:
+    RippleScore = plain mean of five family scores:
       direct       the changed fact itself
       ripple       facts whose new value follows from the change
       invalidated  facts that no longer hold and whose new value is unknown
       stable       facts the change should not touch
       reversal     dependent facts in scenarios where the change was called off
-    Forced-choice questions are corrected for guessing, so a coin flip earns 0
-    on them, and each family score is clamped to [0, 1]. A system can't score well by
-    always answering "unknown" (stable, direct and ripple punish that), by
-    never updating (direct, ripple and invalidated punish that), or by
-    updating the root fact only (ripple and invalidated punish that).
+    Forced-choice questions are corrected for guessing: a wrong pick costs what a
+    lucky pick earns, so a coin flip averages 0, and saying "unknown" scores 0.
+    Each family score is clamped to [0, 1]. Fixed answering rules have known
+    scores (``ripplebench floors``): a memory that recalls everything it is told
+    and works out nothing scores 60.
+
+Intervals resample whole scenarios within each update style, so every resample
+keeps the design's mix and every family is always present.
 """
 
 from __future__ import annotations
@@ -37,7 +41,7 @@ from typing import Iterable
 from ripplebench.matching import contains_any, normalize
 from ripplebench.schema import Probe
 
-OUTCOMES = ("correct", "stale", "mixed", "abstain", "wrong")
+OUTCOMES = ("correct", "stale", "mixed", "abstain", "wrong", "blank")
 
 _UNKNOWN = re.compile(
     r"\b(unknown|i (?:do not|don ?t) know|dont know|not sure|no idea|not certain|unclear|not clear"
@@ -106,6 +110,8 @@ def _rejects_old(answer: str) -> bool:
 
 def score_answer(probe: Probe, answer: str | None) -> str:
     answer = answer or ""
+    if not answer.strip():
+        return "blank"
     gold = asserted(answer, probe.answers, allow_negation=False)
     stale = asserted(answer, probe.stale)
     unknown = says_unknown(answer)
@@ -121,7 +127,7 @@ def score_answer(probe: Probe, answer: str | None) -> str:
         return "correct"
     if stale:
         return "stale"
-    if unknown or not answer.strip():
+    if unknown:
         return "abstain"
     return "wrong"
 
@@ -148,14 +154,16 @@ def family(rec: dict) -> str:
 
 
 def credit(rec: dict) -> float:
-    """1 for correct, 0 otherwise; forced-choice questions are corrected for
-    guessing, so a random pick averages 0 (and a wrong pick goes below it)."""
-    c = 1.0 if rec.get("outcome") == "correct" else 0.0
+    """1 for correct, 0 otherwise. On a forced choice between n options a wrong
+    pick costs 1 / (n - 1), so a random pick averages 0. Declining to pick
+    ("unknown") is not a guess, so it costs nothing."""
+    outcome = rec.get("outcome")
+    if outcome == "correct":
+        return 1.0
     n = rec.get("n_options") or 0
-    if n >= 2:
-        p0 = 1.0 / n
-        return (c - p0) / (1 - p0)
-    return c
+    if n >= 2 and outcome not in ("abstain", "blank"):
+        return -1.0 / (n - 1)
+    return 0.0
 
 
 @dataclass
@@ -193,6 +201,10 @@ class Bucket:
         return d
 
 
+def _clamp(x: float) -> float:
+    return min(1.0, max(0.0, x))
+
+
 def _ratio(a: int, b: int) -> float | None:
     return round(a / b, 4) if b else None
 
@@ -202,44 +214,120 @@ def family_scores(records: list[dict]) -> dict[str, float]:
     tot: dict[str, list[float]] = defaultdict(list)
     for r in records:
         tot[family(r)].append(credit(r))
-    return {k: min(1.0, max(0.0, sum(v) / len(v))) for k, v in tot.items() if v}
+    return {k: _clamp(sum(v) / len(v)) for k, v in tot.items() if v}
 
 
 def ripple_score(records: list[dict]) -> float | None:
-    """Harmonic mean of the family scores present (needs direct, ripple and
-    stable). The harmonic mean is low whenever any family is low, so a system
-    has to handle every part: the change, its knock-on effects, what it
-    invalidates, what it leaves alone, and changes that were called off."""
+    """Mean of the five family scores, or None when a family has no questions
+    (a mean over fewer families is not comparable)."""
     fam = family_scores(records)
-    if not all(k in fam for k in ("direct", "ripple", "stable")):
+    if any(k not in fam for k in FAMILIES):
         return None
-    parts = [fam[k] for k in FAMILIES if k in fam]
-    if min(parts) <= 0:
-        return 0.0
-    return round(len(parts) / sum(1 / x for x in parts), 4)
+    return round(sum(fam[k] for k in FAMILIES) / len(FAMILIES), 4)
 
 
-def bootstrap_ci(records: list[dict], iters: int = 1000, seed: int = 0) -> tuple[float, float] | None:
+# --------------------------------------------------------------------------
+# Intervals. Questions in one scenario are correlated, so scenarios are the unit.
+
+BOOTSTRAP_ITERS = 2000
+
+
+class ScenarioTotals:
+    """Credit and question count per scenario and family, for fast resampling."""
+
+    def __init__(self, records: list[dict]):
+        self.totals: dict[str, list[list[float]]] = {}
+        self.style: dict[str, str] = {}
+        for r in records:
+            sid = r["scenario_id"]
+            self.style[sid] = r.get("update_style") or ""
+            row = self.totals.setdefault(sid, [[0.0, 0] for _ in FAMILIES])
+            cell = row[FAMILIES.index(family(r))]
+            cell[0] += credit(r)
+            cell[1] += 1
+
+    def score(self, ids: Iterable[str]) -> float | None:
+        got, n = [0.0] * len(FAMILIES), [0] * len(FAMILIES)
+        for sid in ids:
+            for i, (c, k) in enumerate(self.totals[sid]):
+                got[i] += c
+                n[i] += k
+        if not all(n):
+            return None
+        return sum(_clamp(g / k) for g, k in zip(got, n)) / len(FAMILIES)
+
+    def resamples(self, iters: int, seed: int) -> Iterable[list[str]]:
+        """Draw scenarios with replacement, keeping the count of each update style."""
+        strata: dict[str, list[str]] = defaultdict(list)
+        for sid in sorted(self.style):
+            strata[self.style[sid]].append(sid)
+        rng = random.Random(seed)
+        for _ in range(iters):
+            yield [x for group in strata.values() for x in rng.choices(group, k=len(group))]
+
+
+def _interval(vals: list[float]) -> tuple[float, float]:
+    vals = sorted(vals)
+    return round(vals[int(0.025 * len(vals))], 4), round(vals[int(0.975 * len(vals)) - 1], 4)
+
+
+def bootstrap_ci(records: list[dict], iters: int = BOOTSTRAP_ITERS, seed: int = 0) -> tuple[float, float] | None:
     """95% interval for RippleScore, resampling whole scenarios."""
-    by_scn: dict[str, list[dict]] = defaultdict(list)
-    for r in records:
-        by_scn[r["scenario_id"]].append(r)
-    ids = sorted(by_scn)
-    if len(ids) < 2:
+    t = ScenarioTotals(records)
+    if len(t.totals) < 2:
         return None
-    rng = random.Random(seed)
+    vals = [v for v in (t.score(ids) for ids in t.resamples(iters, seed)) if v is not None]
+    return _interval(vals) if vals else None
+
+
+def paired_difference(a: list[dict], b: list[dict], iters: int = BOOTSTRAP_ITERS, seed: int = 0) -> dict | None:
+    """RippleScore of ``a`` minus ``b`` on the scenarios both answered, with a 95%
+    interval. Both see the same resampled scenarios, so scenario difficulty
+    cancels out and the interval is tighter than comparing two separate ones."""
+    ta, tb = ScenarioTotals(a), ScenarioTotals(b)
+    shared = set(ta.totals) & set(tb.totals)
+    if len(shared) < 2:
+        return None
+    for t in (ta, tb):
+        t.style = {k: v for k, v in t.style.items() if k in shared}
+    point = [t.score(shared) for t in (ta, tb)]
+    if None in point:
+        return None
     vals = []
-    for _ in range(iters):
-        sample: list[dict] = []
-        for _ in ids:
-            sample.extend(by_scn[rng.choice(ids)])
-        v = ripple_score(sample)
-        if v is not None:
-            vals.append(v)
+    for ids in ta.resamples(iters, seed):
+        x, y = ta.score(ids), tb.score(ids)
+        if x is not None and y is not None:
+            vals.append(x - y)
     if not vals:
         return None
-    vals.sort()
-    return (round(vals[int(0.025 * len(vals))], 4), round(vals[int(0.975 * len(vals)) - 1], 4))
+    lo, hi = _interval(vals)
+    return {"difference": round(point[0] - point[1], 4), "ci95": [lo, hi], "n_scenarios": len(shared),
+            "separable": lo > 0 or hi < 0}
+
+
+def _median(xs: list[float]) -> float | None:
+    xs = sorted(xs)
+    if not xs:
+        return None
+    m = len(xs) // 2
+    return xs[m] if len(xs) % 2 else (xs[m - 1] + xs[m]) / 2
+
+
+def effort(records: list[dict]) -> dict:
+    """How much text a system hands back, and how long it takes."""
+    ingest = {r["scenario_id"]: r["ingest_s"] for r in records if r.get("ingest_s") is not None}
+    seen = [min(r["context_chars"], r.get("budget_chars") or r["context_chars"])
+            for r in records if r.get("context_chars") is not None]
+    share = [min(r["context_chars"], r.get("budget_chars") or r["context_chars"]) / r["history_chars"]
+             for r in records if r.get("history_chars") and r.get("context_chars") is not None]
+    search = [r["retrieve_s"] for r in records if r.get("retrieve_s") is not None]
+    out = {
+        "context_tokens_median": None if not seen else round(_median(seen) / 4),
+        "context_share_median": None if not share else round(_median(share), 4),
+        "search_s_median": None if not search else round(_median(search), 3),
+        "ingest_s_median": None if not ingest else round(_median(list(ingest.values())), 1),
+    }
+    return {k: v for k, v in out.items() if v is not None}
 
 
 def summarize(records: Iterable[dict], answered: bool = True) -> dict:
@@ -277,13 +365,15 @@ def summarize(records: Iterable[dict], answered: bool = True) -> dict:
         for r in records:
             outcomes[r.get("outcome", "none")] += 1
         out["outcomes"] = dict(sorted(outcomes.items()))
+        out["blank_answers"] = outcomes.get("blank", 0)
         hop_b: dict[int, Bucket] = defaultdict(Bucket)
         for r in records:
             if family(r) == "ripple":
                 hop_b[r["hop"]].add(r)
         out["ripple_by_hop"] = {
-            str(h): round(min(1.0, max(0.0, b.as_dict(True)["score"])), 4) for h, b in sorted(hop_b.items())
+            str(h): round(_clamp(b.as_dict(True)["score"]), 4) for h, b in sorted(hop_b.items())
         }
+    out["effort"] = effort(records)
     for name, g in groups.items():
         out[f"by_{name}"] = {k: b.as_dict(answered) for k, b in sorted(g.items())}
     return out

@@ -4,15 +4,15 @@
   "overall": {
     "n": 188,
     "accuracy": 0.1702,
-    "score": 0.016,
+    "score": 0.1702,
     "stale_rate": 0.0,
     "evidence_recall": 0.0,
     "stale_contamination": 0.0
   },
-  "ripple_score": 0.0,
+  "ripple_score": 0.2,
   "ripple_score_ci95": [
-    0.0,
-    0.0
+    0.2,
+    0.2
   ],
   "family_scores": {
     "direct": 0.0,
@@ -23,12 +23,13 @@
   },
   "ripple_gap": 0.0,
   "outcomes": {
-    "abstain": 156,
+    "abstain": 155,
+    "blank": 1,
     "correct": 32
   },
   "ripple_by_hop": {
-    "1": -0.3636,
-    "2": -0.6591
+    "1": 0.0,
+    "2": 0.0
   },
   "by_kind": {
     "direct": {
@@ -50,7 +51,7 @@
     "ripple": {
       "n": 57,
       "accuracy": 0.0,
-      "score": -0.5088,
+      "score": 0.0,
       "stale_rate": 0.0,
       "evidence_recall": 0.0,
       "stale_contamination": 0.0
@@ -76,7 +77,7 @@
     "1": {
       "n": 72,
       "accuracy": 0.4444,
-      "score": 0.2917,
+      "score": 0.4444,
       "stale_rate": 0.0,
       "evidence_recall": 0.0,
       "stale_contamination": 0.0
@@ -84,7 +85,7 @@
     "2": {
       "n": 28,
       "accuracy": 0.0,
-      "score": -0.6429,
+      "score": 0.0,
       "stale_rate": 0.0,
       "evidence_recall": 0.0,
       "stale_contamination": 0.0
@@ -110,7 +111,7 @@
     "reversal": {
       "n": 24,
       "accuracy": 0.0,
-      "score": -0.2708,
+      "score": 0.0,
       "stale_rate": 0.0,
       "evidence_recall": 0.0,
       "stale_contamination": null
@@ -118,7 +119,7 @@
     "ripple": {
       "n": 44,
       "accuracy": 0.0,
-      "score": -0.5114,
+      "score": 0.0,
       "stale_rate": 0.0,
       "evidence_recall": 0.0,
       "stale_contamination": 0.0
@@ -136,7 +137,7 @@
     "diet_change": {
       "n": 30,
       "accuracy": 0.1667,
-      "score": -0.1333,
+      "score": 0.1667,
       "stale_rate": 0.0,
       "evidence_recall": 0.0,
       "stale_contamination": 0.0
@@ -160,7 +161,7 @@
     "relocation_us": {
       "n": 32,
       "accuracy": 0.1562,
-      "score": 0.0625,
+      "score": 0.1562,
       "stale_rate": 0.0,
       "evidence_recall": 0.0,
       "stale_contamination": 0.0
@@ -168,7 +169,7 @@
     "schedule_change": {
       "n": 35,
       "accuracy": 0.2,
-      "score": -0.0571,
+      "score": 0.2,
       "stale_rate": 0.0,
       "evidence_recall": 0.0,
       "stale_contamination": 0.0
@@ -176,7 +177,7 @@
     "transport_change": {
       "n": 28,
       "accuracy": 0.1071,
-      "score": -0.1786,
+      "score": 0.1071,
       "stale_rate": 0.0,
       "evidence_recall": 0.0,
       "stale_contamination": 0.0
@@ -186,7 +187,7 @@
     "chain": {
       "n": 52,
       "accuracy": 0.3077,
-      "score": 0.1827,
+      "score": 0.3077,
       "stale_rate": 0.0,
       "evidence_recall": 0.0,
       "stale_contamination": 0.0
@@ -194,7 +195,7 @@
     "explicit": {
       "n": 47,
       "accuracy": 0.1702,
-      "score": -0.0106,
+      "score": 0.1702,
       "stale_rate": 0.0,
       "evidence_recall": 0.0,
       "stale_contamination": 0.0
@@ -202,7 +203,7 @@
     "implicit": {
       "n": 43,
       "accuracy": 0.186,
-      "score": 0.0116,
+      "score": 0.186,
       "stale_rate": 0.0,
       "evidence_recall": 0.0,
       "stale_contamination": 0.0
@@ -210,7 +211,7 @@
     "reversal": {
       "n": 46,
       "accuracy": 0.0,
-      "score": -0.1413,
+      "score": 0.0,
       "stale_rate": 0.0,
       "evidence_recall": 0.0,
       "stale_contamination": 0.0
@@ -237,5 +238,12 @@
   "deployment": "method",
   "is_ceiling": false,
   "ceiling": false,
-  "name": "No memory"
+  "name": "No memory",
+  "dataset_version": "0.1",
+  "blank_answers": 1,
+  "effort": {
+    "context_tokens_median": 0,
+    "search_s_median": 0.0,
+    "ingest_s_median": 0.0
+  }
 }

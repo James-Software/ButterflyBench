@@ -155,6 +155,27 @@ YYYY-MM-DD)`, which tells the reader which memories were revised.
 **Options:** `mode`, `top_k`, `settle_seconds`, `poll_interval`, `settle_polls`,
 `use_timestamps`, `host`, `run_id`. No native answer.
 
+## Graphiti (`graphiti`)
+
+Zep's open-source temporal knowledge graph, run in-process. Each session is one
+episode dated with the session date; Graphiti's LLM extracts facts as edges and
+closes the ones a later episode contradicts.
+
+**Retrieval.** `graphiti.search(question, group_ids=[ns], limit=top_k,
+sim_min_score=sim_min_score)`, `top_k` 10. Edges are rendered as `- fact (valid
+from YYYY-MM-DD)`, and closed ones are kept, marked `[no longer true]`.
+
+**Similarity cutoff.** Graphiti drops vector matches below a cosine similarity of
+0.6 by default. The right value depends on the embedding model: with the shared
+local one, 0.6 leaves most questions with fewer than five of the ten edges asked
+for. The adapter passes `sim_min_score=0`, which returns the `top_k` best matches
+like the other adapters. Graphiti also
+searches with 0.6 while it stores an episode, to find edges a new fact might
+contradict; that call has no option for it and keeps the default.
+
+**Options:** `top_k`, `sim_min_score`, `include_invalid`, `run_id`. No native
+answer.
+
 ## Zep (`zep`)
 
 Zep keeps a temporal knowledge graph per user. Facts are edges with `valid_at`
@@ -317,7 +338,10 @@ Guidelines:
 - **Background processing.** If writes are processed later, wait in
   `finish_ingest` with a timeout, so probes never run against half-built
   memory.
-- **Context size.** Keep `context` under about 4,000 characters.
+- **Context size.** Keep `context` under 4,000 characters, best matches first. On
+  the `long` split the runner cuts anything longer.
+- **Similarity cutoffs.** If the system drops matches below a fixed similarity,
+  check that the value suits the embedding model in use.
 - **Native answers.** Fill `native_answer` only when the product itself answers,
   and say in the docstring if answering changes stored state.
 - **Tests.** Test with a fake SDK module in `sys.modules` (see

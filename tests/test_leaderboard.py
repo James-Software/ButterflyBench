@@ -1,0 +1,135 @@
+"""Tests for the ranking rules, and that the committed leaderboard matches the runs."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from ripplebench.cli import main as cli_main
+from ripplebench.floors import oracle, records_for, root_only
+from ripplebench.leaderboard import board_json, build_board, collect, render
+from ripplebench.runner import _write_records, tag_summary
+from ripplebench.schema import DEFAULT_DATA, load_split
+from ripplebench.scoring import summarize
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _publish(runs, system, split, strategy, run_id=None, keep=None, **over):
+    """A published run whose answers follow one of the fixed rules."""
+    scns = load_split(DEFAULT_DATA, split)[:keep]
+    recs = records_for(scns, strategy)
+    d = runs / (run_id or f"{system}-{split}")
+    d.mkdir(parents=True)
+    for r in recs:
+        r |= {"context_chars": 2000, "history_chars": 10000, "retrieve_s": 0.5, "ingest_s": 12.0}
+    _write_records(d / "answers.jsonl", recs)
+    s = {**summarize(recs), "system": system, "split": split, "answer_mode": "reader", "reader": "fake:model",
+         "run_id": d.name, "errors": 0, "dataset_version": "0.2", "context_budget": 1000 if split == "long" else None,
+         "adapter_options": {}, "finished_at": "2026-01-01T00:00:00+00:00", **over}
+    (d / "summary.json").write_text(json.dumps(tag_summary(s)))
+    return d
+
+
+def _mostly(p_wrong_every):
+    """The oracle, except that every n-th scenario is answered by the root-only rule."""
+    ids = [s.id for s in load_split(DEFAULT_DATA, "long")]
+    bad = set(ids[::p_wrong_every])
+    return lambda scn, p: (root_only if scn.id in bad else oracle)(scn, p)
+
+
+def test_products_the_data_cannot_separate_share_a_rank(tmp_path):
+    _publish(tmp_path, "mem0-oss", "long", _mostly(36))
+    _publish(tmp_path, "cognee", "long", _mostly(24))
+    _publish(tmp_path, "graphiti", "long", root_only, adapter_usage={"cost_usd": 7.2})
+    _publish(tmp_path, "bm25", "long", root_only)
+    board = build_board(collect(tmp_path))
+    (track,) = board["tracks"]
+    assert track["ranked"] and track["split"] == "long"
+    assert {e["name"]: e["rank"] for e in track["products"]} == {"Mem0": 1, "Cognee": 1, "Graphiti": 3}
+    assert [e["name"] for e in track["methods"]] == ["Keyword search (BM25)"]  # a reference, never ranked
+    assert "rank" not in track["methods"][0]
+    clear = {(p["a"], p["b"]): p["separable"] for p in track["comparisons"]}
+    assert clear == {("Mem0", "Cognee"): False, ("Mem0", "Graphiti"): True, ("Cognee", "Graphiti"): True}
+
+    graphiti = track["products"][-1]
+    assert graphiti["cost_usd_per_scenario"] == 0.1 and graphiti["effort"]["context_share_median"] == 0.2
+    assert track["references"]["root-only"] == graphiti["score"] == 0.6
+    text = render(board)
+    assert "| 3 | Graphiti |" in text and "$0.100" in text and "No product is ranked yet" not in text
+
+
+def test_short_conversations_are_never_ranked(tmp_path):
+    _publish(tmp_path, "cognee", "mini", oracle)
+    _publish(tmp_path, "graphiti", "mini", root_only)
+    board = build_board(collect(tmp_path))
+    (track,) = board["tracks"]
+    assert not track["ranked"] and not track["comparisons"]
+    assert all("rank" not in e for e in track["products"])
+    text = render(board)
+    assert "Not ranked: mini split" in text and "No product is ranked yet" in text
+
+
+@pytest.mark.parametrize(
+    "change,why",
+    [
+        ({"dataset_version": "0.1"}, "run on dataset v0.1"),
+        ({"dataset_version": None}, "run on dataset v0.1"),
+        ({"blank_answers": 6}, "6 of 557 answers came back blank"),
+        ({"errors": 1}, "72 of 72 scenarios finished"),
+        ({"context_budget": 4000}, "memory budget 4000, not 1000"),
+        ({"context_budget": None}, "memory budget off, not 1000"),
+        ({"ripple_score": None}, "no RippleScore"),
+    ],
+)
+def test_runs_that_cannot_be_compared_are_listed_with_the_reason(tmp_path, change, why):
+    _publish(tmp_path, "cognee", "long", oracle, **change)
+    board = build_board(collect(tmp_path))
+    assert board["tracks"] == []
+    (run,) = board["not_compared"]
+    assert run["name"] == "Cognee" and why in "; ".join(run["why"])
+    assert why in render(board)
+
+
+def test_a_partial_run_is_not_compared(tmp_path):
+    _publish(tmp_path, "a-mem", "long", oracle, keep=9)
+    (run,) = build_board(collect(tmp_path))["not_compared"]
+    assert run["why"][0] == "9 of 72 scenarios finished"
+
+
+def test_a_few_blank_answers_are_tolerated(tmp_path):
+    _publish(tmp_path, "cognee", "long", oracle, blank_answers=5)
+    assert build_board(collect(tmp_path))["not_compared"] == []
+
+
+def test_the_newest_run_of_a_system_counts(tmp_path):
+    _publish(tmp_path, "cognee", "long", oracle, run_id="cognee-b")
+    _publish(tmp_path, "cognee", "long", root_only, run_id="cognee-a", finished_at="2026-02-01T00:00:00+00:00")
+    _publish(tmp_path, "cognee", "long", oracle, run_id="cognee-c", adapter_options={"pipeline": "chunks"})
+    board = build_board(collect(tmp_path))
+    assert {(e["run_id"], e["variant"]) for e in board["tracks"][0]["products"]} == {
+        ("cognee-a", ""), ("cognee-c", "pipeline=chunks")}
+    assert [(e["run_id"], e["why"]) for e in board["not_compared"]] == [("cognee-b", ["replaced by a newer run"])]
+
+
+def test_ranking_needs_the_answers(tmp_path):
+    for system in ("cognee", "graphiti"):
+        (_publish(tmp_path, system, "long", oracle) / "answers.jsonl").unlink()
+    with pytest.raises(ValueError, match="ripplebench publish"):
+        build_board(collect(tmp_path))
+
+
+def test_compare_command(tmp_path, capsys):
+    a, b = _publish(tmp_path, "cognee", "long", oracle), _publish(tmp_path, "graphiti", "long", root_only)
+    assert cli_main(["compare", str(a), str(b)]) == 0
+    out = capsys.readouterr().out
+    assert "Cognee − Graphiti: +40.0 points" in out and "The difference is clear." in out
+
+
+def test_committed_leaderboard_matches_the_runs():
+    """Rebuild with: ripplebench leaderboard --out LEADERBOARD.md --json leaderboard/board.json"""
+    board = build_board(collect(ROOT / "leaderboard" / "runs"))
+    assert (ROOT / "leaderboard" / "board.json").read_text(encoding="utf-8") == board_json(board)
+    assert (ROOT / "LEADERBOARD.md").read_text(encoding="utf-8") == render(board)

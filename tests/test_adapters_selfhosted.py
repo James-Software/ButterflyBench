@@ -401,8 +401,8 @@ class FakeGraphitiWorld:
                 await self.embedder.create_batch(["a", "b"])
                 return SimpleNamespace(nodes=[1, 2], edges=[1])
 
-            async def search(self, query, *, group_ids, limit):
-                world.log.append(("search", query, group_ids, limit))
+            async def search(self, query, *, group_ids, limit, sim_min_score=0.6):
+                world.log.append(("search", query, group_ids, limit, sim_min_score))
                 return SimpleNamespace(edges=list(world.edges))
 
             async def close(self):
@@ -496,7 +496,8 @@ def test_graphiti_flow_and_rendering(fake_graphiti):
     assert eps[0]["group_id"] == "run_7_move_01"  # "." is not allowed in a group id
     assert eps[0]["source"] == "message" and eps[0]["name"] == "run_7_move_01_s1"
     assert eps[1]["source_description"] == "chat session on 2026-05-02"
-    assert ("search", "Where does Maya live?", ["run_7_move_01"], 7) in w.log
+    # sim_min_score 0, not Graphiti's default 0.6, which drops most matches with the local embedding model
+    assert ("search", "Where does Maya live?", ["run_7_move_01"], 7, 0.0) in w.log
     assert res.items == [
         "Maya lives in Seattle (valid from 2026-05-02)",
         "Maya lives in Boston (valid 2026-03-14 to 2026-05-02) [no longer true]",

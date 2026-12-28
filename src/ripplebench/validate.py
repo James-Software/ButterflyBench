@@ -1,7 +1,7 @@
 """Validate RippleBench scenario files.
 
 Usage:
-    python -m ripplebench.validate data/ripplebench-v0.1
+    python -m ripplebench.validate data/ripplebench-v0.2
     python -m ripplebench.validate path/to/file.jsonl
 
 Exit code 0 when everything passes (a summary is printed), 1 otherwise.
@@ -321,11 +321,23 @@ def validate_scenario(sc: Scenario) -> list[str]:
     if not any_hop2 and "hop2" in sc.tags:
         err("'hop2' tag but no hop-2 probe")
 
+    competing = _competing_conversations({p.path[0].removeprefix("profile.") for p in sc.probes if p.path})
     for s in filler_sessions:
+        topic = competing.get(tuple(t.content for t in s.turns))
+        if topic:
+            err(f"filler session {s.id} ({topic}) is a second answer to a stable-fact question")
         hits = contains_any(_session_text(s), all_aliases)
         if hits:
             err(f"filler session {s.id} mentions probe alias(es) {sorted(set(hits))}")
     return errs
+
+
+def _competing_conversations(asked: set[str]) -> dict[tuple[str, ...], str]:
+    """Filler conversations, by their turns, that would answer one of the asked facts."""
+    from ripplebench.generate import templates as T
+
+    keys = T.competing_filler(asked)
+    return {tuple(turns): key for key, turns in T.FILLERS + T.LONG_FILLERS if key in keys}
 
 
 def validate(scenarios: Sequence[Scenario]) -> list[str]:
@@ -344,17 +356,17 @@ def validate(scenarios: Sequence[Scenario]) -> list[str]:
     return errs
 
 
-def validate_long(long: Sequence[Scenario], dev: Sequence[Scenario]) -> list[str]:
-    """Check long variants against the dev scenarios they were built from.
+def validate_long(long: Sequence[Scenario], bases: Sequence[Scenario]) -> list[str]:
+    """Check long variants against the test scenarios they were built from.
 
-    Each long scenario must be tagged ``long``, be named after a dev scenario
+    Each long scenario must be tagged ``long``, be named after a test scenario
     plus ``-long``, share its domain, style, persona and source, keep every
     non-filler session (id, date, kind, turns) and every original filler
     session in the same order, keep the probes unchanged, have at least
     ``LONG_MIN_FILLER_AFTER_UPDATE`` filler sessions after the last update, and
     never repeat a filler conversation."""
     errs: list[str] = []
-    base_by_id = {s.id: s for s in dev}
+    base_by_id = {s.id: s for s in bases}
     for sc in long:
         def err(msg: str, sc=sc) -> None:
             errs.append(f"{sc.id}: {msg}")
@@ -366,7 +378,7 @@ def validate_long(long: Sequence[Scenario], dev: Sequence[Scenario]) -> list[str
             continue
         base = base_by_id.get(sc.id[: -len(LONG_SUFFIX)])
         if base is None:
-            err(f"base scenario {sc.id[: -len(LONG_SUFFIX)]} not found in dev")
+            err(f"base scenario {sc.id[: -len(LONG_SUFFIX)]} not found in test")
             continue
         for attr in ("domain", "update_style", "persona", "source", "schema_version"):
             if getattr(sc, attr) != getattr(base, attr):
@@ -427,14 +439,14 @@ def _load(path: Path) -> list[Scenario]:
 def validate_path(path: str | Path) -> tuple[list[str], list[Scenario]]:
     """Validate a file, or a dataset directory (dev/test/handwritten, plus
     mini and long when present). The scenarios returned are dev, test and
-    handwritten only; mini and long are checked against dev."""
+    handwritten only; mini is checked against dev and long against test."""
     p = Path(path)
     if not p.is_dir():
         scen = _load(p)
         errs = validate(scen)
-        dev_f = p.parent / "dev.jsonl"
-        if p.name == LONG_FILE and dev_f.exists():
-            errs.extend(validate_long(scen, _load(dev_f)))
+        test_f = p.parent / "test.jsonl"
+        if p.name == LONG_FILE and test_f.exists():
+            errs.extend(validate_long(scen, _load(test_f)))
         return errs, scen
     errs: list[str] = []
     main: list[Scenario] = []
@@ -460,10 +472,10 @@ def validate_path(path: str | Path) -> tuple[list[str], list[Scenario]]:
     if long_f.exists():
         long = _load(long_f)
         errs.extend(validate(long))
-        errs.extend(validate_long(long, by_file.get("dev.jsonl", [])))
-        missing = sorted(s.id for s in by_file.get("dev.jsonl", []) if f"{s.id}{LONG_SUFFIX}" not in {x.id for x in long})
-        if missing:
-            errs.append(f"{long_f}: no long variant for {len(missing)} dev scenario(s), e.g. {missing[0]}")
+        errs.extend(validate_long(long, by_file.get("test.jsonl", [])))
+        cells = Counter((s.domain, s.update_style) for s in long)
+        if len(set(cells.values())) > 1 or len(cells) != len({(s.domain, s.update_style) for s in main}):
+            errs.append(f"{long_f}: needs the same number of scenarios for every domain x style, got {dict(cells)}")
     for f in sorted(p.glob("*.jsonl")):
         if f.name not in SPLIT_FILES and f.name not in ("mini.jsonl", LONG_FILE):
             errs.append(f"{f}: unexpected file (not a known split)")

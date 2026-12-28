@@ -4,33 +4,34 @@
   "overall": {
     "n": 188,
     "accuracy": 0.8883,
-    "score": 0.8856,
+    "score": 0.8883,
     "stale_rate": 0.0106,
     "evidence_recall": 0.9947,
     "stale_contamination": 0.9579
   },
-  "ripple_score": 0.8783,
+  "ripple_score": 0.8925,
   "ripple_score_ci95": [
-    0.8322,
-    0.9175
+    0.8615,
+    0.9245
   ],
   "family_scores": {
     "direct": 1.0,
-    "ripple": 0.8523,
+    "ripple": 0.8636,
     "invalidated": 0.7188,
     "stable": 0.9219,
     "reversal": 0.9583
   },
-  "ripple_gap": 0.1477,
+  "ripple_gap": 0.1364,
   "outcomes": {
-    "abstain": 10,
+    "abstain": 1,
+    "blank": 16,
     "correct": 167,
     "stale": 2,
-    "wrong": 9
+    "wrong": 2
   },
   "ripple_by_hop": {
     "1": 0.9091,
-    "2": 0.7955
+    "2": 0.8182
   },
   "by_kind": {
     "direct": {
@@ -52,7 +53,7 @@
     "ripple": {
       "n": 57,
       "accuracy": 0.8772,
-      "score": 0.8684,
+      "score": 0.8772,
       "stale_rate": 0.0,
       "evidence_recall": 1.0,
       "stale_contamination": 1.0
@@ -86,7 +87,7 @@
     "2": {
       "n": 28,
       "accuracy": 0.8214,
-      "score": 0.8036,
+      "score": 0.8214,
       "stale_rate": 0.0,
       "evidence_recall": 1.0,
       "stale_contamination": 1.0
@@ -120,7 +121,7 @@
     "ripple": {
       "n": 44,
       "accuracy": 0.8636,
-      "score": 0.8523,
+      "score": 0.8636,
       "stale_rate": 0.0,
       "evidence_recall": 1.0,
       "stale_contamination": 1.0
@@ -170,7 +171,7 @@
     "schedule_change": {
       "n": 35,
       "accuracy": 0.8857,
-      "score": 0.8714,
+      "score": 0.8857,
       "stale_rate": 0.0,
       "evidence_recall": 0.9714,
       "stale_contamination": 0.9474
@@ -204,7 +205,7 @@
     "implicit": {
       "n": 43,
       "accuracy": 0.8372,
-      "score": 0.8256,
+      "score": 0.8372,
       "stale_rate": 0.0233,
       "evidence_recall": 1.0,
       "stale_contamination": 0.9643
@@ -248,5 +249,12 @@
     "shard-2",
     "shard-3",
     "shard-4"
-  ]
+  ],
+  "dataset_version": "0.1",
+  "blank_answers": 16,
+  "effort": {
+    "context_tokens_median": 645,
+    "search_s_median": 0.459,
+    "ingest_s_median": 29.8
+  }
 }

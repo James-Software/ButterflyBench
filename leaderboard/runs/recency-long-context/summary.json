@@ -1,128 +1,134 @@
 {
-  "n_probes": 419,
-  "n_scenarios": 54,
+  "n_probes": 557,
+  "n_scenarios": 72,
   "overall": {
-    "n": 419,
-    "evidence_recall": 0.0,
+    "n": 557,
+    "evidence_recall": 0.2136,
     "stale_contamination": 0.0
+  },
+  "effort": {
+    "context_tokens_median": 991,
+    "context_share_median": 0.3411,
+    "search_s_median": 0.0,
+    "ingest_s_median": 0.0
   },
   "by_kind": {
     "direct": {
-      "n": 54,
-      "evidence_recall": 0.0,
+      "n": 72,
+      "evidence_recall": 0.375,
       "stale_contamination": 0.0
     },
     "invalidated": {
-      "n": 70,
-      "evidence_recall": 0.0,
+      "n": 92,
+      "evidence_recall": 0.4457,
       "stale_contamination": 0.0
     },
     "ripple": {
-      "n": 127,
-      "evidence_recall": 0.0,
+      "n": 178,
+      "evidence_recall": 0.2865,
       "stale_contamination": 0.0
     },
     "stable": {
-      "n": 168,
+      "n": 215,
       "evidence_recall": 0.0,
       "stale_contamination": null
     }
   },
   "by_hop": {
     "0": {
-      "n": 195,
-      "evidence_recall": 0.0,
+      "n": 254,
+      "evidence_recall": 0.1063,
       "stale_contamination": 0.0
     },
     "1": {
-      "n": 169,
-      "evidence_recall": 0.0,
+      "n": 233,
+      "evidence_recall": 0.3047,
       "stale_contamination": 0.0
     },
     "2": {
-      "n": 55,
-      "evidence_recall": 0.0,
+      "n": 70,
+      "evidence_recall": 0.3,
       "stale_contamination": 0.0
     }
   },
   "by_family": {
     "direct": {
-      "n": 54,
-      "evidence_recall": 0.0,
+      "n": 72,
+      "evidence_recall": 0.375,
       "stale_contamination": 0.0
     },
     "invalidated": {
-      "n": 70,
-      "evidence_recall": 0.0,
+      "n": 92,
+      "evidence_recall": 0.4457,
       "stale_contamination": 0.0
     },
     "reversal": {
-      "n": 57,
+      "n": 83,
       "evidence_recall": 0.0,
       "stale_contamination": null
     },
     "ripple": {
-      "n": 97,
-      "evidence_recall": 0.0,
+      "n": 128,
+      "evidence_recall": 0.3984,
       "stale_contamination": 0.0
     },
     "stable": {
-      "n": 141,
+      "n": 182,
       "evidence_recall": 0.0,
       "stale_contamination": null
     }
   },
   "by_domain": {
     "diet_change": {
-      "n": 67,
-      "evidence_recall": 0.0,
+      "n": 92,
+      "evidence_recall": 0.2391,
       "stale_contamination": 0.0
     },
     "job_change": {
-      "n": 70,
-      "evidence_recall": 0.0,
+      "n": 91,
+      "evidence_recall": 0.2857,
       "stale_contamination": 0.0
     },
     "relocation_intl": {
-      "n": 73,
-      "evidence_recall": 0.0,
+      "n": 94,
+      "evidence_recall": 0.1915,
       "stale_contamination": 0.0
     },
     "relocation_us": {
-      "n": 76,
-      "evidence_recall": 0.0,
+      "n": 94,
+      "evidence_recall": 0.2234,
       "stale_contamination": 0.0
     },
     "schedule_change": {
-      "n": 75,
-      "evidence_recall": 0.0,
+      "n": 100,
+      "evidence_recall": 0.12,
       "stale_contamination": 0.0
     },
     "transport_change": {
-      "n": 58,
-      "evidence_recall": 0.0,
+      "n": 86,
+      "evidence_recall": 0.2326,
       "stale_contamination": 0.0
     }
   },
   "by_update_style": {
     "chain": {
-      "n": 103,
-      "evidence_recall": 0.0,
+      "n": 143,
+      "evidence_recall": 0.3427,
       "stale_contamination": 0.0
     },
     "explicit": {
-      "n": 108,
-      "evidence_recall": 0.0,
+      "n": 138,
+      "evidence_recall": 0.2464,
       "stale_contamination": 0.0
     },
     "implicit": {
-      "n": 100,
-      "evidence_recall": 0.0,
+      "n": 131,
+      "evidence_recall": 0.2366,
       "stale_contamination": 0.0
     },
     "reversal": {
-      "n": 108,
-      "evidence_recall": 0.0,
+      "n": 145,
+      "evidence_recall": 0.0345,
       "stale_contamination": 0.0
     }
   },
@@ -132,14 +138,18 @@
   "reader": null,
   "run_id": "recency-long-context",
   "errors": 0,
+  "dataset_version": "0.2",
+  "ripplebench_version": "0.2.0",
+  "finished_at": "2026-12-28T21:39:20+00:00",
   "reader_model_version": null,
   "reader_usage": null,
+  "reader_providers": null,
   "adapter_usage": null,
   "adapter_options": {},
-  "context_budget": 1500,
+  "context_budget": 1000,
+  "name": "Recent turns",
   "category": "method",
   "deployment": "method",
   "ceiling": false,
-  "is_ceiling": false,
-  "name": "Recent turns"
+  "is_ceiling": false
 }

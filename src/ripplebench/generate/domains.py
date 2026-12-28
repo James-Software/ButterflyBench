@@ -824,14 +824,20 @@ def build_schedule_change(rng: random.Random, style: str, used: set[str]) -> Sto
                path=[root, "routine.sleep_window", "routine.pre_shift_meal"], rng=rng, forced=True, options=W.MEALS,
                why="shift start time -> time of day -> which meal comes before it")
     deps += [d] if d else []
-    d = ripple(style, r, lambda s: Val(s.key, s.call_slot, s.call_slot[0]), key="routine.call_time", hop=1,
+    # Someone on the 2pm-10pm shift may well be up and free at 8am, so after a move
+    # from days to swing the old slots can still work and the questions have no
+    # single right answer.
+    old_slots_still_work = style != "reversal" and r.A.key == "day" and r.C.key == "swing"
+    d = None if old_slots_still_work else ripple(
+               style, r, lambda s: Val(s.key, s.call_slot, s.call_slot[0]), key="routine.call_time", hop=1,
                statements=("The best time to call me is around {v}.", "If anyone needs to call me, {v} works best."),
                questions=("My friend wants to call me this week. Is {a} or {b} better for me now?",
                           "Should I book our catch-up call for {a} or {b}?"),
                path=[root, "routine.call_time"], rng=rng, forced=True,
                why="shift hours + sleep -> free time slot")
     deps += [d] if d else []
-    d = ripple(style, r, lambda s: Val(s.key, s.appt_slot, s.appt_slot[0]), key="routine.appointment_time", hop=1,
+    d = None if old_slots_still_work else ripple(
+               style, r, lambda s: Val(s.key, s.appt_slot, s.appt_slot[0]), key="routine.appointment_time", hop=1,
                statements=("For appointments, {v} is my sweet spot.", "I like to book appointments at {v}."),
                questions=("The barber has openings at {a} and {b}. Which one fits my schedule now?",
                           "For a dentist cleaning, should I grab the {a} slot or the {b} slot?"),

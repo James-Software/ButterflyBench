@@ -9,6 +9,10 @@ Output layout (one directory per run):
 Runs resume: scenarios already in records.jsonl are skipped, so a run that
 was cut off (rate limits, a closed laptop) can be started again with the
 same --run-id.
+
+A record keeps everything the reader saw, so ``reanswer`` can put the same
+retrieved memory in front of another reader without running the memory system
+again, and ``publish`` saves the answers a leaderboard entry was scored from.
 """
 
 from __future__ import annotations
@@ -25,14 +29,19 @@ from typing import Callable
 from ripplebench import __version__
 from ripplebench.adapters import MemoryAdapter
 from ripplebench.readers import Reader
-from ripplebench.schema import Scenario
+from ripplebench.schema import Probe, Scenario
 from ripplebench.scoring import context_flags, score_answer, summarize
 
 ANSWER_MODES = ("reader", "native", "context")
-CONTEXT_CHARS_SAVED = 2000
 CHARS_PER_TOKEN = 4
-# Default memory budget (tokens) for splits whose histories are longer than it.
-DEFAULT_CONTEXT_BUDGETS = {"long": 1500}
+RECORDS = "records.jsonl"
+ANSWERS = "answers.jsonl"  # records without the retrieved text, as published
+# The most memory (tokens) a system may put in front of the reader. Adapters cap
+# what they return at the same size (MAX_CONTEXT_CHARS = 4,000 characters).
+MEMORY_BUDGET = 1000
+# Splits where the budget is enforced: their conversations are longer than it.
+DEFAULT_CONTEXT_BUDGETS = {"long": MEMORY_BUDGET}
+SCENARIO_TRIES = 2  # a scenario that fails (rate limit, crash) is tried again at the end
 
 
 @dataclass
@@ -86,6 +95,7 @@ def cannot_run_summary(config: RunConfig, scenarios: list[Scenario], over: int) 
         "overall": {},
         "n_probes": sum(len(s.probes) for s in scenarios),
         "n_scenarios": len(scenarios),
+        "dataset_version": dataset_version(scenarios),
         "context_budget": budget,
         "cannot_run": True,
         "can_run": False,
@@ -95,6 +105,10 @@ def cannot_run_summary(config: RunConfig, scenarios: list[Scenario], over: int) 
         "adapter_options": config.adapter_options,
     }
     return tag_summary(summary)
+
+
+def dataset_version(scenarios: list[Scenario]) -> str | None:
+    return scenarios[0].schema_version if scenarios else None
 
 
 def tag_summary(summary: dict) -> dict:
@@ -108,6 +122,10 @@ def tag_summary(summary: dict) -> dict:
         summary["deployment"] = kind(summary)
         summary["ceiling"] = summary["is_ceiling"] = is_ceiling(summary)
     return summary
+
+
+def _now() -> str:
+    return dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
 
 
 def default_run_id(system: str, split: str) -> str:
@@ -125,7 +143,7 @@ def _done_scenarios(path: Path) -> set[str]:
     return done
 
 
-def _load_records(path: Path) -> list[dict]:
+def load_records(path: Path) -> list[dict]:
     if not path.exists():
         return []
     with open(path, encoding="utf-8") as fh:
@@ -161,8 +179,9 @@ def run_benchmark(
                 **config.__dict__,
                 "ripplebench_version": __version__,
                 "python": platform.python_version(),
-                "started_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+                "started_at": _now(),
                 "n_scenarios": len(scenarios),
+                "dataset_version": dataset_version(scenarios),
             },
             indent=2,
         )
@@ -174,38 +193,35 @@ def run_benchmark(
         log(f"resuming: {len(done)} scenarios already done, {len(todo)} to go")
 
     adapter.setup()
-    errors = 0
+    failed: list[Scenario] = []
     try:
-        for i, scn in enumerate(todo, 1):
-            t0 = time.monotonic()
-            try:
-                recs = _run_scenario(adapter, scn, config, reader)
-            except Exception as exc:  # keep going; record the failure
-                errors += 1
-                log(f"[{i}/{len(todo)}] {scn.id}: ERROR {type(exc).__name__}: {exc}")
-                with open(run_dir / "errors.log", "a", encoding="utf-8") as fh:
-                    fh.write(f"== {scn.id}\n{traceback.format_exc()}\n")
-                    try:
-                        diag = adapter.diagnostics()
-                    except Exception:  # noqa: BLE001 - diagnostics must never mask the error
-                        diag = ""
-                    if diag:
-                        fh.write(f"-- diagnostics\n{diag}\n")
+        for attempt in range(1, SCENARIO_TRIES + 1):
+            batch, failed = (todo if attempt == 1 else failed), []
+            if attempt > 1 and batch:
+                log(f"trying {len(batch)} failed scenario(s) again")
+            for i, scn in enumerate(batch, 1):
+                t0 = time.monotonic()
                 try:
-                    adapter.end_scenario()
-                except Exception:
-                    pass
-                continue
-            with open(rec_path, "a", encoding="utf-8") as fh:
-                for r in recs:
-                    fh.write(json.dumps(r, ensure_ascii=False) + "\n")
-            correct = sum(r.get("outcome") == "correct" for r in recs)
-            tail = f"{correct}/{len(recs)} correct" if config.answer_mode != "context" else f"{len(recs)} probes"
-            log(f"[{i}/{len(todo)}] {scn.id}: {tail} ({time.monotonic() - t0:.1f}s)")
+                    recs = _run_scenario(adapter, scn, config, reader)
+                except Exception as exc:  # keep going; record the failure
+                    failed.append(scn)
+                    log(f"[{i}/{len(batch)}] {scn.id}: ERROR {type(exc).__name__}: {exc}")
+                    _log_error(run_dir, scn, adapter)
+                    try:
+                        adapter.end_scenario()
+                    except Exception:
+                        pass
+                    continue
+                with open(rec_path, "a", encoding="utf-8") as fh:
+                    for r in recs:
+                        fh.write(json.dumps(r, ensure_ascii=False) + "\n")
+                correct = sum(r.get("outcome") == "correct" for r in recs)
+                tail = f"{correct}/{len(recs)} correct" if config.answer_mode != "context" else f"{len(recs)} probes"
+                log(f"[{i}/{len(batch)}] {scn.id}: {tail} ({time.monotonic() - t0:.1f}s)")
     finally:
         adapter.teardown()
 
-    records = _load_records(rec_path)
+    records = load_records(rec_path)
     summary = summarize(records, answered=config.answer_mode != "context")
     summary.update(
         {
@@ -214,9 +230,13 @@ def run_benchmark(
             "answer_mode": config.answer_mode,
             "reader": config.reader if config.answer_mode == "reader" else None,
             "run_id": config.run_id,
-            "errors": errors,
+            "errors": len(failed),
+            "dataset_version": dataset_version(scenarios),
+            "ripplebench_version": __version__,
+            "finished_at": _now(),
             "reader_model_version": getattr(reader, "model_version", None),
             "reader_usage": getattr(reader, "usage", None),
+            "reader_providers": getattr(reader, "providers", None),
             "adapter_usage": getattr(adapter, "usage", None),
             "adapter_options": config.adapter_options,
             "context_budget": config.context_budget,
@@ -227,6 +247,18 @@ def run_benchmark(
     return summary
 
 
+def _log_error(run_dir: Path, scn: Scenario, adapter: MemoryAdapter) -> None:
+    """Append the current exception and the adapter's diagnostics to errors.log."""
+    with open(run_dir / "errors.log", "a", encoding="utf-8") as fh:
+        fh.write(f"== {scn.id}\n{traceback.format_exc()}\n")
+        try:
+            diag = adapter.diagnostics()
+        except Exception:  # noqa: BLE001 - diagnostics must never mask the error
+            diag = ""
+        if diag:
+            fh.write(f"-- diagnostics\n{diag}\n")
+
+
 def _run_scenario(adapter: MemoryAdapter, scn: Scenario, config: RunConfig, reader: Reader | None) -> list[dict]:
     t0 = time.monotonic()
     adapter.start_scenario(scn)
@@ -234,6 +266,7 @@ def _run_scenario(adapter: MemoryAdapter, scn: Scenario, config: RunConfig, read
         adapter.ingest_session(session)
     adapter.finish_ingest()
     ingest_s = time.monotonic() - t0
+    history_chars = sum(len(s.transcript()) for s in scn.sessions)
 
     recs = []
     for probe in scn.probes:
@@ -264,8 +297,12 @@ def _run_scenario(adapter: MemoryAdapter, scn: Scenario, config: RunConfig, read
             "stale": probe.stale,
             "expects_unknown": probe.expects_unknown,
             "n_options": len(probe.options),
-            "context": context[:CONTEXT_CHARS_SAVED],
+            "persona": scn.persona,
+            "ask_date": scn.ask_date,
+            "context": context,
             "context_chars": full_chars,
+            "budget_chars": config.context_budget * CHARS_PER_TOKEN if config.context_budget else None,
+            "history_chars": history_chars,
             "truncated": truncated,
             "has_stale_evidence": bool(probe.stale_evidence),
             **context_flags(probe, context),
@@ -275,40 +312,94 @@ def _run_scenario(adapter: MemoryAdapter, scn: Scenario, config: RunConfig, read
         if config.answer_mode != "context":
             rec["answer"] = answer
             rec["outcome"] = score_answer(probe, answer)
+            if config.answer_mode == "reader":
+                rec["finish_reason"] = getattr(reader, "finish_reason", None)
         recs.append(rec)
     adapter.end_scenario()
     return recs
 
 
-def rescore(run_dir: str | Path) -> dict:
-    """Re-score saved answers (e.g. after a scoring fix) without re-running."""
-    from ripplebench.schema import Probe
+def _probe(r: dict) -> Probe:
+    """The scoring-relevant part of the question a record answers."""
+    return Probe(
+        id=r["probe_id"], question=r["question"], kind=r["kind"], hop=r["hop"],
+        answers=r["answers"], stale=r["stale"], expects_unknown=r["expects_unknown"],
+        options=["?"] * r.get("n_options", 0),
+    )
 
-    run_dir = Path(run_dir)
-    records = _load_records(run_dir / "records.jsonl")
-    answered = any("answer" in r for r in records)
-    for r in records:
-        probe = Probe(
-            id=r["probe_id"], question=r["question"], kind=r["kind"], hop=r["hop"],
-            answers=r["answers"], stale=r["stale"], expects_unknown=r["expects_unknown"],
-            options=["?"] * r.get("n_options", 0),
-        )
-        if answered:
-            r["outcome"] = score_answer(probe, r.get("answer"))
-    with open(run_dir / "records.jsonl", "w", encoding="utf-8") as fh:
+
+def _write_records(path: Path, records: list[dict]) -> None:
+    with open(path, "w", encoding="utf-8") as fh:
         for r in records:
             fh.write(json.dumps(r, ensure_ascii=False) + "\n")
+
+
+def rescore(run_dir: str | Path) -> dict:
+    """Re-score saved answers (e.g. after a scoring fix) without re-running."""
+    run_dir = Path(run_dir)
+    name = RECORDS if (run_dir / RECORDS).exists() else ANSWERS
+    records = load_records(run_dir / name)
+    answered = any("answer" in r for r in records)
+    if answered:
+        for r in records:
+            r["outcome"] = score_answer(_probe(r), r.get("answer"))
+    _write_records(run_dir / name, records)
     old = json.loads((run_dir / "summary.json").read_text()) if (run_dir / "summary.json").exists() else {}
-    summary = summarize(records, answered=answered)
-    for k in ("system", "split", "answer_mode", "reader", "run_id", "errors"):
-        if k in old:
-            summary[k] = old[k]
+    summary = tag_summary({**old, **summarize(records, answered=answered)})
     (run_dir / "summary.json").write_text(json.dumps(summary, indent=2))
     return summary
 
 
+def reanswer(run_dir: str | Path, reader: Reader, out_dir: str | Path, blanks_only: bool = False,
+             log: Callable[[str], None] = print) -> dict:
+    """Answer a saved run's questions again from the memory it retrieved.
+
+    Use another reader to check that a ranking doesn't depend on the model that
+    reads the memory, or ``blanks_only`` to fill in answers that never arrived."""
+    run_dir, out = Path(run_dir), Path(out_dir)
+    records = load_records(run_dir / RECORDS)
+    if not records or any("persona" not in r or "context" not in r for r in records):
+        raise ValueError(f"{run_dir} doesn't hold the full retrieved memory for every question; run it again")
+    old = json.loads((run_dir / "summary.json").read_text())
+    if blanks_only and old.get("reader") != reader.name:
+        raise ValueError(f"blanks must be filled by the run's own reader ({old.get('reader')}), not {reader.name}")
+    todo = [r for r in records if not blanks_only or r.get("outcome") == "blank"]
+    for i, r in enumerate(todo, 1):
+        r["answer"] = reader.answer(r["question"], r["context"], r["persona"], r["ask_date"])
+        r["finish_reason"] = getattr(reader, "finish_reason", None)
+        r["outcome"] = score_answer(_probe(r), r["answer"])
+        if i % 50 == 0:
+            log(f"{i}/{len(todo)} answered")
+    out.mkdir(parents=True, exist_ok=True)
+    _write_records(out / RECORDS, records)
+    summary = {**old, **summarize(records), "run_id": out.name, "answer_mode": "reader", "reader": reader.name,
+               "reader_model_version": getattr(reader, "model_version", None), "reanswered_from": run_dir.name,
+               "reader_usage": getattr(reader, "usage", None), "reader_providers": getattr(reader, "providers", None),
+               "finished_at": _now()}
+    tag_summary(summary)
+    (out / "summary.json").write_text(json.dumps(summary, indent=2))
+    return summary
+
+
+def publish(run_dir: str | Path, runs_dir: str | Path) -> Path:
+    """Copy a finished run into the leaderboard folder: its summary, and every
+    answer without the retrieved text (which can be large)."""
+    run_dir = Path(run_dir)
+    summary = json.loads((run_dir / "summary.json").read_text())
+    dest = Path(runs_dir) / summary["run_id"]
+    dest.mkdir(parents=True, exist_ok=True)
+    (dest / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+    records = load_records(run_dir / RECORDS)
+    if summary.get("answer_mode") != "context" and records:
+        _write_records(dest / ANSWERS, [{k: v for k, v in r.items() if k != "context"} for r in records])
+    return dest
+
+
 def merge_runs(run_dirs: list[str | Path], out_dir: str | Path) -> dict:
     """Combine the records of several shard runs into one run and score it."""
+    missing = [str(d) for d in run_dirs if not (Path(d) / "summary.json").exists()]
+    if missing:
+        raise ValueError(f"unfinished run(s), no summary.json: {', '.join(missing)}")
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     records: list[dict] = []
@@ -316,10 +407,12 @@ def merge_runs(run_dirs: list[str | Path], out_dir: str | Path) -> dict:
     meta: dict = {}
     usage_r: dict = {}
     usage_a: dict = {}
+    hosts: dict = {}
     errors = 0
+    finished: list[str] = []
     for d in run_dirs:
         d = Path(d)
-        for r in _load_records(d / "records.jsonl"):
+        for r in load_records(d / "records.jsonl"):
             key = (r["scenario_id"], r["probe_id"])
             if key not in seen:
                 seen.add(key)
@@ -328,7 +421,9 @@ def merge_runs(run_dirs: list[str | Path], out_dir: str | Path) -> dict:
             s = json.loads((d / "summary.json").read_text())
             meta = meta or s
             errors += s.get("errors") or 0
-            for src, acc in ((s.get("reader_usage"), usage_r), (s.get("adapter_usage"), usage_a)):
+            finished += [s["finished_at"]] if s.get("finished_at") else []
+            for src, acc in ((s.get("reader_usage"), usage_r), (s.get("adapter_usage"), usage_a),
+                             (s.get("reader_providers"), hosts)):
                 for k, v in (src or {}).items():
                     acc[k] = round(acc.get(k, 0) + v, 6)
     with open(out / "records.jsonl", "w", encoding="utf-8") as fh:
@@ -348,11 +443,15 @@ def merge_runs(run_dirs: list[str | Path], out_dir: str | Path) -> dict:
         return summary
     answered = any("answer" in r for r in records)
     summary = summarize(records, answered=answered)
-    for k in ("system", "split", "answer_mode", "reader", "reader_model_version", "adapter_options", "context_budget"):
+    for k in ("system", "split", "answer_mode", "reader", "reader_model_version", "adapter_options",
+              "context_budget", "dataset_version", "ripplebench_version"):
         if k in meta:
             summary[k] = meta[k]
+    if finished:
+        summary["finished_at"] = max(finished)
     tag_summary(summary)
     summary.update({"run_id": out.name, "errors": errors, "reader_usage": usage_r or None,
-                    "adapter_usage": usage_a or None, "merged_from": [Path(d).name for d in run_dirs]})
+                    "reader_providers": hosts or None, "adapter_usage": usage_a or None,
+                    "merged_from": [Path(d).name for d in run_dirs]})
     (out / "summary.json").write_text(json.dumps(summary, indent=2))
     return summary
