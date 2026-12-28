@@ -69,6 +69,14 @@ export COGNEE_API_KEY=... COGNEE_SERVICE_URL=https://<tenant>.aws.cognee.ai
 ripplebench run --system cognee --opt mode=cloud --split mini
 ```
 
+With an [OpenRouter](https://openrouter.ai) key, one key covers both Cognee's own LLM calls and the reader, and any model on OpenRouter can be swapped in. Embeddings stay on Cognee's local model (no key needed), so they're the same whichever LLM you test:
+
+```bash
+export OPENROUTER_API_KEY=sk-or-...
+ripplebench run --system cognee --split mini \
+  --opt llm=openrouter:<model slug> --reader openrouter:<model slug>
+```
+
 `--answer-mode native` scores Cognee's own graph-completion answer instead of the shared reader's. Runs resume: pass the same `--run-id` to continue one that stopped.
 
 ### Running in the cloud with GitHub Actions
@@ -77,6 +85,7 @@ You don't need to run anything on your own computer. Add your keys as repository
 
 | Secret | Used by |
 |---|---|
+| `OPENROUTER_API_KEY` | Cognee's LLM (with the workflow's `cognee_llm` input, e.g. `openrouter:<model slug>`) and the `openrouter:<model slug>` reader |
 | `LLM_API_KEY` | Cognee (local mode) and, if no `OPENAI_API_KEY` is set, the OpenAI reader |
 | `OPENAI_API_KEY` | OpenAI reader |
 | `ANTHROPIC_API_KEY` | Anthropic reader |

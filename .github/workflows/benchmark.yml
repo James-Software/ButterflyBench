@@ -30,6 +30,10 @@ on:
         description: "Adapter options, space-separated key=value (e.g. mode=cloud)"
         required: false
         default: ""
+      cognee_llm:
+        description: "Cognee's own LLM via OpenRouter, openrouter:<model slug> (blank: use LLM_API_KEY as is)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -42,6 +46,8 @@ jobs:
       LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      RIPPLEBENCH_COGNEE_LLM: ${{ inputs.cognee_llm }}
       COGNEE_API_KEY: ${{ secrets.COGNEE_API_KEY }}
       COGNEE_SERVICE_URL: ${{ secrets.COGNEE_SERVICE_URL }}
       MEM0_API_KEY: ${{ secrets.MEM0_API_KEY }}
