@@ -104,16 +104,16 @@ Adapter details, options and how to add your own: [docs/ADAPTERS.md](docs/ADAPTE
 
 ## Results so far
 
-Retrieval-only baselines on all 2,913 questions (no LLM involved):
+Retrieval only, no LLM involved. "Current" is evidence recall (the retrieved memory contains the fact the answer depends on); "stale" is stale contamination (it also contains an out-of-date fact; lower is better).
 
-| System | Evidence recall | Stale contamination (lower is better) |
+| System | All 372 scenarios: current / stale | Long split (54): current / stale |
 |---|---|---|
-| full-context | 100.0% | 94.7% |
-| bm25 | 53.7% | 74.0% |
-| recency | 42.3% | 2.6% |
-| null | 0.0% | 0.0% |
+| full-context | 100.0% / 94.7% | 100.0% / 92.4% |
+| cognee, vector chunks only (top 8) | 99.9% / 94.7% | 94.8% / 92.4% |
+| bm25 (top 8) | 53.7% / 74.0% | 43.7% / 68.1% |
+| recency (last 8 turns) | 42.3% / 2.6% | 0.0% / 0.0% |
 
-Keyword search finds the stale fact more often than the current one: questions about a time zone or a commute match the turn where the old value was stated, not the turn where the user moved. That is the failure RippleBench is built to expose. Full results: [LEADERBOARD.md](LEADERBOARD.md).
+Two things show already. Keyword search finds a stale fact more often than the current one: a question about a time zone matches the turn where the old zone was stated, not the turn where the user moved. And Cognee's vector layer (run with no key, on GitHub's machines) finds the current fact almost every time but brings the stale one along almost every time too, so telling old from new is left to whatever reads the memory. Whether Cognee's knowledge graph does better is the main open question; that run needs an LLM key. Full results: [LEADERBOARD.md](LEADERBOARD.md).
 
 ## How RippleBench relates to other work
 
