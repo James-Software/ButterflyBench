@@ -21,7 +21,16 @@ export const model = (reader) => esc(String(reader).split(/[/:]/).pop());
 export const small = (...lines) => lines.filter(Boolean).map((l) => `<small>${l}</small>`).join('');
 export const range = (e) => (e.ci95 ? `${pct(e.ci95[0])} to ${pct(e.ci95[1])}` : '');
 export const splitName = (s) => esc(SPLITS[s] ?? s);
-export const label = (e, ...notes) => `<th scope="row">${esc(e.name)}${small(e.variant && (e.variant.includes('pipeline=chunks') ? 'Vector search only' : esc(e.variant)), ...notes)}</th>`;
+
+// Where each memory product lives, and its own logo when it publishes one.
+const PRODUCTS = JSON.parse(readFileSync(join(here, 'products.json'), 'utf8'));
+function title(e) {
+  const p = PRODUCTS[e.system];
+  if (!p) return esc(e.name);
+  const logo = p.logo ? `<img src="/logos/${p.logo}" alt="" width="20" height="20">` : '';
+  return `${logo}<a href="${p.url}">${esc(e.name)}</a>`;
+}
+export const label = (e, ...notes) => `<th scope="row"${PRODUCTS[e.system] ? ' class="product"' : ''}>${title(e)}${small(e.variant && (e.variant.includes('pipeline=chunks') ? 'Vector search only' : esc(e.variant)), ...notes)}</th>`;
 
 export const line = (text, value, note) => `<p class="ceiling"><span>${text}${small(note)}</span><b>${value}</b></p>`;
 export const note = (text) => `<p class="note">${text}</p>`;

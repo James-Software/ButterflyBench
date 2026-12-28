@@ -120,15 +120,15 @@ Never commit a key to the repo; `.env` files are git-ignored.
 | `bm25` | lexical search over turns, up to the memory budget | — |
 | `full-context` | the whole conversation | — |
 | `cognee` | [Cognee](https://github.com/topoteretes/cognee) `remember` / `recall`, local or cloud | `OPENROUTER_API_KEY`, `LLM_API_KEY` or `COGNEE_API_KEY` |
-| `mem0-oss` | Mem0's open-source library | `OPENROUTER_API_KEY` |
-| `graphiti` | Graphiti, the open-source engine behind Zep | `OPENROUTER_API_KEY` |
-| `letta-selfhosted` | a self-hosted Letta server, one agent per scenario | `OPENROUTER_API_KEY`, PostgreSQL |
-| `langmem` | LangMem's memory manager | `OPENROUTER_API_KEY` |
-| `a-mem` | A-MEM | `OPENROUTER_API_KEY` |
-| `memoryos` | MemoryOS | `OPENROUTER_API_KEY` |
-| `mem0` | Mem0 hosted platform | `MEM0_API_KEY` |
-| `zep` | Zep Cloud v4 knowledge graph (skips invalidated edges) | `ZEP_API_KEY` |
-| `letta` | Letta Cloud, one agent per scenario | `LETTA_API_KEY` |
+| `mem0-oss` | [Mem0](https://mem0.ai)'s open-source library | `OPENROUTER_API_KEY` |
+| `graphiti` | [Graphiti](https://github.com/getzep/graphiti), the open-source engine behind Zep | `OPENROUTER_API_KEY` |
+| `letta-selfhosted` | a self-hosted [Letta](https://www.letta.com) server, one agent per scenario | `OPENROUTER_API_KEY`, PostgreSQL |
+| `langmem` | [LangMem](https://langchain-ai.github.io/langmem/)'s memory manager | `OPENROUTER_API_KEY` |
+| `a-mem` | [A-MEM](https://github.com/WujiangXu/A-mem-sys) | `OPENROUTER_API_KEY` |
+| `memoryos` | [MemoryOS](https://baijia.online/memoryos/) | `OPENROUTER_API_KEY` |
+| `mem0` | [Mem0](https://mem0.ai) hosted platform | `MEM0_API_KEY` |
+| `zep` | [Zep](https://www.getzep.com) Cloud v4 knowledge graph (skips invalidated edges) | `ZEP_API_KEY` |
+| `letta` | [Letta](https://www.letta.com) Cloud, one agent per scenario | `LETTA_API_KEY` |
 
 Adapter details, options and how to add your own: [docs/ADAPTERS.md](docs/ADAPTERS.md). Product adapters are checked against the real SDK signatures and unit-tested with fakes; results are on the [leaderboard](LEADERBOARD.md).
 

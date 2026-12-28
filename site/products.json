@@ -1,0 +1,12 @@
+{
+  "mem0-oss": { "url": "https://mem0.ai", "logo": "mem0.svg" },
+  "mem0": { "url": "https://mem0.ai", "logo": "mem0.svg" },
+  "cognee": { "url": "https://www.cognee.ai", "logo": "cognee.png" },
+  "graphiti": { "url": "https://github.com/getzep/graphiti", "logo": "zep.png" },
+  "zep": { "url": "https://www.getzep.com", "logo": "zep.png" },
+  "letta-selfhosted": { "url": "https://www.letta.com", "logo": "letta.svg" },
+  "letta": { "url": "https://www.letta.com", "logo": "letta.svg" },
+  "langmem": { "url": "https://langchain-ai.github.io/langmem/", "logo": "langchain.png" },
+  "memoryos": { "url": "https://baijia.online/memoryos/", "logo": "memoryos.png" },
+  "a-mem": { "url": "https://github.com/WujiangXu/A-mem-sys", "logo": null }
+}

@@ -167,6 +167,10 @@ thead th { padding-block: 8px; font-size: 14px; color: var(--soft); }
 tbody th { font-weight: 500; }
 table.narrow th:not(:first-child) { white-space: normal; }
 small { display: block; font-size: 14px; font-weight: 400; color: var(--soft); }
+.product { position: relative; }
+.product:is(:first-child, :nth-child(2)) { padding-left: 28px; }
+.ranked .product:nth-child(2) { padding-left: 48px; }
+.product img { position: absolute; margin: 3px 0 0 -28px; border-radius: 4px; object-fit: contain; }
 .score span { padding: 2px 8px; margin-right: -8px; font-weight: 600; }
 .score.top span { background: var(--yellow); }
 .group th { padding: 28px 0 8px; font-size: 14px; font-weight: 600; }
