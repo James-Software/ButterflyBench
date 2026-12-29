@@ -42,7 +42,7 @@ DISPLAY_NAMES = {
     "langmem": "LangMem", "a-mem": "A-MEM", "memoryos": "MemoryOS",
 }
 # Options that don't change which system variant ran (the model shows in its own column).
-_HIDDEN_OPTIONS = {"llm", "run_id", "start_server"}
+_HIDDEN_OPTIONS = {"llm", "run_id", "start_server", "track_balance"}
 
 BASELINES = {"null", "recency", "bm25", "full-context"}
 CEILINGS = {"full-context"}

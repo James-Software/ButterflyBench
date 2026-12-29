@@ -203,3 +203,16 @@ def test_a_limit_needs_the_balance(ready, tmp_path):
     config = RunConfig(system="backboard", split="mini", answer_mode="context", max_cost_usd=1)
     with pytest.raises(ValueError, match="doesn't report what its LLM calls cost"):
         run_benchmark(ready(), [story()], config, out_dir=tmp_path)
+
+
+def test_no_story_starts_under_the_balance_to_keep(ready, tmp_path, monkeypatch):
+    stories = [story("move-01"), story("move-02"), story("move-03")]
+    config = RunConfig(system="backboard", split="mini", answer_mode="context", run_id="r")
+    monkeypatch.setenv("BACKBOARD_MIN_BALANCE", "299.95")  # a story takes four messages of a cent each
+    adapter = ready()
+    first = run_benchmark(adapter, stories, config, out_dir=tmp_path, log=lambda m: None)
+    assert first["stopped"] == "Backboard's balance is $299.92, under the $299.95 it has to keep"
+    assert (first["n_scenarios"], first["errors"], first["adapter_usage"]["calls"]) == (2, 1, 8)  # the second was finished
+    monkeypatch.setenv("BACKBOARD_MIN_BALANCE", "299")
+    second = run_benchmark(ready(), stories, config, out_dir=tmp_path, log=lambda m: None)
+    assert second["stopped"] is None and second["n_scenarios"] == 3

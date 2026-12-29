@@ -52,7 +52,7 @@ on:
         required: false
         default: "1"
       max_cost:
-        description: "Spending limit in dollars for this workflow run, shared equally between its jobs (blank for none)"
+        description: "Spending limit in dollars for this workflow run, shared equally between its jobs (blank for none). Backboard's charges aren't counted: set the variable BACKBOARD_MIN_BALANCE"
         required: false
         default: ""
       resume:
@@ -125,6 +125,8 @@ jobs:
       MEM0_API_KEY: ${{ secrets.MEM0_API_KEY }}
       ZEP_API_KEY: ${{ secrets.ZEP_API_KEY }}
       BACKBOARD_API_KEY: ${{ secrets.BACKBOARD_API_KEY }}
+      # Optional repository variable: dollars the Backboard account has to keep.
+      BACKBOARD_MIN_BALANCE: ${{ vars.BACKBOARD_MIN_BALANCE }}
       LETTA_API_KEY: ${{ secrets.LETTA_API_KEY }}
       MEM0_TELEMETRY: "False"
       TELEMETRY_DISABLED: "1"

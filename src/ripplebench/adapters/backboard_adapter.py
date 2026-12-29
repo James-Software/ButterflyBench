@@ -9,6 +9,11 @@ background: the reply names an operation to wait for.
 Isolation: one assistant per scenario. ``end_scenario`` resets its memories and
 deletes it, which deletes its threads. Needs ``BACKBOARD_API_KEY``.
 
+Spending limit: with ``BACKBOARD_MIN_BALANCE`` set, no story starts once the
+account holds less than that many dollars, and the run stops as it does when the
+credits are gone. Every job on the account sees the same balance, so it also
+holds for parallel ones. Stories already started are finished.
+
 Ingest: each session is a new thread, and each user turn is one message with the
 session date in front (Backboard's FAQ recommends temporal markers), as an app
 built on Backboard would send it. Backboard's assistant writes its own replies,
@@ -88,6 +93,7 @@ class BackboardAdapter(MemoryAdapter):
         self._loop: asyncio.AbstractEventLoop | None = None
         self._assistant_id = None
         self._balance_before: float | None = None
+        self.min_balance = float(os.environ.get("BACKBOARD_MIN_BALANCE") or 0)
         self._sleep = time.sleep
         self._clock = time.monotonic
 
@@ -125,7 +131,10 @@ class BackboardAdapter(MemoryAdapter):
 
     # ---- per scenario --------------------------------------------------
     def start_scenario(self, scenario: Scenario) -> None:
-        self._balance_before = self._balance() if self.track_balance else None
+        balance = self._balance() if self.track_balance or self.min_balance else None
+        if self.min_balance and balance < self.min_balance:
+            raise OutOfCredits(f"Backboard's balance is ${balance:.2f}, under the ${self.min_balance:.2f} it has to keep")
+        self._balance_before = balance if self.track_balance else None
         name = self.namespace(scenario)
         self._assistant_id = self._call(lambda: self._client.create_assistant(name=name)).assistant_id
 

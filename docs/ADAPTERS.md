@@ -243,10 +243,15 @@ which saves nothing. Its `retrieved_memories` are the context. Memory Pro's
 retrieval can't be reached another way: `/memories/search` is a plain semantic
 search.
 
+**Spending limit.** With a reader, `--max-cost` counts the reader's calls and
+not what Backboard charges. Set `BACKBOARD_MIN_BALANCE` (in GitHub Actions, a
+repository variable) to the dollars the account has to keep: below it no story
+starts, in any job, and the run can be carried on later.
+
 **Options:** `memory` (`pro` or `lite`), `llm` (writes the replies, default the
 benchmark's model on the benchmark's host), `include_assistant`,
 `track_balance` (cost as the drop in the account's balance; needs an account
-nothing else uses meanwhile, and `--max-cost` needs it), `operation_timeout`,
+nothing else uses meanwhile), `operation_timeout`,
 `poll_interval`, `request_timeout`. The native answer is the assistant's own
 reply to the question.
 
