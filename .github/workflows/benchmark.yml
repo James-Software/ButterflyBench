@@ -56,7 +56,7 @@ on:
         required: false
         default: ""
       machine:
-        description: "Where the stories run: GitHub's machines, or boat.dev's (needs the Boat CI app on the repository)"
+        description: "Where the run happens: GitHub's machines, or boat.dev's (needs the Boat CI app on the repository)"
         required: true
         type: choice
         options: [ubuntu-latest, boat]
@@ -72,7 +72,7 @@ permissions:
 
 jobs:
   plan:
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.machine }}
     outputs:
       shards: ${{ steps.p.outputs.shards }}
       repeats: ${{ steps.p.outputs.repeats }}
@@ -229,7 +229,7 @@ jobs:
   combine:
     needs: [plan, run]
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.machine }}
     env:
       RUN_ID: ${{ inputs.system }}-${{ inputs.split }}-${{ inputs.answer_mode }}-${{ github.run_id }}
     steps:

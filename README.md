@@ -113,9 +113,9 @@ You don't need to run anything on your own computer. Add your keys as repository
 
 Never commit a key to the repo; `.env` files are git-ignored.
 
-### Running the stories on boat.dev
+### Running it on boat.dev
 
-The **Benchmark** workflow's `machine` input picks where the stories run: `ubuntu-latest` is GitHub's machines (the default), `boat` is [boat.dev](https://boat.dev)'s. GitHub limits how many jobs an account runs at once, and jobs on Boat don't count towards that. Planning the run and combining its parts stay on GitHub, and results are uploaded the same way.
+The **Benchmark** workflow's `machine` input picks where the run happens: `ubuntu-latest` is GitHub's machines (the default), `boat` is [boat.dev](https://boat.dev)'s. GitHub limits how many jobs an account runs at once, and jobs on Boat don't count towards that. Results are uploaded to GitHub the same way.
 
 1. Install the [Boat command line tool](https://docs.boat.dev) and sign in. Running GitHub jobs needs a paid plan.
 2. Run `boat ci connect`. It opens GitHub, where you install the Boat CI app and choose which repositories it can see.
