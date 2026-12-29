@@ -67,6 +67,16 @@ def test_products_the_data_cannot_separate_share_a_rank(tmp_path):
     assert "| 3 | Graphiti |" in text and "$0.100" in text and "No product is ranked yet" not in text
 
 
+def test_one_product_alone_has_no_rank(tmp_path):
+    _publish(tmp_path, "cognee", "long", oracle)
+    _publish(tmp_path, "bm25", "long", root_only)
+    board = build_board(collect(tmp_path))
+    (track,) = board["tracks"]
+    assert [(e["name"], e["rank"]) for e in track["products"]] == [("Cognee", None)]
+    text = render(board)
+    assert "| – | Cognee |" in text and "there is no rank yet" in text
+
+
 def test_short_conversations_are_never_ranked(tmp_path):
     _publish(tmp_path, "cognee", "mini", oracle)
     _publish(tmp_path, "graphiti", "mini", root_only)

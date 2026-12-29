@@ -150,7 +150,88 @@
    }
   }
  },
- "tracks": [],
+ "tracks": [
+  {
+   "split": "long",
+   "reader": "openrouter:deepseek/deepseek-v4.1-flash-1214",
+   "ranked": true,
+   "n_scenarios": 72,
+   "n_probes": 559,
+   "families": {
+    "direct": 72,
+    "ripple": 128,
+    "invalidated": 94,
+    "stable": 182,
+    "reversal": 83
+   },
+   "tokens_min": 2755,
+   "tokens_median": 3201,
+   "sha256": "cc20a746c55b9e8c7ed53caf2b722aa1e175709aebfacad73f60a73d6db1cfed",
+   "ceiling": null,
+   "products": [
+    {
+     "rank": null,
+     "system": "letta-selfhosted",
+     "name": "Letta V1 server",
+     "variant": "",
+     "type": "self-hosted",
+     "run_id": "letta-selfhosted-long-reader-52460550523-1",
+     "split": "long",
+     "n_scenarios": 72,
+     "n_probes": 559,
+     "reader": "openrouter:deepseek/deepseek-v4.1-flash-1214",
+     "score": 0.8316,
+     "ci95": [
+      0.7833,
+      0.8808
+     ],
+     "families": {
+      "direct": 0.8889,
+      "ripple": 0.6094,
+      "invalidated": 0.6596,
+      "stable": 1.0,
+      "reversal": 1.0
+     },
+     "ripple_by_hop": {
+      "1": 0.6184,
+      "2": 0.5962
+     },
+     "stale_rate": 0.1216,
+     "blank_answers": 0,
+     "evidence_recall": 0.9428,
+     "stale_contamination": 0.8913,
+     "effort": {
+      "context_tokens_median": 945,
+      "context_share_median": 0.2934,
+      "search_s_median": 0.137,
+      "ingest_s_median": 378.1
+     },
+     "cost_usd_per_scenario": 0.0236,
+     "versions": {
+      "letta": "0.16.8",
+      "letta-client": "1.12.1"
+     },
+     "llm": "openrouter:deepseek/deepseek-v4.1-flash-1214",
+     "runs": [
+      {
+       "run_id": "letta-selfhosted-long-reader-52460550523-1",
+       "score": 0.8316,
+       "log": "https://github.com/James-Software/RippleBench/actions/runs/52460550523"
+      }
+     ]
+    }
+   ],
+   "methods": [],
+   "comparisons": [],
+   "references": {
+    "always-unknown": 0.2,
+    "never-update": 0.45,
+    "root-only": 0.6,
+    "cautious-guesser": 0.6983,
+    "oracle (sanity check)": 1.0
+   }
+  }
+ ],
  "retrieval": [
   {
    "split": "long",

@@ -82,7 +82,7 @@ A stale value the answer explicitly rejects doesn't count against it: "Pacific n
 
 - Only memory products are ranked. Plain methods, the full conversation and the fixed rules are reference lines.
 - Only splits where no conversation fits in the memory budget are ranked. A short conversation can be handed back whole, and then the score measures the reader: on the short splits, simply returning the most recent turns has 100% evidence recall.
-- A product's rank is 1 plus the number of products with a clearly higher score. Products the data can't tell apart share a rank.
+- A product's rank is 1 plus the number of products with a clearly higher score. Products the data can't tell apart share a rank, and a product with nothing to compare it with has none.
 - A run is compared only when it covers its whole split on the current story files, uses the split's memory budget, has at most 1% blank answers, and records which version of the product ran. Self-hosted products must also have run on the benchmark's own LLM, `deepseek/deepseek-v4.1-flash-1214`: a dated model, because an undated name can change underneath a run. Everything else is listed with its reason.
 - Runs of the same product version, options and driving code are repeats. Their scores are averaged, each resample redraws the runs as well as the scenarios, and every repeat counts: a run is only replaced by one with a newer setup.
 - Each reader has its own ranking. `ripplebench reanswer` puts the same retrieved memory in front of another reader, which shows whether an order depends on the model that reads.

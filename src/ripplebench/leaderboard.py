@@ -264,7 +264,7 @@ def _together(runs: list[dict]) -> dict:
 
 
 def _rank(products: list[dict]) -> tuple[list[dict], list[dict]]:
-    """Entries with ranks, best first, and every pairwise comparison."""
+    """Entries with ranks, best first, and every pairwise comparison. One product alone has no rank."""
     products = sorted(products, key=lambda s: -s["ripple_score"])
     beaten: Counter = Counter()
     pairs = []
@@ -277,7 +277,7 @@ def _rank(products: list[dict]) -> tuple[list[dict], list[dict]]:
             pairs.append({"a": label(a), "b": label(b), **d})
             if d["separable"]:
                 beaten[(b if d["difference"] > 0 else a)["run_id"]] += 1
-    return [{"rank": 1 + beaten[s["run_id"]], **entry(s)} for s in products], pairs
+    return [{"rank": 1 + beaten[s["run_id"]] if pairs else None, **entry(s)} for s in products], pairs
 
 
 def build_board(runs: list[dict], data: str | Path = DEFAULT_DATA) -> dict:
@@ -396,7 +396,9 @@ def _track(t: dict) -> list[str]:
 
     if t["products"]:
         if t["ranked"]:
-            lines += _table(["Rank", *head], [[e["rank"], *row(e)] for e in t["products"]])
+            if len(t["products"]) == 1:
+                lines += ["**One product has a complete run, so there is no rank yet.**", ""]
+            lines += _table(["Rank", *head], [[_num(e["rank"]), *row(e)] for e in t["products"]])
         else:
             lines += _table(head, [row(e) for e in t["products"]])
     else:

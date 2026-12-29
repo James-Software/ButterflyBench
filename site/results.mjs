@@ -20,13 +20,15 @@ function scores(t) {
     ...Object.entries(RULES).map(([key, text]) => reference(text, t.references[key])),
   ];
   const clear = t.comparisons.filter((c) => c.separable).length;
-  const reading = t.ranked
+  const reading = t.ranked && t.products.length === 1
+    ? 'Only one product has a complete run, so there’s nothing to rank it against yet.'
+    : t.ranked
     ? `Products share a rank when the data can’t tell them apart${t.comparisons.length ? `: ${clear} of ${t.comparisons.length} pairs have a clear winner` : ''}.`
     : 'Not a ranking: these conversations fit in the memory budget whole, so a memory can hand back everything.';
   return `<p class="note">${count(t.n_probes)} questions across ${count(t.n_scenarios)} stories, answered by ${model(t.reader)}.</p>
       ${ceiling(t.ceiling, 'score', range)}
       ${table(t.ranked ? ['Rank', ...heads] : heads, [
-        ['Memory products', t.products.map((e) => `${t.ranked ? `<td>${e.rank}</td>` : ''}${label(e, ran(e))}${score(e)}`)],
+        ['Memory products', t.products.map((e) => `${t.ranked ? `<td>${e.rank ?? '–'}</td>` : ''}${label(e, ran(e))}${score(e)}`)],
         ['For comparison', plain.map((cells) => (t.ranked ? `<td></td>${cells}` : cells))],
       ], 'Scores', t.ranked ? 'scores ranked' : 'scores')}
       ${note(`Out of 100, with the 95% range below. ${reading}`)}

@@ -4,7 +4,36 @@ RippleScore is the mean of five scores out of 100: the changed fact itself, fact
 
 Dataset v0.3.
 
-**No product is ranked yet.** A ranking needs complete runs on the `long` split of the current dataset.
+## Ranking: long split, answered by openrouter:deepseek/deepseek-v4.1-flash-1214
+
+72 scenarios, 559 questions, conversations of about 3,201 tokens. A system may show the reader at most 1,000 tokens of memory. Rank is 1 plus the number of products that score clearly higher (95% interval of the paired difference excludes 0), so products the data can't tell apart share a rank.
+
+**One product has a complete run, so there is no rank yet.**
+
+| Rank | System | Type | RippleScore | Changed | Follows | Now unknown | Unrelated | Called off | Stale answers |
+|---|---|---|---|---|---|---|---|---|---|
+| – | Letta V1 server | self-hosted | **83.2** (78.3–88.1) | 88.9 | 60.9 | 66.0 | 100.0 | 100.0 | 12.2 |
+
+For reference:
+
+| System | Type | RippleScore | Changed | Follows | Now unknown | Unrelated | Called off | Stale answers |
+|---|---|---|---|---|---|---|---|---|
+| Remembers everything it was told, works out nothing | reference | **60.0** | – | – | – | – | – | – |
+| Never updates anything | reference | **45.0** | – | – | – | – | – | – |
+| Answers "unknown" to every fact that depends on the change, or guesses between options | reference | **69.8** | – | – | – | – | – | – |
+| Always answers "unknown" | reference | **20.0** | – | – | – | – | – | – |
+
+What ran:
+
+| System | Version | Its own LLM | Runs | Score of each run |
+|---|---|---|---|---|
+| Letta V1 server | letta 0.16.8, letta-client 1.12.1 | openrouter:deepseek/deepseek-v4.1-flash-1214 | 1 | [83.2](https://github.com/James-Software/RippleBench/actions/runs/52460550523) |
+
+Cost and speed (medians; cost is the memory system's own LLM calls):
+
+| System | Memory shown (tokens) | Share of conversation | Search (s) | Storing a story (s) | LLM cost per story |
+|---|---|---|---|---|---|
+| Letta V1 server | 945 | 29% | 0.14 | 378.1 | $0.024 |
 
 ## Retrieval only (no reader)
 

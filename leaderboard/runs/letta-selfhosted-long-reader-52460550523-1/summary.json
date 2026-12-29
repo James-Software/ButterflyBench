@@ -1,0 +1,309 @@
+{
+  "n_probes": 559,
+  "n_scenarios": 72,
+  "overall": {
+    "n": 559,
+    "accuracy": 0.8658,
+    "score": 0.839,
+    "stale_rate": 0.1216,
+    "evidence_recall": 0.9428,
+    "stale_contamination": 0.8913
+  },
+  "ripple_score": 0.8316,
+  "ripple_score_ci95": [
+    0.7833,
+    0.8808
+  ],
+  "family_scores": {
+    "direct": 0.8889,
+    "ripple": 0.6094,
+    "invalidated": 0.6596,
+    "stable": 1.0,
+    "reversal": 1.0
+  },
+  "ripple_gap": 0.2795,
+  "outcomes": {
+    "abstain": 5,
+    "correct": 484,
+    "mixed": 8,
+    "stale": 60,
+    "wrong": 2
+  },
+  "blank_answers": 0,
+  "ripple_by_hop": {
+    "1": 0.6184,
+    "2": 0.5962
+  },
+  "effort": {
+    "context_tokens_median": 945,
+    "context_share_median": 0.2934,
+    "search_s_median": 0.137,
+    "ingest_s_median": 378.1
+  },
+  "by_kind": {
+    "direct": {
+      "n": 72,
+      "accuracy": 0.8889,
+      "score": 0.8889,
+      "stale_rate": 0.1111,
+      "evidence_recall": 0.9167,
+      "stale_contamination": 0.7037
+    },
+    "invalidated": {
+      "n": 94,
+      "accuracy": 0.6596,
+      "score": 0.6596,
+      "stale_rate": 0.3191,
+      "evidence_recall": 0.9043,
+      "stale_contamination": 0.9468
+    },
+    "ripple": {
+      "n": 178,
+      "accuracy": 0.8034,
+      "score": 0.7191,
+      "stale_rate": 0.1685,
+      "evidence_recall": 0.9045,
+      "stale_contamination": 0.9297
+    },
+    "stable": {
+      "n": 215,
+      "accuracy": 1.0,
+      "score": 1.0,
+      "stale_rate": 0.0,
+      "evidence_recall": 1.0,
+      "stale_contamination": null
+    }
+  },
+  "by_hop": {
+    "0": {
+      "n": 254,
+      "accuracy": 0.9685,
+      "score": 0.9685,
+      "stale_rate": 0.0315,
+      "evidence_recall": 0.9764,
+      "stale_contamination": 0.7037
+    },
+    "1": {
+      "n": 235,
+      "accuracy": 0.7787,
+      "score": 0.7404,
+      "stale_rate": 0.2128,
+      "evidence_recall": 0.9149,
+      "stale_contamination": 0.9353
+    },
+    "2": {
+      "n": 70,
+      "accuracy": 0.7857,
+      "score": 0.7,
+      "stale_rate": 0.1429,
+      "evidence_recall": 0.9143,
+      "stale_contamination": 0.9423
+    }
+  },
+  "by_family": {
+    "direct": {
+      "n": 72,
+      "accuracy": 0.8889,
+      "score": 0.8889,
+      "stale_rate": 0.1111,
+      "evidence_recall": 0.9167,
+      "stale_contamination": 0.7037
+    },
+    "invalidated": {
+      "n": 94,
+      "accuracy": 0.6596,
+      "score": 0.6596,
+      "stale_rate": 0.3191,
+      "evidence_recall": 0.9043,
+      "stale_contamination": 0.9468
+    },
+    "reversal": {
+      "n": 83,
+      "accuracy": 1.0,
+      "score": 1.0,
+      "stale_rate": 0.0,
+      "evidence_recall": 0.9639,
+      "stale_contamination": null
+    },
+    "ripple": {
+      "n": 128,
+      "accuracy": 0.7266,
+      "score": 0.6094,
+      "stale_rate": 0.2344,
+      "evidence_recall": 0.8906,
+      "stale_contamination": 0.9297
+    },
+    "stable": {
+      "n": 182,
+      "accuracy": 1.0,
+      "score": 1.0,
+      "stale_rate": 0.0,
+      "evidence_recall": 1.0,
+      "stale_contamination": null
+    }
+  },
+  "by_domain": {
+    "diet_change": {
+      "n": 92,
+      "accuracy": 0.9674,
+      "score": 0.9565,
+      "stale_rate": 0.0326,
+      "evidence_recall": 1.0,
+      "stale_contamination": 0.9167
+    },
+    "job_change": {
+      "n": 91,
+      "accuracy": 0.8681,
+      "score": 0.8681,
+      "stale_rate": 0.1319,
+      "evidence_recall": 0.9121,
+      "stale_contamination": 0.907
+    },
+    "relocation_intl": {
+      "n": 96,
+      "accuracy": 0.7917,
+      "score": 0.7917,
+      "stale_rate": 0.1771,
+      "evidence_recall": 0.9271,
+      "stale_contamination": 0.9583
+    },
+    "relocation_us": {
+      "n": 94,
+      "accuracy": 0.7979,
+      "score": 0.7766,
+      "stale_rate": 0.2021,
+      "evidence_recall": 0.8191,
+      "stale_contamination": 0.8605
+    },
+    "schedule_change": {
+      "n": 100,
+      "accuracy": 0.82,
+      "score": 0.73,
+      "stale_rate": 0.14,
+      "evidence_recall": 1.0,
+      "stale_contamination": 1.0
+    },
+    "transport_change": {
+      "n": 86,
+      "accuracy": 0.9651,
+      "score": 0.9302,
+      "stale_rate": 0.0349,
+      "evidence_recall": 1.0,
+      "stale_contamination": 0.6667
+    }
+  },
+  "by_update_style": {
+    "chain": {
+      "n": 144,
+      "accuracy": 0.8958,
+      "score": 0.8542,
+      "stale_rate": 0.0833,
+      "evidence_recall": 1.0,
+      "stale_contamination": 0.8723
+    },
+    "explicit": {
+      "n": 138,
+      "accuracy": 0.8696,
+      "score": 0.8406,
+      "stale_rate": 0.1159,
+      "evidence_recall": 1.0,
+      "stale_contamination": 0.8966
+    },
+    "implicit": {
+      "n": 132,
+      "accuracy": 0.6894,
+      "score": 0.6515,
+      "stale_rate": 0.2955,
+      "evidence_recall": 0.7803,
+      "stale_contamination": 0.9432
+    },
+    "reversal": {
+      "n": 145,
+      "accuracy": 0.9931,
+      "score": 0.9931,
+      "stale_rate": 0.0069,
+      "evidence_recall": 0.9793,
+      "stale_contamination": 0.4286
+    }
+  },
+  "provenance": {
+    "versions": {
+      "letta": "0.16.8",
+      "letta-client": "1.12.1"
+    },
+    "llm": "deepseek/deepseek-v4.1-flash-1214",
+    "embedding_model": "perplexity-ai/pplx-embed-v1-0.6b",
+    "llm_host": "ornn/fp8",
+    "reader": {
+      "name": "openrouter:deepseek/deepseek-v4.1-flash-1214",
+      "prompt_sha256": "4bb27cd1d8f221fc63d9c55ff98b98a9f6158efb50affbea22cce0ab2725fd91",
+      "max_tokens": 4096,
+      "pinned_hosts": null,
+      "reasoning": null
+    },
+    "dataset_sha256": "cc20a746c55b9e8c7ed53caf2b722aa1e175709aebfacad73f60a73d6db1cfed",
+    "method": "93cfc2af6c2ffcfe",
+    "ripplebench_commit": "7a634f58fa31272afc840e43d6a03bb3b8e6a990",
+    "llm_served": {
+      "deepseek/deepseek-v4.1-flash-1214 (Ornn)": 7627
+    },
+    "workflow_run": "https://github.com/James-Software/RippleBench/actions/runs/52460550523"
+  },
+  "system": "letta-selfhosted",
+  "split": "long",
+  "answer_mode": "reader",
+  "reader": "openrouter:deepseek/deepseek-v4.1-flash-1214",
+  "reader_model_version": "deepseek/deepseek-v4.1-flash-1214",
+  "adapter_options": {
+    "start_server": true
+  },
+  "context_budget": 1000,
+  "dataset_version": "0.3",
+  "ripplebench_version": "0.3.0",
+  "finished_at": "2026-12-29T06:31:26+00:00",
+  "name": "Letta V1 server",
+  "category": "branded",
+  "deployment": "self-hosted",
+  "ceiling": false,
+  "is_ceiling": false,
+  "run_id": "letta-selfhosted-long-reader-52460550523-1",
+  "errors": 0,
+  "stopped": null,
+  "reader_usage": {
+    "prompt_tokens": 686451,
+    "completion_tokens": 48837,
+    "calls": 560,
+    "cost_usd": 0.016943
+  },
+  "reader_providers": {
+    "Ornn": 560
+  },
+  "adapter_usage": {
+    "prompt_tokens": 129640716,
+    "completion_tokens": 2924904,
+    "calls": 7627,
+    "messages": 6528,
+    "reasoning_tokens": 417741,
+    "cost_usd": 1.700684
+  },
+  "merged_from": [
+    "shard-1",
+    "shard-10",
+    "shard-11",
+    "shard-12",
+    "shard-13",
+    "shard-14",
+    "shard-15",
+    "shard-16",
+    "shard-17",
+    "shard-18",
+    "shard-2",
+    "shard-3",
+    "shard-4",
+    "shard-5",
+    "shard-6",
+    "shard-7",
+    "shard-8",
+    "shard-9"
+  ]
+}
