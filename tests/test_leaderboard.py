@@ -9,7 +9,7 @@ import pytest
 
 from ripplebench.cli import main as cli_main
 from ripplebench.floors import oracle, records_for, root_only
-from ripplebench.leaderboard import MEMORY_LLM, board_json, build_board, collect, render
+from ripplebench.leaderboard import MEMORY_HOST, MEMORY_LLM, board_json, build_board, collect, render
 from ripplebench.runner import _write_records, tag_summary
 from ripplebench.schema import DEFAULT_DATA, SCHEMA_VERSION, load_split
 from ripplebench.scoring import summarize
@@ -20,7 +20,7 @@ QUESTIONS = sum(len(s.probes) for s in load_split(DEFAULT_DATA, "long"))
 
 
 def _ran(**over):
-    return {"versions": {"product": "1.0"}, "llm": MEMORY_LLM, "method": "m1", **over}
+    return {"versions": {"product": "1.0"}, "llm": MEMORY_LLM, "llm_host": MEMORY_HOST, "method": "m1", **over}
 
 
 def _publish(runs, system, split, strategy, run_id=None, keep=None, **over):
@@ -91,6 +91,8 @@ def test_short_conversations_are_never_ranked(tmp_path):
         ({"provenance": None}, "doesn't record which version ran"),
         ({"provenance": _ran(dataset_sha256="0" * 64)}, "run on different story files"),
         ({"provenance": _ran(llm="openrouter:some/other-model")}, "its memory ran on openrouter:some/other-model"),
+        ({"provenance": _ran(llm_host="other/fp4")}, "its LLM was served by other/fp4"),
+        ({"provenance": _ran(llm_host=None)}, "its LLM was served by any host"),
     ],
 )
 def test_runs_that_cannot_be_compared_are_listed_with_the_reason(tmp_path, change, why):

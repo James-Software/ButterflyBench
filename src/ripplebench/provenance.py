@@ -79,12 +79,12 @@ def workflow_run() -> str | None:
 
 def method_fingerprint(adapter) -> str:
     """Changes when the code that drives the product changes: its adapter, what
-    self-hosted adapters share, the reader and the runner. Runs with the same
+    self-hosted adapters share, the reader, the relay and the runner. Runs with the same
     product versions but different driving code are not repeats of each other."""
-    from ripplebench import readers, runner
+    from ripplebench import readers, relay, runner
     from ripplebench.adapters import base, selfhosted
 
-    modules = [inspect.getmodule(type(adapter)), base, selfhosted, readers, runner]
+    modules = [inspect.getmodule(type(adapter)), base, selfhosted, readers, relay, runner]
     return sha256("\n".join(inspect.getsource(m) for m in modules))[:16]
 
 
@@ -102,9 +102,14 @@ def describe_reader(reader) -> dict | None:
     }
 
 
-def describe_run(adapter, reader=None, dataset_sha256: str | None = None) -> dict:
+def describe_run(adapter, reader=None, dataset_sha256: str | None = None, relay=None) -> dict:
+    from ripplebench.relay import MEMORY_MODEL
+
+    about = adapter.describe()
+    pinned = relay is not None and str(about.get("llm") or "").endswith(MEMORY_MODEL)
     return {
-        **adapter.describe(),
+        **about,
+        "llm_host": relay.host if pinned else None,
         "reader": describe_reader(reader),
         "dataset_sha256": dataset_sha256,
         "method": method_fingerprint(adapter),
@@ -114,16 +119,20 @@ def describe_run(adapter, reader=None, dataset_sha256: str | None = None) -> dic
 
 
 def merge(parts: list[dict]) -> dict | None:
-    """One description for several shards of a run. Their served models add up;
-    everything else has to be the same, or they weren't one run."""
+    """One description for several parts of a run: its shards, or the workflow
+    runs it was carried on in. Their served models add up and the addresses of
+    their logs are listed; everything else has to be the same, or they weren't
+    one run."""
     parts = [p for p in parts if p]
     if not parts:
         return None
     served: Counter = Counter()
     for p in parts:
         served.update(p.get("llm_served") or {})
-    fixed = [{k: v for k, v in p.items() if k != "llm_served"} for p in parts]
+    logs = list(dict.fromkeys(log for p in parts for log in p.get("workflow_runs") or [p.get("workflow_run")] if log))
+    fixed = [{k: v for k, v in p.items() if k not in ("llm_served", "workflow_run", "workflow_runs")} for p in parts]
     differ = sorted(k for k in fixed[0] if any(p.get(k) != fixed[0][k] for p in fixed[1:]))
     if differ:
         raise Changed(f"its parts differ in {', '.join(differ)}")
-    return {**fixed[0], "llm_served": dict(served)}
+    return {**fixed[0], "llm_served": dict(served), "workflow_run": logs[-1] if logs else None,
+            **({"workflow_runs": logs} if len(logs) > 1 else {})}

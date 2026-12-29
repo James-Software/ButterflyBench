@@ -197,9 +197,9 @@ class Mem0Adapter(MemoryAdapter):
     def oss_config(self, root: str) -> dict:
         """The ``Memory.from_config`` dict (public so tests can check it)."""
         from ripplebench.adapters.selfhosted import (  # noqa: PLC0415
-            OPENROUTER_ENDPOINT,
             UsageCounter,
             embedding_dims,
+            openrouter_url,
         )
 
         counter = UsageCounter.into(self)  # counts straight into self.usage
@@ -212,7 +212,7 @@ class Mem0Adapter(MemoryAdapter):
             llm_cfg.update(
                 model=self.llm,
                 api_key=os.environ["OPENROUTER_API_KEY"],
-                openrouter_base_url=OPENROUTER_ENDPOINT,
+                openrouter_base_url=openrouter_url(),
             )
         if self.options.get("max_tokens"):
             llm_cfg["max_tokens"] = int(self.options["max_tokens"])

@@ -15,12 +15,16 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
 from ripplebench import provenance
 from ripplebench.adapters import ADAPTERS, AdapterUnavailable, get_adapter
+from ripplebench.relay import MEMORY_HOST, MEMORY_MODEL
 from ripplebench.schema import DEFAULT_DATA
+
+STOPPED_EARLY = 3  # exit code of a run that saved its finished stories and can be carried on
 
 
 def _parse_options(pairs: list[str]) -> dict:
@@ -37,8 +41,7 @@ def _parse_options(pairs: list[str]) -> dict:
 
 
 def cmd_run(args) -> int:
-    from ripplebench.readers import get_reader
-    from ripplebench.runner import DEFAULT_CONTEXT_BUDGETS, RunConfig, default_run_id, run_benchmark
+    from ripplebench.relay import Relay
     from ripplebench.schema import fingerprint, load_split
 
     scenarios = load_split(args.data, args.split)
@@ -56,6 +59,17 @@ def cmd_run(args) -> int:
     if not scenarios:
         print("no scenarios selected", file=sys.stderr)
         return 2
+
+    if not os.environ.get("OPENROUTER_API_KEY"):
+        return _run(args, scenarios, dataset_sha256, None)
+    host = None if args.llm_host == "any" else args.llm_host
+    with Relay(host, args.max_cost) as relay:
+        return _run(args, scenarios, dataset_sha256, relay)
+
+
+def _run(args, scenarios, dataset_sha256, relay) -> int:
+    from ripplebench.readers import get_reader
+    from ripplebench.runner import DEFAULT_CONTEXT_BUDGETS, RunConfig, default_run_id, run_benchmark
 
     reader = None
     reader_name = "none"
@@ -82,10 +96,11 @@ def cmd_run(args) -> int:
                         else args.context_budget or None),
         dataset_sha256=dataset_sha256,
         max_cost_usd=args.max_cost,
+        max_minutes=args.max_minutes,
     )
     print(f"RippleBench: {args.system} on {len(scenarios)} {args.split} scenarios ({args.answer_mode}); run {run_id}")
     try:
-        summary = run_benchmark(adapter, scenarios, config, reader=reader, out_dir=args.out)
+        summary = run_benchmark(adapter, scenarios, config, reader=reader, out_dir=args.out, relay=relay)
     except AdapterUnavailable as exc:
         print(f"adapter unavailable: {exc}", file=sys.stderr)
         return 2
@@ -93,6 +108,10 @@ def cmd_run(args) -> int:
         print(f"can't continue run {run_id}: {exc}; start a new one", file=sys.stderr)
         return 2
     _print_summary(summary)
+    if summary.get("stopped"):
+        print(f"\nStopped early: {summary['stopped']}. {summary['n_scenarios']} of {len(scenarios)} stories are saved; "
+              f"run the same command with --run-id {run_id} to carry on.", file=sys.stderr)
+        return STOPPED_EARLY
     return 0
 
 
@@ -239,7 +258,10 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--context-budget", type=int, default=None,
                    help="tokens of memory the reader may see (default: 1000 on the long split, else no limit; 0 = no limit)")
     r.add_argument("--max-cost", type=float, default=None,
-                   help="stop starting new stories once this many dollars were spent on LLM calls")
+                   help="stop once this many dollars were spent on LLM calls; the finished stories are kept")
+    r.add_argument("--max-minutes", type=float, default=None, help="start no new story after this many minutes")
+    r.add_argument("--llm-host", default=MEMORY_HOST,
+                   help=f"OpenRouter host that serves {MEMORY_MODEL}, or \"any\" (default: %(default)s, which the ranking needs)")
     r.add_argument("--shard", default=None, help="run every n-th scenario, as i/n (for parallel jobs)")
     r.add_argument("--domain", action="append", help="only these domains (repeatable)")
     r.add_argument("--run-id", default=None, help="reuse to resume a run")

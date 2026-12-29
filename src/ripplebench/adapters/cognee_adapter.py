@@ -87,6 +87,7 @@ from ripplebench.adapters.base import (
     MemoryAdapter,
     RetrievalResult,
 )
+from ripplebench.relay import openrouter_url
 from ripplebench.schema import Scenario, Session
 
 MAX_CONTEXT_CHARS = 4000
@@ -133,7 +134,6 @@ def _texts_from_result(entry) -> list[str]:
     return []
 
 
-OPENROUTER_ENDPOINT = "https://openrouter.ai/api/v1"
 LOCAL_EMBEDDINGS = {
     "EMBEDDING_PROVIDER": "fastembed",
     "EMBEDDING_MODEL": "perplexity-ai/pplx-embed-v1-0.6b",
@@ -163,7 +163,7 @@ def configure_openrouter_env(slug: str, environ=os.environ) -> None:
     """
     environ["LLM_PROVIDER"] = "custom"
     environ["LLM_MODEL"] = f"openrouter/{slug}"
-    environ["LLM_ENDPOINT"] = OPENROUTER_ENDPOINT
+    environ["LLM_ENDPOINT"] = openrouter_url(environ)
     environ["LLM_API_KEY"] = environ["OPENROUTER_API_KEY"]
     pin_local_embeddings(environ)
 

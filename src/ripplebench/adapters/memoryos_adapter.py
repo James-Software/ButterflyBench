@@ -363,9 +363,9 @@ class MemoryOSAdapter(MemoryAdapter):
     def __init__(self, **options):
         super().__init__(**options)
         from ripplebench.adapters.selfhosted import (  # noqa: PLC0415
-            OPENROUTER_ENDPOINT,
             PPLX_EMBED_MODEL,
             UsageCounter,
+            openrouter_url,
             resolve_llm,
         )
 
@@ -385,7 +385,7 @@ class MemoryOSAdapter(MemoryAdapter):
         self.min_max_tokens = int(options.get("min_max_tokens", 4096))
         self.verbose = bool(options.get("verbose", False))
         self.embedding_model = options.get("embedding_model") or PPLX_EMBED_MODEL
-        self.base_url = options.get("openrouter_base_url") or OPENROUTER_ENDPOINT
+        self.base_url = options.get("openrouter_base_url") or openrouter_url()
         if min(self.short_term_capacity, self.retrieval_queue_capacity, self.top_k_knowledge,
                self.top_k_sessions, 1 if self.top_k is None else self.top_k) < 1:
             raise ValueError("memoryos capacities and top_k values must be at least 1")

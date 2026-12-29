@@ -96,10 +96,10 @@ A stale value the answer explicitly rejects doesn't count against it: "Pacific n
 - Sessions are ingested in date order with their dates included, so systems that use time can.
 - Adapters wait for asynchronous ingestion to finish before questions are asked.
 - Search types are pinned (for example Cognee `GRAPH_COMPLETION` with `auto_route=False`) so runs are reproducible.
-- Every run saves its `provenance`: product version, LLM and the hosts that served it, embedding model, reader settings and prompt hash, story-file hash, a hash of the driving code, and the repo commit. A run can't be resumed or merged across a change in any of these. `environment.json` lists every installed package.
-- OpenRouter serves one model from many hosts, at different precisions. The hosts that answered are recorded, not controlled, for the product's own calls; `RIPPLEBENCH_READER_PROVIDER` pins them for the reader.
+- Every run saves its `provenance`: product version, LLM, the host it was pinned to and the hosts that served it, embedding model, reader settings and prompt hash, story-file hash, a hash of the driving code, and the repo commit. A run can't be resumed or merged across a change in any of these. `environment.json` lists every installed package.
+- OpenRouter serves one model from many hosts, at different precisions. Every product's calls and the reader's go to the same one (`MEMORY_HOST` in `src/ripplebench/relay.py`), and a run on another host is not compared. The hosts that answered are recorded as well.
 - Every system, plain methods included, may return up to 4,000 characters per question.
-- A scenario that fails (a rate limit, a crash) is tried once more at the end of the run. Scenarios that still fail are counted, and the run is not compared.
+- A scenario that fails (a crash, or an LLM call that never came through) is tried once more at the end of the run. Scenarios that still fail are counted, and the run is not compared.
 - Records keep everything the reader saw, so `ripplebench reanswer` can put the same memory in front of another reader. Published runs keep every answer without the retrieved text.
 - `long` is built from test scenarios. Tune adapters on `mini` and `dev`.
 

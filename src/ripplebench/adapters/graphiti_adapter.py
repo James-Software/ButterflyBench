@@ -247,9 +247,9 @@ class GraphitiAdapter(MemoryAdapter):
         """The raw ``AsyncOpenAI`` for OpenRouter (tests replace this)."""
         from openai import AsyncOpenAI  # noqa: PLC0415
 
-        from ripplebench.adapters.selfhosted import OPENROUTER_ENDPOINT  # noqa: PLC0415
+        from ripplebench.adapters.selfhosted import openrouter_url  # noqa: PLC0415
 
-        return AsyncOpenAI(api_key=os.environ["OPENROUTER_API_KEY"], base_url=OPENROUTER_ENDPOINT)
+        return AsyncOpenAI(api_key=os.environ["OPENROUTER_API_KEY"], base_url=openrouter_url())
 
     def _embed_fn(self):
         """``list[str] -> list[vector]`` (tests replace this)."""
@@ -289,11 +289,11 @@ class GraphitiAdapter(MemoryAdapter):
 
         counter = UsageCounter.into(self)  # counts straight into self.usage
         client = CountingOpenAI(self._openai_client(), counter)
-        from ripplebench.adapters.selfhosted import OPENROUTER_ENDPOINT  # noqa: PLC0415
+        from ripplebench.adapters.selfhosted import openrouter_url  # noqa: PLC0415
 
         config = g["LLMConfig"](
             api_key=os.environ["OPENROUTER_API_KEY"],
-            base_url=OPENROUTER_ENDPOINT,
+            base_url=openrouter_url(),
             model=self.llm,
             small_model=self.llm,
         )

@@ -4,6 +4,9 @@ name: Benchmark
 # Keys come from repository secrets (Settings -> Secrets and variables -> Actions).
 # Large runs: set "shards" to split the scenarios across parallel jobs; a final
 # job merges them into one result.
+# A run that stops early (no credits, the spending limit, the time) keeps its
+# finished stories. Start the workflow again with the same inputs and its number
+# in "resume" to carry on, on the code it was started with.
 
 on:
   workflow_dispatch:
@@ -52,9 +55,14 @@ on:
         description: "Spending limit in dollars for this workflow run, shared equally between its jobs (blank for none)"
         required: false
         default: ""
+      resume:
+        description: "Number of an earlier run to carry on, from its address (.../actions/runs/<number>)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
+  actions: read # the saved stories of an earlier run
 
 jobs:
   plan:
@@ -62,7 +70,25 @@ jobs:
     outputs:
       shards: ${{ steps.p.outputs.shards }}
       repeats: ${{ steps.p.outputs.repeats }}
+      commit: ${{ steps.code.outputs.commit }}
     steps:
+      - id: code
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESUME: ${{ inputs.resume }}
+        run: |
+          commit="$GITHUB_SHA"
+          if [ -n "$RESUME" ]; then
+            # The first job of that run says which commit it ran, also when it was itself carried on.
+            gh run download "$RESUME" -R "$GITHUB_REPOSITORY" -n code -D code
+            commit=$(cat code/commit)
+          fi
+          mkdir -p code && echo "$commit" > code/commit
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: code
+          path: code/
       - id: p
         env:
           SHARDS: ${{ inputs.shards }}
@@ -114,6 +140,8 @@ jobs:
       JOBS: ${{ strategy.job-total }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -151,11 +179,22 @@ jobs:
               echo "LETTA_PG_URI=postgresql://letta:letta@localhost:5432/letta" >> "$GITHUB_ENV" ;;
             *) pip install -e . ;;
           esac
+      - name: Saved stories of the earlier run
+        if: inputs.resume != ''
+        uses: actions/download-artifact@v4
+        with:
+          pattern: repeat-${{ matrix.repeat }}-shard-${{ matrix.shard }}
+          merge-multiple: true
+          path: results/
+          run-id: ${{ inputs.resume }}
+          github-token: ${{ github.token }}
       - name: Run
+        # Ends before the job does, so that what is finished can still be saved.
+        timeout-minutes: 325
         run: |
           SHARDS=$(python3 -c 'import json, os; print(len(json.loads(os.environ["SHARDS"])))')
           args=(run --system "$INPUT_SYSTEM" --split "$INPUT_SPLIT" --answer-mode "$INPUT_MODE"
-                --run-id "shard-$SHARD" --shard "$SHARD/$SHARDS")
+                --run-id "shard-$SHARD" --shard "$SHARD/$SHARDS" --max-minutes 270)
           if [ "$INPUT_MODE" = "reader" ]; then args+=(--reader "$INPUT_READER"); fi
           if [ -n "$INPUT_MAX_COST" ]; then args+=(--max-cost "$(python3 -c 'import os; print(float(os.environ["INPUT_MAX_COST"]) / int(os.environ["JOBS"]))')"); fi
           if [ -n "$INPUT_LIMIT" ]; then args+=(--limit "$INPUT_LIMIT"); fi
@@ -175,13 +214,15 @@ jobs:
           path: results/
 
   combine:
-    needs: run
+    needs: [plan, run]
     if: always()
     runs-on: ubuntu-latest
     env:
       RUN_ID: ${{ inputs.system }}-${{ inputs.split }}-${{ inputs.answer_mode }}-${{ github.run_id }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -207,6 +248,17 @@ jobs:
       - name: Leaderboard for this run
         if: always()
         run: mkdir -p results && ripplebench leaderboard results --out results/LEADERBOARD.md && cat results/LEADERBOARD.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Say how to carry on
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib
+          for f in sorted(pathlib.Path("results").glob("*/summary.json")):
+              s = json.loads(f.read_text())
+              if s.get("stopped"):
+                  print(f"::warning::{f.parent.name} stopped early: {s['stopped']}. {s['n_scenarios']} stories are saved, "
+                        f"{s['errors']} are left. Start this workflow again with the same inputs and resume={os.environ['GITHUB_RUN_ID']}.")
+          PY
       - name: Print summary
         if: always()
         run: for f in results/*/summary.json; do [ -f "$f" ] && { echo "== $f"; cat "$f"; echo; }; done; true

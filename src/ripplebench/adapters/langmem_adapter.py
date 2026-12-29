@@ -175,9 +175,9 @@ class LangMemAdapter(MemoryAdapter):
     # ---- plumbing ------------------------------------------------------
     def _llm_base_url(self) -> str:
         """OpenAI-compatible endpoint for the chat model (tests replace this)."""
-        from ripplebench.adapters.selfhosted import OPENROUTER_ENDPOINT  # noqa: PLC0415
+        from ripplebench.adapters.selfhosted import openrouter_url  # noqa: PLC0415
 
-        return OPENROUTER_ENDPOINT
+        return openrouter_url()
 
     def _embed_fn(self):
         """``list[str] -> list[vector]`` (tests replace this)."""

@@ -31,6 +31,8 @@ import urllib.request
 from abc import ABC, abstractmethod
 from typing import Callable
 
+from ripplebench.relay import OPENROUTER_URL
+
 DEFAULT_READER = "openai:gpt-6-luna"
 DEFAULT_MAX_TOKENS = 4096
 MAX_TOKENS_CEILING = 16384
@@ -196,7 +198,7 @@ class OpenRouterReader(OpenAIReader):
         key = os.environ.get("OPENROUTER_API_KEY")
         if not key:
             raise RuntimeError("openrouter reader needs OPENROUTER_API_KEY")
-        return key, "https://openrouter.ai/api/v1"
+        return key, os.environ.get("RIPPLEBENCH_READER_BASE_URL") or OPENROUTER_URL
 
     def _extra(self) -> dict:
         extra: dict = {}

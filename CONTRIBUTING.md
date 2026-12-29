@@ -8,7 +8,7 @@ To get a product ranked or rerun, open an issue with the adapter's name, the pro
 
 - covers all of `long` with the default 1,000-token memory budget;
 - uses the current release of the product;
-- for a self-hosted product, uses the benchmark's LLM (`MEMORY_LLM` in `src/ripplebench/leaderboard.py`) and embedding model;
+- for a self-hosted product, uses the benchmark's LLM and host (`MEMORY_MODEL` and `MEMORY_HOST` in `src/ripplebench/relay.py`) and embedding model;
 - stays on the board, whatever it scores, until a newer version of the product is run. Repeats are averaged and none is left out.
 
 The leaderboard checks these from what each run recorded, and lists a run that breaks one with the reason.

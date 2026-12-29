@@ -422,7 +422,7 @@ class LettaAdapter(MemoryAdapter):
             self.embedding = options.get("embedding", DEFAULT_EMBEDDING)
             return
 
-        from ripplebench.adapters.selfhosted import OPENROUTER_ENDPOINT, PPLX_EMBED_MODEL, resolve_llm  # noqa: PLC0415
+        from ripplebench.adapters.selfhosted import PPLX_EMBED_MODEL, openrouter_url, resolve_llm  # noqa: PLC0415
 
         self.required_env = ()
         self.llm = resolve_llm(options, self.name)
@@ -439,7 +439,7 @@ class LettaAdapter(MemoryAdapter):
         self.context_window = int(options.get("context_window", DEFAULT_CONTEXT_WINDOW))
         self.temperature = float(options["temperature"]) if options.get("temperature") is not None else None
         self.max_tokens = int(options["max_tokens"]) if options.get("max_tokens") else None
-        self.openrouter_base_url = options.get("openrouter_base_url") or OPENROUTER_ENDPOINT
+        self.openrouter_base_url = options.get("openrouter_base_url") or openrouter_url()
         self.embedding_model = options.get("embedding_model") or PPLX_EMBED_MODEL
         self.embedding_endpoint = options.get("embedding_endpoint")
         self.embedding_dim = int(options["embedding_dim"]) if options.get("embedding_dim") else None

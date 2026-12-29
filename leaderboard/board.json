@@ -1,6 +1,7 @@
 {
  "dataset_version": "0.3",
  "memory_llm": "openrouter:deepseek/deepseek-v4.1-flash-1214",
+ "memory_host": "ornn/fp8",
  "memory_budget": 1000,
  "max_blank_share": 0.01,
  "bootstrap_samples": 2000,

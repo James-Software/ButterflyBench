@@ -350,9 +350,9 @@ class AMemAdapter(MemoryAdapter):
         """The raw sync ``OpenAI`` client for OpenRouter (tests replace this)."""
         from openai import OpenAI  # noqa: PLC0415
 
-        from ripplebench.adapters.selfhosted import OPENROUTER_ENDPOINT  # noqa: PLC0415
+        from ripplebench.adapters.selfhosted import openrouter_url  # noqa: PLC0415
 
-        return OpenAI(api_key=os.environ["OPENROUTER_API_KEY"], base_url=OPENROUTER_ENDPOINT)
+        return OpenAI(api_key=os.environ["OPENROUTER_API_KEY"], base_url=openrouter_url())
 
     def _embed_fn(self):
         """``list[str] -> list[vector]`` (tests replace this)."""

@@ -30,6 +30,7 @@ from collections import Counter
 from pathlib import Path
 
 from ripplebench.readers import SYSTEM_PROMPT
+from ripplebench.relay import MEMORY_HOST, MEMORY_MODEL
 from ripplebench.runner import ANSWERS, CHARS_PER_TOKEN, DEFAULT_CONTEXT_BUDGETS, MEMORY_BUDGET, RECORDS, load_records
 from ripplebench.schema import DEFAULT_DATA, SCHEMA_VERSION, SPLITS, fingerprint, load_split
 from ripplebench.scoring import BOOTSTRAP_ITERS, FAMILIES, bootstrap_ci, effort, family, paired_difference
@@ -48,8 +49,9 @@ CEILINGS = {"full-context"}
 HOSTED = {"mem0", "zep", "letta"}
 
 # The LLM that self-hosted products run on, so that they differ only in how they
-# remember. A dated model, because an undated name can change underneath a run.
-MEMORY_LLM = "openrouter:deepseek/deepseek-v4.1-flash-1214"
+# remember. A dated model, because an undated name can change underneath a run,
+# on one host (MEMORY_HOST), because hosts run it at different precisions.
+MEMORY_LLM = f"openrouter:{MEMORY_MODEL}"
 MAX_BLANK_SHARE = 0.01  # a run with more blank answers than this says too little about its memory
 SPLIT_ORDER = ("long", "test", "all", "handwritten", "dev", "mini")
 FAMILY_LABELS = {"direct": "Changed", "ripple": "Follows", "invalidated": "Now unknown", "stable": "Unrelated",
@@ -206,6 +208,8 @@ def problems(s: dict, facts: dict) -> list[str]:
             out.append("doesn't record which version ran")
         if kind(s) == "self-hosted" and _llm(s) not in (None, MEMORY_LLM):
             out.append(f"its memory ran on {_llm(s)}, not {MEMORY_LLM}")
+        elif kind(s) == "self-hosted" and _llm(s) and ran.get("llm_host") != MEMORY_HOST:
+            out.append(f"its LLM was served by {ran.get('llm_host') or 'any host'}, not {MEMORY_HOST}")
     blanks = s.get("blank_answers") or 0
     if blanks > MAX_BLANK_SHARE * (s.get("n_probes") or 1):
         out.append(f"{blanks} of {s['n_probes']} answers came back blank")
@@ -217,7 +221,7 @@ def problems(s: dict, facts: dict) -> list[str]:
 def _same_setup(s: dict) -> tuple:
     """What has to match for two runs of one system variant to be repeats."""
     ran = s.get("provenance") or {}
-    return (json.dumps(ran.get("versions") or {}, sort_keys=True), ran.get("method"), _llm(s), bool(s.get("cannot_run")))
+    return (json.dumps(ran.get("versions") or {}, sort_keys=True), ran.get("method"), _llm(s), ran.get("llm_host"), bool(s.get("cannot_run")))
 
 
 def _latest(runs: list[dict]) -> tuple[list[dict], list[dict]]:
@@ -319,7 +323,7 @@ def build_board(runs: list[dict], data: str | Path = DEFAULT_DATA) -> dict:
 
     excluded.sort(key=lambda x: (order(x[0]["split"]), not _answered(x[0]), -(x[0].get("ripple_score") or 0), x[0]["run_id"]))
     return {
-        "dataset_version": SCHEMA_VERSION, "memory_llm": MEMORY_LLM, "memory_budget": MEMORY_BUDGET, "max_blank_share": MAX_BLANK_SHARE,
+        "dataset_version": SCHEMA_VERSION, "memory_llm": MEMORY_LLM, "memory_host": MEMORY_HOST, "memory_budget": MEMORY_BUDGET, "max_blank_share": MAX_BLANK_SHARE,
         "bootstrap_samples": BOOTSTRAP_ITERS, "reader_prompt": SYSTEM_PROMPT, "splits": facts,
         # What fixed answering rules score on the ranked questions.
         "rules": next((rule_scores(load_split(data, k)) for k, v in facts.items() if v["ranked"]), {}),

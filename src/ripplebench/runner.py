@@ -8,8 +8,8 @@ Output layout (one directory per run):
     results/<run_id>/summary.json    metrics from ripplebench.scoring
 
 Runs resume: scenarios already in records.jsonl are skipped, so a run that
-was cut off (rate limits, a closed laptop) can be started again with the
-same --run-id.
+was cut off (no credits left, a closed laptop) can be started again with the
+same --run-id. progress.json holds what the finished part cost.
 
 A record keeps everything the reader saw, so ``reanswer`` can put the same
 retrieved memory in front of another reader without running the memory system
@@ -30,6 +30,7 @@ from typing import Callable
 from ripplebench import __version__, provenance
 from ripplebench.adapters import MemoryAdapter
 from ripplebench.readers import Reader
+from ripplebench.relay import Relay
 from ripplebench.schema import Probe, Scenario
 from ripplebench.scoring import context_flags, score_answer, summarize
 
@@ -38,6 +39,7 @@ CHARS_PER_TOKEN = 4
 RECORDS = "records.jsonl"
 ANSWERS = "answers.jsonl"  # records without the retrieved text, as published
 ENVIRONMENT = "environment.json"
+PROGRESS = "progress.json"
 # The most memory (tokens) a system may put in front of the reader. Adapters cap
 # what they return at the same size (MAX_CONTEXT_CHARS = 4,000 characters).
 MEMORY_BUDGET = 1000
@@ -58,7 +60,8 @@ class RunConfig:
     notes: str = ""
     context_budget: int | None = None  # tokens of memory the reader may see
     dataset_sha256: str | None = None  # fingerprint of the whole split, before sharding
-    max_cost_usd: float | None = None  # stop starting scenarios once this much was spent
+    max_cost_usd: float | None = None  # stop once this much was spent
+    max_minutes: float | None = None  # start no scenario after this long
 
 
 def history_tokens(scn: Scenario) -> int:
@@ -161,13 +164,14 @@ def run_benchmark(
     reader: Reader | None = None,
     out_dir: str | Path = "results",
     log: Callable[[str], None] = print,
+    relay: Relay | None = None,
 ) -> dict:
     if config.answer_mode not in ANSWER_MODES:
         raise ValueError(f"answer_mode must be one of {ANSWER_MODES}")
     if config.answer_mode == "reader" and reader is None:
         raise ValueError("answer_mode 'reader' needs a reader; use answer_mode 'context' to skip answering")
     usage = getattr(adapter, "usage", None) or {}
-    if config.max_cost_usd is not None and "prompt_tokens" in usage and "cost_usd" not in usage:
+    if relay is None and config.max_cost_usd is not None and "prompt_tokens" in usage and "cost_usd" not in usage:
         raise ValueError(f"{config.system} doesn't report what its LLM calls cost, so a spending limit can't be kept; "
                          "set a credit limit on the API key instead")
 
@@ -188,13 +192,12 @@ def run_benchmark(
 
     adapter.setup()
     failed: list[Scenario] = []
-    skipped = 0
+    skipped, stopped, began = 0, None, time.monotonic()
     try:
-        ran = provenance.describe_run(adapter, reader, config.dataset_sha256)
-        run_file = run_dir / "run.json"
+        ran = provenance.describe_run(adapter, reader, config.dataset_sha256, relay)
+        run_file, before = run_dir / "run.json", {}
         if done and run_file.exists():
-            # Raises when the products, models or code changed since the run started.
-            provenance.merge([json.loads(run_file.read_text()).get("provenance"), ran])
+            ran, before = _carry_on(run_dir, config, ran)
         run_file.write_text(json.dumps({
             **config.__dict__,
             "ripplebench_version": __version__,
@@ -210,19 +213,28 @@ def run_benchmark(
             if attempt > 1 and batch:
                 log(f"trying {len(batch)} failed scenario(s) again")
             for i, scn in enumerate(batch, 1):
-                if config.max_cost_usd is not None and spent(adapter, reader) >= config.max_cost_usd:
+                stopped = _why_stop(config, adapter, reader, relay, began)
+                if stopped:
                     skipped = len(batch) - i + 1 + len(failed)
                     failed = []
-                    log(f"stopping: ${spent(adapter, reader):.2f} spent, the limit is ${config.max_cost_usd:.2f}; "
-                        f"{skipped} scenario(s) not run")
+                    log(f"stopping: {stopped}; {skipped} scenario(s) not run")
                     break
                 t0 = time.monotonic()
+                refused, lost = (relay.refused, relay.lost) if relay else (0, 0)
                 try:
                     recs = _run_scenario(adapter, scn, config, reader)
+                    # A product can carry on when a call fails, with a gap in its memory.
+                    if relay and relay.refused > refused:
+                        raise CallsMissing(relay.stopped)
+                    if relay and relay.lost > lost:
+                        raise CallsMissing(f"{relay.lost - lost} LLM call(s) never came through")
                 except Exception as exc:  # keep going; record the failure
                     failed.append(scn)
-                    log(f"[{i}/{len(batch)}] {scn.id}: ERROR {type(exc).__name__}: {exc}")
-                    _log_error(run_dir, scn, adapter)
+                    if relay and relay.refused > refused:
+                        log(f"[{i}/{len(batch)}] {scn.id}: dropped partway")
+                    else:
+                        log(f"[{i}/{len(batch)}] {scn.id}: ERROR {type(exc).__name__}: {exc}")
+                        _log_error(run_dir, scn, adapter)
                     try:
                         adapter.end_scenario()
                     except Exception:
@@ -231,10 +243,13 @@ def run_benchmark(
                 with open(rec_path, "a", encoding="utf-8") as fh:
                     for r in recs:
                         fh.write(json.dumps(r, ensure_ascii=False) + "\n")
+                (run_dir / PROGRESS).write_text(json.dumps(_plus(before, _counts(adapter, reader, relay)), indent=1) + "\n")
                 correct = sum(r.get("outcome") == "correct" for r in recs)
                 tail = f"{correct}/{len(recs)} correct" if config.answer_mode != "context" else f"{len(recs)} probes"
                 log(f"[{i}/{len(batch)}] {scn.id}: {tail} ({time.monotonic() - t0:.1f}s)")
-        ran["llm_served"] = dict(getattr(adapter, "llm_served", None) or {})
+        total = _plus(before, _counts(adapter, reader, relay))
+        (run_dir / PROGRESS).write_text(json.dumps(total, indent=1) + "\n")
+        ran["llm_served"] = total.pop("llm_served")
     finally:
         adapter.teardown()
 
@@ -248,13 +263,12 @@ def run_benchmark(
             "reader": config.reader if config.answer_mode == "reader" else None,
             "run_id": config.run_id,
             "errors": len(failed) + skipped,
+            "stopped": (stopped or (relay.stopped if relay else None)) if skipped or failed else None,
             "dataset_version": dataset_version(scenarios),
             "ripplebench_version": __version__,
             "finished_at": _now(),
             "reader_model_version": getattr(reader, "model_version", None),
-            "reader_usage": getattr(reader, "usage", None),
-            "reader_providers": getattr(reader, "providers", None),
-            "adapter_usage": getattr(adapter, "usage", None),
+            **{k: v or None for k, v in total.items()},
             "adapter_options": config.adapter_options,
             "context_budget": config.context_budget,
             "provenance": ran,
@@ -265,9 +279,54 @@ def run_benchmark(
     return summary
 
 
-def spent(adapter: MemoryAdapter, reader: Reader | None) -> float:
+class CallsMissing(RuntimeError):
+    """The product's LLM calls didn't all come through, so its memory can have gaps."""
+
+
+def spent(adapter: MemoryAdapter, reader: Reader | None, relay: Relay | None = None) -> float:
     """Dollars this process has spent on LLM calls, as far as the APIs report it."""
+    if relay is not None and relay.spent():
+        return relay.spent()
     return sum((getattr(x, "usage", None) or {}).get("cost_usd") or 0.0 for x in (adapter, reader))
+
+
+def _why_stop(config: RunConfig, adapter: MemoryAdapter, reader: Reader | None, relay: Relay | None,
+              began: float) -> str | None:
+    """Why no further scenario should start, if there is a reason."""
+    if relay is not None and relay.stopped:
+        return relay.stopped
+    if config.max_cost_usd is not None and spent(adapter, reader, relay) >= config.max_cost_usd:
+        return f"${spent(adapter, reader, relay):.2f} spent, the limit is ${config.max_cost_usd:.2f}"
+    if config.max_minutes is not None and time.monotonic() - began >= config.max_minutes * 60:
+        return f"{config.max_minutes:g} minutes are up"
+    return None
+
+
+def _counts(adapter: MemoryAdapter, reader: Reader | None, relay: Relay | None) -> dict:
+    """What this process used so far. The relay sees every call, so its count
+    goes before the product's own."""
+    usage, served = getattr(adapter, "usage", None) or {}, getattr(adapter, "llm_served", None) or {}
+    if relay is not None and relay.usage["memory"]["calls"]:
+        usage, served = {**usage, **relay.usage["memory"]}, relay.served["memory"]
+    return {"adapter_usage": dict(usage), "llm_served": dict(served), "reader_usage": dict(getattr(reader, "usage", None) or {}),
+            "reader_providers": dict(getattr(reader, "providers", None) or {})}
+
+
+def _plus(a: dict, b: dict) -> dict:
+    """Two ``_counts``, added up."""
+    return {k: {n: round((a.get(k) or {}).get(n, 0) + (b.get(k) or {}).get(n, 0), 6)
+                for n in {**(a.get(k) or {}), **(b.get(k) or {})}} for k in {**a, **b}}
+
+
+def _carry_on(run_dir: Path, config: RunConfig, ran: dict) -> tuple[dict, dict]:
+    """Provenance and counts of a run that is started again. Raises when it
+    isn't the same run any more: other settings, products, models or code."""
+    old = json.loads((run_dir / "run.json").read_text())
+    for k in ("system", "split", "answer_mode", "reader", "adapter_options", "context_budget"):
+        if old.get(k) != getattr(config, k):
+            raise provenance.Changed(f"{k} was {old.get(k)!r} and is now {getattr(config, k)!r}")
+    counts = run_dir / PROGRESS
+    return provenance.merge([old.get("provenance"), ran]), json.loads(counts.read_text()) if counts.exists() else {}
 
 
 def _log_error(run_dir: Path, scn: Scenario, adapter: MemoryAdapter) -> None:
@@ -441,6 +500,7 @@ def merge_runs(run_dirs: list[str | Path], out_dir: str | Path) -> dict:
     usage_a: dict = {}
     hosts: dict = {}
     errors = 0
+    stopped: list[str] = []
     finished: list[str] = []
     ran: list[dict] = []
     for d in run_dirs:
@@ -454,6 +514,7 @@ def merge_runs(run_dirs: list[str | Path], out_dir: str | Path) -> dict:
             s = json.loads((d / "summary.json").read_text())
             meta = meta or s
             errors += s.get("errors") or 0
+            stopped += [s["stopped"]] if s.get("stopped") else []
             ran += [s["provenance"]] if s.get("provenance") else []
             finished += [s["finished_at"]] if s.get("finished_at") else []
             for src, acc in ((s.get("reader_usage"), usage_r), (s.get("adapter_usage"), usage_a),
@@ -487,7 +548,7 @@ def merge_runs(run_dirs: list[str | Path], out_dir: str | Path) -> dict:
     if finished:
         summary["finished_at"] = max(finished)
     tag_summary(summary)
-    summary.update({"run_id": out.name, "errors": errors, "reader_usage": usage_r or None,
+    summary.update({"run_id": out.name, "errors": errors, "stopped": stopped[0] if stopped else None, "reader_usage": usage_r or None,
                     "reader_providers": hosts or None, "adapter_usage": usage_a or None,
                     "merged_from": [Path(d).name for d in run_dirs]})
     (out / "summary.json").write_text(json.dumps(summary, indent=2))

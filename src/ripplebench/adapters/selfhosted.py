@@ -21,14 +21,15 @@ from __future__ import annotations
 import os
 import threading
 
-from ripplebench.adapters.cognee_adapter import LOCAL_EMBEDDINGS, OPENROUTER_ENDPOINT
+from ripplebench.adapters.cognee_adapter import LOCAL_EMBEDDINGS
+from ripplebench.relay import openrouter_url
 
 PPLX_EMBED_MODEL = LOCAL_EMBEDDINGS["EMBEDDING_MODEL"]  # "perplexity-ai/pplx-embed-v1-0.6b"
 PPLX_EMBED_DIMS = int(LOCAL_EMBEDDINGS["EMBEDDING_DIMENSIONS"])  # 1024
 FALLBACK_EMBED_MODEL = "BAAI/bge-small-en-v1.5"  # 384 dims, in fastembed's own list
 
 __all__ = [
-    "OPENROUTER_ENDPOINT",
+    "openrouter_url",
     "PPLX_EMBED_MODEL",
     "PPLX_EMBED_DIMS",
     "FALLBACK_EMBED_MODEL",
