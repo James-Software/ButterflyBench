@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Callable
 
 from ripplebench import __version__, provenance
-from ripplebench.adapters import MemoryAdapter
+from ripplebench.adapters import MemoryAdapter, OutOfCredits
 from ripplebench.readers import Reader
 from ripplebench.relay import Relay
 from ripplebench.schema import Probe, Scenario
@@ -170,8 +170,11 @@ def run_benchmark(
         raise ValueError(f"answer_mode must be one of {ANSWER_MODES}")
     if config.answer_mode == "reader" and reader is None:
         raise ValueError("answer_mode 'reader' needs a reader; use answer_mode 'context' to skip answering")
+    from ripplebench.leaderboard import HOSTED
+
     usage = getattr(adapter, "usage", None) or {}
-    if relay is None and config.max_cost_usd is not None and "prompt_tokens" in usage and "cost_usd" not in usage:
+    unseen = relay is None or config.system in HOSTED  # nothing here counts what it costs
+    if config.max_cost_usd is not None and unseen and "prompt_tokens" in usage and "cost_usd" not in usage:
         raise ValueError(f"{config.system} doesn't report what its LLM calls cost, so a spending limit can't be kept; "
                          "set a credit limit on the API key instead")
 
@@ -213,7 +216,7 @@ def run_benchmark(
             if attempt > 1 and batch:
                 log(f"trying {len(batch)} failed scenario(s) again")
             for i, scn in enumerate(batch, 1):
-                stopped = _why_stop(config, adapter, reader, relay, began)
+                stopped = stopped or _why_stop(config, adapter, reader, relay, began)
                 if stopped:
                     skipped = len(batch) - i + 1 + len(failed)
                     failed = []
@@ -230,7 +233,9 @@ def run_benchmark(
                         raise CallsMissing(f"{relay.lost - lost} LLM call(s) never came through")
                 except Exception as exc:  # keep going; record the failure
                     failed.append(scn)
-                    if relay and relay.refused > refused:
+                    if isinstance(exc, OutOfCredits):
+                        stopped = str(exc)
+                    if stopped or (relay and relay.refused > refused):
                         log(f"[{i}/{len(batch)}] {scn.id}: dropped partway")
                     else:
                         log(f"[{i}/{len(batch)}] {scn.id}: ERROR {type(exc).__name__}: {exc}")

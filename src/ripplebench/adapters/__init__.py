@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from importlib import import_module
 
-from ripplebench.adapters.base import AdapterUnavailable, MemoryAdapter, RetrievalResult
+from ripplebench.adapters.base import AdapterUnavailable, MemoryAdapter, OutOfCredits, RetrievalResult
 
 #: name -> "module:Class"
 ADAPTERS: dict[str, str] = {
@@ -22,6 +22,7 @@ ADAPTERS: dict[str, str] = {
     "mem0": "ripplebench.adapters.mem0_adapter:Mem0Adapter",
     "mem0-oss": "ripplebench.adapters.mem0_adapter:Mem0OSSAdapter",
     "zep": "ripplebench.adapters.zep_adapter:ZepAdapter",
+    "backboard": "ripplebench.adapters.backboard_adapter:BackboardAdapter",
     "graphiti": "ripplebench.adapters.graphiti_adapter:GraphitiAdapter",
     "letta": "ripplebench.adapters.letta_adapter:LettaAdapter",
     "letta-selfhosted": "ripplebench.adapters.letta_adapter:LettaSelfHostedAdapter",
@@ -50,6 +51,7 @@ __all__ = [
     "ADAPTERS",
     "AdapterUnavailable",
     "MemoryAdapter",
+    "OutOfCredits",
     "RetrievalResult",
     "adapter_class",
     "get_adapter",

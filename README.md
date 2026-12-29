@@ -109,6 +109,7 @@ You don't need to run anything on your own computer. Add your keys as repository
 | `COGNEE_API_KEY`, `COGNEE_SERVICE_URL` | Cognee Cloud |
 | `MEM0_API_KEY` | Mem0 |
 | `ZEP_API_KEY` | Zep |
+| `BACKBOARD_API_KEY` | Backboard |
 | `LETTA_API_KEY` | Letta |
 
 Never commit a key to the repo; `.env` files are git-ignored.
@@ -131,6 +132,7 @@ Never commit a key to the repo; `.env` files are git-ignored.
 | `mem0` | [Mem0](https://mem0.ai) hosted platform | `MEM0_API_KEY` |
 | `zep` | [Zep](https://www.getzep.com) Cloud v4 knowledge graph (skips invalidated edges) | `ZEP_API_KEY` |
 | `letta` | [Letta](https://www.letta.com) Cloud, one agent per scenario | `LETTA_API_KEY` |
+| `backboard` | [Backboard](https://backboard.io)'s hosted Memory Pro (`memory=lite` for Memory Lite), one assistant per scenario | `BACKBOARD_API_KEY` |
 
 Adapter details, options and how to add your own: [docs/ADAPTERS.md](docs/ADAPTERS.md). Product adapters are checked against the real SDK signatures and unit-tested with fakes; results are on the [leaderboard](LEADERBOARD.md).
 

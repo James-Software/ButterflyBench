@@ -32,6 +32,11 @@ class AdapterUnavailable(RuntimeError):
     """Raised when an adapter's package or credentials are missing."""
 
 
+class OutOfCredits(RuntimeError):
+    """Raised when a product's account can't pay for more calls. The run stops
+    and keeps its finished scenarios."""
+
+
 @dataclass
 class RetrievalResult:
     # Text the reader sees. Adapters should keep it under ~4,000 characters.
