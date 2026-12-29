@@ -109,7 +109,7 @@ A stale value the answer explicitly rejects doesn't count against it: "Pacific n
 
 ## Known limitations
 
-- Long conversations are about 3,200 tokens, far shorter than months of real use. They separate systems that select from systems that return everything, but they don't test memory at the scale of hundreds of thousands of tokens.
+- Long conversations are about 3,200 tokens, far shorter than months of real use. They separate systems that select from systems that return everything, but they don't test memory at the scale of hundreds of thousands of tokens. The memory budget is about a third of such a conversation, which suits searching it word for word: `vector` does that without a product or an LLM, and the leaderboard compares every product with it.
 - For a system that was run once, the interval covers which scenarios were asked, not how much its own LLM varies from run to run. With two or three runs that variation is counted, but only roughly.
 - Paired comparisons are not corrected for the number of pairs.
 - Results depend on the shared LLM and embedding model. A product tuned for other models may do better with them.

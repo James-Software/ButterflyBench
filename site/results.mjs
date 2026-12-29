@@ -14,6 +14,24 @@ const ran = (e) => {
   return [version && `Version ${esc(version)}`, e.runs?.length > 1 && `${e.runs.length} runs`].filter(Boolean).join(', ');
 };
 
+const names = new Intl.ListFormat('en');
+
+// How the products do against searching the conversation itself.
+function againstSearch(t) {
+  if (!t.against_search?.length) return '';
+  const pick = (test) => t.against_search.filter(test).map((c) => esc(c.a));
+  const above = pick((c) => c.separable && c.difference > 0);
+  const level = pick((c) => !c.separable);
+  const below = pick((c) => c.separable && c.difference < 0);
+  return note([
+    `“${esc(t.against_search[0].b)}” isn’t a memory product. It finds the original chats closest to the question, and makes no AI calls of its own.`,
+    above.length ? `Clearly better than it: ${names.format(above)}.` : 'No memory here is clearly better than it.',
+    level.length && `Too close to call: ${names.format(level)}.`,
+    below.length && `Clearly worse: ${names.format(below)}.`,
+    `These conversations are short, about ${count(Math.round(t.tokens_median / 100) * 100)} tokens, so this may not hold for longer ones.`,
+  ].filter(Boolean).join(' '));
+}
+
 // One track: every product that answered the same questions with the same reader.
 function scores(t) {
   const heads = ['Memory', 'RippleScore', 'AI cost', ...Object.values(FAMILY_NAMES)];
@@ -34,6 +52,7 @@ function scores(t) {
         ['For comparison', plain.map((cells) => (t.ranked ? `<td></td>${cells}` : cells))],
       ], 'Scores', t.ranked ? 'scores ranked' : 'scores')}
       ${note(`Scores are out of 100, with the 95% range below. ${reading}`)}
+      ${againstSearch(t)}
       ${note(`AI cost is what a memory spends on its own AI calls per ${count(board.per_sessions)} chats of about ${t.words_per_session} words. It isn’t part of the score. Self-hosted memories all use the same AI, ${model(board.memory_llm)}, at the same price and its default thinking level, ${esc(board.memory_thinking)}.${t.reader === board.memory_llm ? ' It answers the questions too, at the same level.' : ''}${t.products.some((e) => e.type === 'hosted') ? ' A hosted one picks its own AI and price.' : ''}`)}
       <h4>Speed and tokens</h4>
       ${table(['Memory', 'Shown to the model', 'Search', 'Storing a story', 'Tokens read', 'Tokens written'], [['', t.products.map((e) => `${label(e, e.machine && `Ran on ${esc(e.machine)}`)}<td>${has(e.effort.context_tokens_median) ? `${count(e.effort.context_tokens_median)} tokens` : '–'}</td><td>${seconds(e.effort.search_s_median)}</td><td>${seconds(e.effort.ingest_s_median)}</td><td>${millions(e.ai_use?.tokens_read)}${small(e.ai_use?.n_scenarios < t.n_scenarios && `From ${count(e.ai_use.n_scenarios)} stories`)}</td><td>${millions(e.ai_use?.tokens_written)}</td>`)]], 'Speed and tokens')}

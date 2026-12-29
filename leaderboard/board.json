@@ -524,7 +524,116 @@
      ]
     }
    ],
-   "methods": [],
+   "methods": [
+    {
+     "system": "vector",
+     "name": "Search by meaning (embeddings)",
+     "variant": "",
+     "type": "method",
+     "run_id": "vector-long-reader-52630141343-1",
+     "split": "long",
+     "n_scenarios": 72,
+     "n_probes": 559,
+     "reader": "openrouter:deepseek/deepseek-v4.1-flash-1214",
+     "score": 0.8756,
+     "ci95": [
+      0.8391,
+      0.9102
+     ],
+     "families": {
+      "direct": 1.0,
+      "ripple": 0.7266,
+      "invalidated": 0.8191,
+      "stable": 0.989,
+      "reversal": 0.8434
+     },
+     "ripple_by_hop": {
+      "1": 0.8947,
+      "2": 0.4808
+     },
+     "stale_rate": 0.0805,
+     "blank_answers": 0,
+     "evidence_recall": 0.9338,
+     "stale_contamination": 0.9565,
+     "effort": {
+      "context_tokens_median": 959,
+      "context_share_median": 0.2995,
+      "search_s_median": 0.55,
+      "ingest_s_median": 42.7
+     },
+     "machine": null,
+     "ai_use": {
+      "n_scenarios": 72,
+      "cost_usd": 0.0,
+      "tokens_read": 0,
+      "tokens_written": 0
+     },
+     "versions": {
+      "fastembed": "0.9.1"
+     },
+     "llm": null,
+     "runs": [
+      {
+       "run_id": "vector-long-reader-52630141343-1",
+       "score": 0.8756,
+       "log": "https://github.com/James-Software/RippleBench/actions/runs/52630141343"
+      }
+     ]
+    },
+    {
+     "system": "bm25",
+     "name": "Keyword search (BM25)",
+     "variant": "",
+     "type": "method",
+     "run_id": "bm25-long-reader-52630147324-1",
+     "split": "long",
+     "n_scenarios": 72,
+     "n_probes": 559,
+     "reader": "openrouter:deepseek/deepseek-v4.1-flash-1214",
+     "score": 0.4604,
+     "ci95": [
+      0.4117,
+      0.5166
+     ],
+     "families": {
+      "direct": 0.4167,
+      "ripple": 0.0781,
+      "invalidated": 0.383,
+      "stable": 0.7857,
+      "reversal": 0.6386
+     },
+     "ripple_by_hop": {
+      "1": 0.0,
+      "2": 0.2692
+     },
+     "stale_rate": 0.254,
+     "blank_answers": 0,
+     "evidence_recall": 0.5671,
+     "stale_contamination": 0.75,
+     "effort": {
+      "context_tokens_median": 260,
+      "context_share_median": 0.0788,
+      "search_s_median": 0.0,
+      "ingest_s_median": 0.0
+     },
+     "machine": null,
+     "ai_use": {
+      "n_scenarios": 72,
+      "cost_usd": 0.0,
+      "tokens_read": 0,
+      "tokens_written": 0
+     },
+     "versions": {},
+     "llm": null,
+     "runs": [
+      {
+       "run_id": "bm25-long-reader-52630147324-1",
+       "score": 0.4604,
+       "log": "https://github.com/James-Software/RippleBench/actions/runs/52630147324"
+      }
+     ]
+    }
+   ],
    "comparisons": [
     {
      "a": "Cognee",
@@ -687,6 +796,74 @@
      "ci95": [
       0.0151,
       0.1291
+     ],
+     "n_scenarios": 72,
+     "separable": true
+    }
+   ],
+   "against_search": [
+    {
+     "a": "Cognee",
+     "b": "Search by meaning (embeddings)",
+     "difference": 0.0131,
+     "ci95": [
+      -0.0121,
+      0.0411
+     ],
+     "n_scenarios": 72,
+     "separable": false
+    },
+    {
+     "a": "Mem0",
+     "b": "Search by meaning (embeddings)",
+     "difference": -0.0137,
+     "ci95": [
+      -0.0533,
+      0.0267
+     ],
+     "n_scenarios": 72,
+     "separable": false
+    },
+    {
+     "a": "Letta V1 server",
+     "b": "Search by meaning (embeddings)",
+     "difference": -0.0441,
+     "ci95": [
+      -0.0975,
+      0.0122
+     ],
+     "n_scenarios": 72,
+     "separable": false
+    },
+    {
+     "a": "LangMem",
+     "b": "Search by meaning (embeddings)",
+     "difference": -0.0931,
+     "ci95": [
+      -0.158,
+      -0.032
+     ],
+     "n_scenarios": 72,
+     "separable": true
+    },
+    {
+     "a": "Graphiti",
+     "b": "Search by meaning (embeddings)",
+     "difference": -0.2275,
+     "ci95": [
+      -0.291,
+      -0.1638
+     ],
+     "n_scenarios": 72,
+     "separable": true
+    },
+    {
+     "a": "MemoryOS",
+     "b": "Search by meaning (embeddings)",
+     "difference": -0.3031,
+     "ci95": [
+      -0.3435,
+      -0.2536
      ],
      "n_scenarios": 72,
      "separable": true

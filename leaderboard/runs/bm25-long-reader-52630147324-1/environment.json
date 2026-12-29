@@ -1,0 +1,8 @@
+{
+ "python": "3.12.16",
+ "platform": "Linux-7.0.0-1021-aws-x86_64-with-glibc2.43",
+ "packages": {
+  "pip": "26.3.1",
+  "ripplebench": "0.3.0"
+ }
+}

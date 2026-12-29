@@ -21,6 +21,8 @@ For reference:
 
 | System | Type | RippleScore | AI cost | Changed | Follows | Now unknown | Unrelated | Called off | Stale answers |
 |---|---|---|---|---|---|---|---|---|---|
+| Search by meaning (embeddings) | method | **87.6** (83.9–91.0) | $0.00 | 100.0 | 72.7 | 81.9 | 98.9 | 84.3 | 8.1 |
+| Keyword search (BM25) | method | **46.0** (41.2–51.7) | $0.00 | 41.7 | 7.8 | 38.3 | 78.6 | 63.9 | 25.4 |
 | Remembers everything it was told, works out nothing | reference | **60.0** | – | – | – | – | – | – | – |
 | Never updates anything | reference | **45.0** | – | – | – | – | – | – | – |
 | Answers "unknown" to every fact that depends on the change, or guesses between options | reference | **69.8** | – | – | – | – | – | – | – |
@@ -46,6 +48,17 @@ Paired differences:
 | LangMem − MemoryOS | +21.0 (+13.7 to +27.0) | yes |
 | Graphiti − MemoryOS | +7.6 (+1.5 to +12.9) | yes |
 
+Each product against plain search, which looks through the conversation itself and makes no LLM calls:
+
+| Comparison | Difference (95% interval) | Clear? |
+|---|---|---|
+| Cognee − Search by meaning (embeddings) | +1.3 (-1.2 to +4.1) | no |
+| Mem0 − Search by meaning (embeddings) | -1.4 (-5.3 to +2.7) | no |
+| Letta V1 server − Search by meaning (embeddings) | -4.4 (-9.8 to +1.2) | no |
+| LangMem − Search by meaning (embeddings) | -9.3 (-15.8 to -3.2) | yes |
+| Graphiti − Search by meaning (embeddings) | -22.8 (-29.1 to -16.4) | yes |
+| MemoryOS − Search by meaning (embeddings) | -30.3 (-34.4 to -25.4) | yes |
+
 What ran:
 
 | System | Version | Its own LLM | Runs | Score of each run |
@@ -67,6 +80,8 @@ Speed (medians) and tokens. The tokens are what the product's own LLM read and w
 | LangMem | 1,000 | 31% | 0.48 | 2515.0 | 5.8M | 5.6M | 64 of 72 scenarios |
 | Graphiti | 882 | 27% | 0.24 | 1451.0 | 9.3M | 4.2M | 72 of 72 scenarios |
 | MemoryOS | 898 | 28% | 0.72 | 387.6 | 1.0M | 0.5M | 72 of 72 scenarios |
+| Search by meaning (embeddings) | 959 | 30% | 0.55 | 42.7 | 0 | 0 | 72 of 72 scenarios |
+| Keyword search (BM25) | 260 | 8% | 0.00 | 0.0 | 0 | 0 | 72 of 72 scenarios |
 
 Graphiti ran on boat.dev instead of GitHub's machines, so its times may differ for that reason too.
 

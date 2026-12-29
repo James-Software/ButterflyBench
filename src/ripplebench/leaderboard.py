@@ -46,6 +46,7 @@ _HIDDEN_OPTIONS = {"llm", "run_id", "start_server"}
 
 BASELINES = {"null", "recency", "bm25", "vector", "full-context"}
 CEILINGS = {"full-context"}
+PLAIN_SEARCH = "vector"  # searches the conversation itself: what a product has to beat to be worth running
 HOSTED = {"mem0", "zep", "letta"}
 
 # The LLM that self-hosted products run on, so that they differ only in how they
@@ -316,6 +317,16 @@ def _rank(products: list[dict], facts: dict) -> tuple[list[dict], list[dict]]:
     return [{"rank": 1 + beaten[s["run_id"]] if pairs else None, **entry(s, facts)} for s in products], pairs
 
 
+def _against_search(products: list[dict], methods: list[dict]) -> list[dict]:
+    """Every product, best first, minus plain search on the same stories."""
+    search = next((s for s in methods if s["system"] == PLAIN_SEARCH), None)
+    if search is None:
+        return []
+    products = sorted(products, key=lambda s: -s["ripple_score"])
+    found = [(label(s), paired_difference(_records(s), _records(search))) for s in products]
+    return [{"a": name, "b": label(search), **d} for name, d in found if d]
+
+
 def build_board(runs: list[dict], data: str | Path = DEFAULT_DATA) -> dict:
     """Everything LEADERBOARD.md and the website show."""
     from ripplebench.floors import floors, rule_scores
@@ -345,6 +356,7 @@ def build_board(runs: list[dict], data: str | Path = DEFAULT_DATA) -> dict:
             "split": split, "reader": reader, "ranked": ranked, **{k: v for k, v in facts[split].items() if k != "ranked"},
             "ceiling": entry(ceilings[0], facts) if ceilings else None, "products": entries,
             "methods": [entry(s, facts) for s in methods], "comparisons": pairs,
+            "against_search": _against_search(products, methods) if ranked else [],
             "references": floors(load_split(data, split)),
         })
 
@@ -424,6 +436,11 @@ REFERENCES = {
 }
 
 
+def _pair(p: dict) -> list[str]:
+    return [f"{p['a']} − {p['b']}", f"{100 * p['difference']:+.1f} ({100 * p['ci95'][0]:+.1f} to {100 * p['ci95'][1]:+.1f})",
+            "yes" if p["separable"] else "no"]
+
+
 def _track(t: dict) -> list[str]:
     name = f"{t['split']} split, answered by {t['reader']}"
     lines = [f"## {'Ranking' if t['ranked'] else 'Not ranked'}: {name}", ""]
@@ -458,8 +475,10 @@ def _track(t: dict) -> list[str]:
     if t["comparisons"]:
         lines += ["Paired differences:", "", *_table(
             ["Comparison", "Difference (95% interval)", "Clear?"],
-            [[f"{p['a']} − {p['b']}", f"{100 * p['difference']:+.1f} ({100 * p['ci95'][0]:+.1f} to {100 * p['ci95'][1]:+.1f})",
-              "yes" if p["separable"] else "no"] for p in t["comparisons"]])]
+            [_pair(p) for p in t["comparisons"]])]
+    if t["against_search"]:
+        lines += ["Each product against plain search, which looks through the conversation itself and makes no LLM calls:", "",
+                  *_table(["Comparison", "Difference (95% interval)", "Clear?"], [_pair(p) for p in t["against_search"]])]
     recorded = [e for e in t["products"] if e.get("versions")]
     if recorded:
         lines += ["What ran:", "", *_table(

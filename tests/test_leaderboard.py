@@ -47,6 +47,18 @@ def _mostly(p_wrong_every):
     return lambda scn, p: (root_only if scn.id in bad else oracle)(scn, p)
 
 
+def test_products_are_compared_with_plain_search(tmp_path):
+    _publish(tmp_path, "mem0-oss", "long", _mostly(36))
+    _publish(tmp_path, "graphiti", "long", root_only)
+    _publish(tmp_path, "vector", "long", _mostly(24))
+    board = build_board(collect(tmp_path))
+    (track,) = board["tracks"]
+    assert [e["system"] for e in track["products"]] == ["mem0-oss", "graphiti"]  # plain search is never ranked
+    assert [(p["a"], p["separable"], p["difference"] > 0) for p in track["against_search"]] == [
+        ("Mem0", False, True), ("Graphiti", True, False)]
+    assert "| Graphiti − Search by meaning (embeddings) |" in render(board)
+
+
 def test_products_the_data_cannot_separate_share_a_rank(tmp_path):
     _publish(tmp_path, "mem0-oss", "long", _mostly(36))
     _publish(tmp_path, "cognee", "long", _mostly(24))
