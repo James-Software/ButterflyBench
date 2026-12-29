@@ -209,11 +209,12 @@ def cmd_publish(args) -> int:
     except ValueError as exc:
         print(exc, file=sys.stderr)
         return 2
+    extra = {k: v for k, v in (("finished_use", use), ("machine", args.machine)) if v}
     for d in args.run_dirs:
         dest = publish(d, args.runs)
-        if use:
+        if extra:
             summary = json.loads((dest / "summary.json").read_text())
-            (dest / "summary.json").write_text(json.dumps({**summary, "finished_use": use}, indent=2) + "\n")
+            (dest / "summary.json").write_text(json.dumps({**summary, **extra}, indent=2) + "\n")
         print(f"published {dest}")
     return 0
 
@@ -311,6 +312,8 @@ def build_parser() -> argparse.ArgumentParser:
     pb.add_argument("--parts", nargs="+", default=[], metavar="FOLDER",
                     help="the run's shards, one folder per workflow run it took, first one first: "
                          "leaves what dropped stories used out of its cost")
+    pb.add_argument("--machine", help="where the run took place, if not on GitHub's own machines, such as boat.dev: "
+                                      "shown beside its times")
     pb.set_defaults(fn=cmd_publish)
 
     rs = sub.add_parser("rescore", help="re-score a saved run")

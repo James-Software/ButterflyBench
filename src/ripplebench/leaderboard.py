@@ -190,7 +190,7 @@ def entry(s: dict, facts: dict) -> dict:
             "stale_rate": o.get("stale_rate"), "blank_answers": s.get("blank_answers"),
         }
     return {**out, "evidence_recall": o.get("evidence_recall"), "stale_contamination": o.get("stale_contamination"),
-            "effort": s.get("effort") or {}, "ai_use": ai_use(s, facts),
+            "effort": s.get("effort") or {}, "machine": s.get("machine"), "ai_use": ai_use(s, facts),
             "versions": (s.get("provenance") or {}).get("versions") or {}, "llm": _llm(s),
             "runs": s.get("_runs") or [_run(s)]}
 
@@ -478,6 +478,8 @@ def _track(t: dict) -> list[str]:
               _num(e["effort"].get("search_s_median"), ".2f"), _num(e["effort"].get("ingest_s_median"), ".1f"),
               *(_millions((e.get("ai_use") or {}).get(k)) for k in ("tokens_read", "tokens_written")),
               f"{e['ai_use']['n_scenarios']} of {t['n_scenarios']} scenarios" if e.get("ai_use") else "–"] for e in effort])]
+        lines += [f"{_full_name(e)} ran on {e['machine']} instead of GitHub's machines, so its times may differ for that "
+                  "reason too.\n" for e in effort if e.get("machine")]
     return lines
 
 

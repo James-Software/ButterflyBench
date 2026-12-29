@@ -50,9 +50,11 @@ def _mostly(p_wrong_every):
 def test_products_the_data_cannot_separate_share_a_rank(tmp_path):
     _publish(tmp_path, "mem0-oss", "long", _mostly(36))
     _publish(tmp_path, "cognee", "long", _mostly(24))
-    _publish(tmp_path, "graphiti", "long", root_only, adapter_usage={"cost_usd": 7.2})
+    _publish(tmp_path, "graphiti", "long", root_only, adapter_usage={"cost_usd": 7.2}, machine="boat.dev")
     _publish(tmp_path, "bm25", "long", root_only)
     board = build_board(collect(tmp_path))
+    assert [line for line in render(board).splitlines() if " ran on " in line] == [
+        "Graphiti ran on boat.dev instead of GitHub's machines, so its times may differ for that reason too."]
     (track,) = board["tracks"]
     assert track["ranked"] and track["split"] == "long"
     assert {e["name"]: e["rank"] for e in track["products"]} == {"Mem0": 1, "Cognee": 1, "Graphiti": 3}

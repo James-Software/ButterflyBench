@@ -94,6 +94,8 @@ def test_parts_of_another_run_are_refused(tmp_path, capsys, stories, calls):
 def test_publish_saves_it_with_the_run(tmp_path):
     _part(tmp_path / "a", 1, STORIES[:4], 40)
     run = _run(tmp_path, STORIES[:4], 40)
-    assert cli_main(["publish", str(run), "--runs", str(tmp_path / "out"), "--parts", str(tmp_path / "a")]) == 0
+    assert cli_main(["publish", str(run), "--runs", str(tmp_path / "out"), "--parts", str(tmp_path / "a"),
+                     "--machine", "boat.dev"]) == 0
     saved = json.loads((tmp_path / "out" / "run-1" / "summary.json").read_text())
     assert saved["finished_use"] == _expected(STORIES[:4], 40)
+    assert saved["machine"] == "boat.dev"
