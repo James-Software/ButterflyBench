@@ -88,7 +88,7 @@ ripplebench publish results/<run_id>                   # summary, packages and e
 ripplebench leaderboard --out LEADERBOARD.md --json leaderboard/board.json
 ```
 
-The website is built from `leaderboard/board.json`, and its dataset page from the files in `data/`. A run that is incomplete, uses another dataset version or memory budget, has more than 1% blank answers, doesn't record the product's version, or ran the product on another LLM or host than the ones above is listed with the reason instead of being compared. Publishing more runs of the same setup averages them, and the interval then covers how much the product varies from run to run. `ripplebench compare <run> <run>` prints the paired difference between two runs, and `ripplebench reanswer <run> --reader <other model> --out <new run>` checks that a result holds for another reader without running the memory system again.
+The website is built from `leaderboard/board.json`, and its dataset page from the files in `data/`. A run that is incomplete, uses another dataset version or memory budget, has more than 1% blank answers, doesn't record the product's version, or ran the product on another LLM or host than the ones above is listed with the reason instead of being compared. A run that was carried on in several workflow runs is published with `--parts <folder> <folder>`, the shards of each as `gh run download` saves them, so that its cost leaves out stories that were dropped partway. Publishing more runs of the same setup averages them, and the interval then covers how much the product varies from run to run. `ripplebench compare <run> <run>` prints the paired difference between two runs, and `ripplebench reanswer <run> --reader <other model> --out <new run>` checks that a result holds for another reader without running the memory system again.
 
 `--answer-mode native` scores Cognee's own graph-completion answer instead of the shared reader's. Runs resume: pass the same `--run-id` to continue one that stopped, as long as the product, models, data and code are the same. `--max-cost 5` stops once $5 was spent on LLM calls. A run that stops early, because the limit, the credits or `--max-minutes` ran out, keeps its finished stories.
 
@@ -138,7 +138,7 @@ Adapter details, options and how to add your own: [docs/ADAPTERS.md](docs/ADAPTE
 
 ## Results
 
-[LEADERBOARD.md](LEADERBOARD.md) has the ranking, paired differences, cost and speed, retrieval numbers, and every run that isn't compared with the reason. Each published run keeps its answers in `leaderboard/runs/<run_id>/answers.jsonl`, so scores can be recomputed with `ripplebench rescore`.
+[LEADERBOARD.md](LEADERBOARD.md) has the ranking, AI cost, paired differences, speed and tokens, retrieval numbers, and every run that isn't compared with the reason. Each published run keeps its answers in `leaderboard/runs/<run_id>/answers.jsonl`, so scores can be recomputed with `ripplebench rescore`.
 
 ## How RippleBench relates to other work
 

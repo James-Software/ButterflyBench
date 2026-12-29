@@ -164,6 +164,7 @@ th:first-child, td:first-child { padding-left: 0; text-align: left; }
 .ranked th:nth-child(2) { text-align: left; }
 .scores th[scope="row"] { min-width: 112px; white-space: normal; }
 thead th { padding-block: 8px; font-size: 14px; color: var(--soft); }
+.scores thead th { white-space: normal; vertical-align: bottom; }
 tbody th { font-weight: 500; }
 table.narrow th:not(:first-child) { white-space: normal; }
 small { display: block; font-size: 14px; font-weight: 400; color: var(--soft); }

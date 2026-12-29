@@ -16,6 +16,7 @@ from ripplebench.scoring import summarize
 
 ROOT = Path(__file__).resolve().parents[1]
 
+SESSIONS = sum(len(s.sessions) for s in load_split(DEFAULT_DATA, "long"))
 QUESTIONS = sum(len(s.probes) for s in load_split(DEFAULT_DATA, "long"))
 
 
@@ -61,10 +62,10 @@ def test_products_the_data_cannot_separate_share_a_rank(tmp_path):
     assert clear == {("Mem0", "Cognee"): False, ("Mem0", "Graphiti"): True, ("Cognee", "Graphiti"): True}
 
     graphiti = track["products"][-1]
-    assert graphiti["cost_usd_per_scenario"] == 0.1 and graphiti["effort"]["context_share_median"] == 0.2
+    assert graphiti["effort"]["context_share_median"] == 0.2
     assert track["references"]["root-only"] == graphiti["score"] == 0.6
     text = render(board)
-    assert "| 3 | Graphiti |" in text and "$0.100" in text and "No product is ranked yet" not in text
+    assert "| 3 | Graphiti |" in text and "No product is ranked yet" not in text
 
 
 def test_one_product_alone_has_no_rank(tmp_path):
@@ -144,12 +145,37 @@ def test_repeats_of_a_setup_are_averaged(tmp_path):
     by_name = {e["name"]: e for e in board["tracks"][0]["products"]}
     cognee = by_name["Cognee"]
     assert cognee["score"] == 0.8 and [r["score"] for r in cognee["runs"]] == [1.0, 0.6]
-    assert cognee["cost_usd_per_scenario"] == 0.15 and cognee["n_probes"] == QUESTIONS
+    assert cognee["ai_use"]["cost_usd"] == round(1000 * 10.8 / SESSIONS, 4) and cognee["n_probes"] == QUESTIONS
     assert cognee["families"]["ripple"] == 0.5
     assert cognee["ci95"] == (0.6, 1.0)  # the interval covers how far apart the runs were
     (pair,) = board["tracks"][0]["comparisons"]
     assert not pair["separable"]  # 98 against runs of 60 and 100
     assert "| 1.0 |" not in render(board) and "100.0, 60.0" in render(board)
+
+
+def test_cost_and_tokens_are_shown_per_1000_sessions(tmp_path):
+    used = {"cost_usd": 7.2, "prompt_tokens": 9_000_000, "completion_tokens": 800_000}
+    part = {**used, "n_scenarios": 40, "n_sessions": 1800}
+    carried_on = _ran(workflow_runs=["first", "second"])
+    _publish(tmp_path, "graphiti", "long", root_only, adapter_usage=used)
+    _publish(tmp_path, "cognee", "long", root_only, adapter_usage={**used, "cost_usd": 9.9}, finished_use=part, provenance=carried_on)
+    _publish(tmp_path, "langmem", "long", root_only, adapter_usage=used, provenance=carried_on)
+    _publish(tmp_path, "backboard", "long", root_only, adapter_usage=used)
+    _publish(tmp_path, "letta", "long", root_only)
+    _publish(tmp_path, "bm25", "long", root_only)
+    (track,) = (board := build_board(collect(tmp_path)))["tracks"]
+    use = {e["system"]: e["ai_use"] for e in track["products"] + track["methods"]}
+    assert use["graphiti"] == {"n_scenarios": 72, "cost_usd": round(7200 / SESSIONS, 4),
+                               "tokens_read": round(9e9 / SESSIONS), "tokens_written": round(8e8 / SESSIONS)}
+    # Only the stories whose cost is known, not the total with its dropped stories.
+    assert use["cognee"] == {"n_scenarios": 40, "cost_usd": 4.0, "tokens_read": 5_000_000, "tokens_written": 444_444}
+    assert use["langmem"] is None and use["letta"] is None
+    assert use["backboard"]["cost_usd"] == use["graphiti"]["cost_usd"]
+    assert use["backboard"]["tokens_read"] is use["backboard"]["tokens_written"] is None
+    assert use["bm25"]["cost_usd"] == use["bm25"]["tokens_read"] == 0
+    text = render(board)
+    assert "| Cognee | self-hosted | **60.0** (60.0–60.0) | $4.00 |" in text
+    assert "| 5.0M | 0.4M | 40 of 72 scenarios |" in text
 
 
 def test_ranking_needs_the_answers(tmp_path):

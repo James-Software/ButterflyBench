@@ -305,5 +305,14 @@
     "shard-7",
     "shard-8",
     "shard-9"
-  ]
+  ],
+  "finished_use": {
+    "n_scenarios": 72,
+    "n_sessions": 3249,
+    "calls": 7627,
+    "prompt_tokens": 129640716,
+    "completion_tokens": 2924904,
+    "reasoning_tokens": 417741,
+    "cost_usd": 1.700684
+  }
 }

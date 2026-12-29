@@ -52,6 +52,7 @@ HOSTED = {"mem0", "zep", "letta", "backboard"}
 # remember. A dated model, because an undated name can change underneath a run,
 # on one host (MEMORY_HOST), because hosts run it at different precisions.
 MEMORY_LLM = f"openrouter:{MEMORY_MODEL}"
+PER_SESSIONS = 1000  # cost and tokens are shown per this many sessions stored
 MAX_BLANK_SHARE = 0.01  # a run with more blank answers than this says too little about its memory
 SPLIT_ORDER = ("long", "test", "all", "handwritten", "dev", "mini")
 FAMILY_LABELS = {"direct": "Changed", "ripple": "Follows", "invalidated": "Now unknown", "stable": "Unrelated",
@@ -135,13 +136,42 @@ def _run(s: dict) -> dict:
     return {"run_id": s["run_id"], "score": s.get("ripple_score"), "log": (s.get("provenance") or {}).get("workflow_run")}
 
 
-def _cost(s: dict) -> float | None:
-    """The memory system's own LLM cost per scenario, in dollars."""
-    cost = (s.get("adapter_usage") or {}).get("cost_usd")
-    return round(cost / s["n_scenarios"], 4) if cost is not None and s.get("n_scenarios") else None
+def _used(s: dict, facts: dict) -> dict | None:
+    """What a run's own LLM calls used, and the stories and sessions that covers."""
+    if s.get("finished_use"):
+        return s["finished_use"]
+    split = facts.get(s["split"]) or {}
+    if (s.get("dataset_version"), s.get("n_scenarios")) != (SCHEMA_VERSION, split.get("n_scenarios")):
+        return None
+    # The total of a run that was carried on includes stories that were dropped partway.
+    if (s.get("provenance") or {}).get("workflow_runs"):
+        return None
+    return {**(s.get("adapter_usage") or {}), "n_scenarios": s["n_scenarios"], "n_sessions": split["n_sessions"]}
 
 
-def entry(s: dict) -> dict:
+def ai_use(s: dict, facts: dict) -> dict | None:
+    """Dollars and tokens of the product's own LLM calls per ``PER_SESSIONS`` sessions."""
+    if category(s) == "method":
+        return {"n_scenarios": s.get("n_scenarios"), "cost_usd": 0.0, "tokens_read": 0, "tokens_written": 0}
+    used = [u for u in (_used(r, facts) for r in s.get("_repeats") or [s]) if u]
+    if not used:
+        return None
+
+    def rate(key: str) -> float | None:
+        if any(u.get(key) is None for u in used):
+            return None
+        return PER_SESSIONS * sum(u[key] for u in used) / sum(u["n_sessions"] for u in used)
+
+    cost = rate("cost_usd")
+    # A vendor's API doesn't report the tokens its own memory used.
+    read, written = (None, None) if kind(s) == "hosted" else (rate("prompt_tokens"), rate("completion_tokens"))
+    if cost is None and read is None:
+        return None
+    return {"n_scenarios": min(u["n_scenarios"] for u in used), "cost_usd": None if cost is None else round(cost, 4),
+            "tokens_read": None if read is None else round(read), "tokens_written": None if written is None else round(written)}
+
+
+def entry(s: dict, facts: dict) -> dict:
     """The fields of a run that the leaderboard and website show."""
     o = s.get("overall") or {}
     out = {
@@ -157,7 +187,7 @@ def entry(s: dict) -> dict:
             "stale_rate": o.get("stale_rate"), "blank_answers": s.get("blank_answers"),
         }
     return {**out, "evidence_recall": o.get("evidence_recall"), "stale_contamination": o.get("stale_contamination"),
-            "effort": s.get("effort") or {}, "cost_usd_per_scenario": _cost(s),
+            "effort": s.get("effort") or {}, "ai_use": ai_use(s, facts),
             "versions": (s.get("provenance") or {}).get("versions") or {}, "llm": _llm(s),
             "runs": s.get("_runs") or [_run(s)]}
 
@@ -178,6 +208,9 @@ def dataset_facts(data: str | Path) -> dict:
         out[split] = {
             "n_scenarios": len(scns), "n_probes": sum(len(s.probes) for s in scns),
             "families": {k: families[k] for k in FAMILIES},
+            "n_sessions": sum(len(s.sessions) for s in scns),
+            "words_per_session": round(sum(len(t.content.split()) for s in scns for x in s.sessions for t in x.turns)
+                                       / sum(len(s.sessions) for s in scns)),
             "tokens_min": lengths[0], "tokens_median": lengths[len(lengths) // 2],
             # Ranked only when no conversation fits in the memory budget.
             "ranked": lengths[0] > MEMORY_BUDGET,
@@ -260,10 +293,10 @@ def _together(runs: list[dict]) -> dict:
             "ripple_score": round(sum(s["ripple_score"] for s in runs) / len(runs), 4),
             "ripple_score_ci95": bootstrap_ci(records), "effort": effort([r for recs in records for r in recs]),
             "blank_answers": sum(s.get("blank_answers") or 0 for s in runs), "_records": records,
-            "_runs": [_run(s) for s in runs]}
+            "_runs": [_run(s) for s in runs], "_repeats": runs}
 
 
-def _rank(products: list[dict]) -> tuple[list[dict], list[dict]]:
+def _rank(products: list[dict], facts: dict) -> tuple[list[dict], list[dict]]:
     """Entries with ranks, best first, and every pairwise comparison. One product alone has no rank."""
     products = sorted(products, key=lambda s: -s["ripple_score"])
     beaten: Counter = Counter()
@@ -277,7 +310,7 @@ def _rank(products: list[dict]) -> tuple[list[dict], list[dict]]:
             pairs.append({"a": label(a), "b": label(b), **d})
             if d["separable"]:
                 beaten[(b if d["difference"] > 0 else a)["run_id"]] += 1
-    return [{"rank": 1 + beaten[s["run_id"]] if pairs else None, **entry(s)} for s in products], pairs
+    return [{"rank": 1 + beaten[s["run_id"]] if pairs else None, **entry(s, facts)} for s in products], pairs
 
 
 def build_board(runs: list[dict], data: str | Path = DEFAULT_DATA) -> dict:
@@ -302,13 +335,13 @@ def build_board(runs: list[dict], data: str | Path = DEFAULT_DATA) -> dict:
         methods = sorted((s for s in rows if category(s) == "method" and not is_ceiling(s)), key=lambda s: -s["ripple_score"])
         ranked = facts[split]["ranked"]
         if ranked:
-            entries, pairs = _rank(products)
+            entries, pairs = _rank(products, facts)
         else:
-            entries, pairs = [entry(s) for s in sorted(products, key=lambda s: -s["ripple_score"])], []
+            entries, pairs = [entry(s, facts) for s in sorted(products, key=lambda s: -s["ripple_score"])], []
         tracks.append({
             "split": split, "reader": reader, "ranked": ranked, **{k: v for k, v in facts[split].items() if k != "ranked"},
-            "ceiling": entry(ceilings[0]) if ceilings else None, "products": entries,
-            "methods": [entry(s) for s in methods], "comparisons": pairs,
+            "ceiling": entry(ceilings[0], facts) if ceilings else None, "products": entries,
+            "methods": [entry(s, facts) for s in methods], "comparisons": pairs,
             "references": floors(load_split(data, split)),
         })
 
@@ -318,18 +351,19 @@ def build_board(runs: list[dict], data: str | Path = DEFAULT_DATA) -> dict:
         excluded += [(s, ["replaced by a newer version"]) for s in old]
         ceilings = [s for s in rows if is_ceiling(s)]
         rest = sorted((s for s in rows if not is_ceiling(s)), key=lambda s: -(s["overall"].get("evidence_recall") or 0))
-        retrieval.append({"split": split, "ceiling": entry(ceilings[0]) if ceilings else None,
-                          "entries": [entry(s) for s in rest]})
+        retrieval.append({"split": split, "ceiling": entry(ceilings[0], facts) if ceilings else None,
+                          "entries": [entry(s, facts) for s in rest]})
 
     excluded.sort(key=lambda x: (order(x[0]["split"]), not _answered(x[0]), -(x[0].get("ripple_score") or 0), x[0]["run_id"]))
     return {
-        "dataset_version": SCHEMA_VERSION, "memory_llm": MEMORY_LLM, "memory_host": MEMORY_HOST, "memory_budget": MEMORY_BUDGET, "max_blank_share": MAX_BLANK_SHARE,
+        "dataset_version": SCHEMA_VERSION, "memory_llm": MEMORY_LLM, "memory_host": MEMORY_HOST, "memory_budget": MEMORY_BUDGET,
+        "per_sessions": PER_SESSIONS, "max_blank_share": MAX_BLANK_SHARE,
         "bootstrap_samples": BOOTSTRAP_ITERS, "reader_prompt": SYSTEM_PROMPT, "splits": facts,
         # What fixed answering rules score on the ranked questions.
         "rules": next((rule_scores(load_split(data, k)) for k, v in facts.items() if v["ranked"]), {}),
         "tracks": tracks,
         "retrieval": retrieval,
-        "not_compared": [{**entry(s), "answer_mode": s.get("answer_mode"), "dataset_version": s.get("dataset_version") or "0.1",
+        "not_compared": [{**entry(s, facts), "answer_mode": s.get("answer_mode"), "dataset_version": s.get("dataset_version") or "0.1",
                           "why": why} for s, why in excluded if not s.get("cannot_run")],
     }
 
@@ -344,6 +378,10 @@ def _pct(x) -> str:
 
 def _num(x, spec: str = ",") -> str:
     return "–" if x is None else format(x, spec)
+
+
+def _millions(x) -> str:
+    return "–" if x is None else f"{x / 1e6:.1f}M" if x >= 1e5 else f"{x:,}"
 
 
 def _table(head: list[str], rows: list[list]) -> list[str]:
@@ -362,11 +400,17 @@ def _score(e: dict) -> str:
     return f"**{_pct(e.get('score'))}**" + (f" ({_pct(ci[0])}–{_pct(ci[1])})" if ci else "")
 
 
+def _dollars(e: dict) -> str:
+    cost = (e.get("ai_use") or {}).get("cost_usd")
+    return "–" if cost is None else "<$0.01" if 0 < cost < 0.01 else f"${cost:.2f}"
+
+
 INTRO = (
     "RippleScore is the mean of five scores out of 100: the changed fact itself, facts whose new value *follows* "
     "from it, facts it makes *unknown*, facts it leaves alone (*unrelated*), and dependent facts when a change is "
     "*called off*. Forced-choice questions are corrected for guessing, so a coin flip scores 0 on them. "
-    "Brackets show the 95% interval over scenarios."
+    "Brackets show the 95% interval over scenarios. *AI cost* is what a product's own LLM calls cost per "
+    f"{PER_SESSIONS:,} sessions it stores, and is not part of the score."
 )
 
 REFERENCES = {
@@ -388,11 +432,11 @@ def _track(t: dict) -> list[str]:
     else:
         lines += [f"{size} These conversations fit inside the {MEMORY_BUDGET:,}-token memory budget, so a system can hand "
                   "back all of one. Use this split to check a setup, not to compare products.", ""]
-    head = ["System", "Type", "RippleScore", *FAMILY_LABELS.values(), "Stale answers"]
+    head = ["System", "Type", "RippleScore", "AI cost", *FAMILY_LABELS.values(), "Stale answers"]
 
     def row(e: dict) -> list:
         fam = e.get("families") or {}
-        return [_full_name(e), e["type"], _score(e), *(_pct(fam.get(k)) for k in FAMILIES), _pct(e.get("stale_rate"))]
+        return [_full_name(e), e["type"], _score(e), _dollars(e), *(_pct(fam.get(k)) for k in FAMILIES), _pct(e.get("stale_rate"))]
 
     if t["products"]:
         if t["ranked"]:
@@ -421,12 +465,15 @@ def _track(t: dict) -> list[str]:
              for e in recorded])]
     effort = [e for e in t["products"] + t["methods"] if e.get("effort")]
     if effort:
-        lines += ["Cost and speed (medians; cost is the memory system's own LLM calls):", "", *_table(
-            ["System", "Memory shown (tokens)", "Share of conversation", "Search (s)", "Storing a story (s)", "LLM cost per story"],
+        lines += [f"Speed (medians) and tokens. The tokens are what the product's own LLM read and wrote per {PER_SESSIONS:,} "
+                  f"sessions of about {t['words_per_session']} words, thinking included:", "", *_table(
+            ["System", "Memory shown (tokens)", "Share of conversation", "Search (s)", "Storing a story (s)", "Tokens read",
+             "Tokens written", "Cost and tokens measured on"],
             [[_full_name(e), _num(e["effort"].get("context_tokens_median")),
               "–" if e["effort"].get("context_share_median") is None else f"{100 * e['effort']['context_share_median']:.0f}%",
               _num(e["effort"].get("search_s_median"), ".2f"), _num(e["effort"].get("ingest_s_median"), ".1f"),
-              "–" if e.get("cost_usd_per_scenario") is None else f"${e['cost_usd_per_scenario']:.3f}"] for e in effort])]
+              *(_millions((e.get("ai_use") or {}).get(k)) for k in ("tokens_read", "tokens_written")),
+              f"{e['ai_use']['n_scenarios']} of {t['n_scenarios']} scenarios" if e.get("ai_use") else "–"] for e in effort])]
     return lines
 
 

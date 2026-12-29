@@ -1,10 +1,12 @@
 // The results on the front page. Every number comes from leaderboard/board.json.
-import { board, ceiling, count, dollars, esc, FAMILIES, FAMILY_NAMES, has, label, model, note, pct, picker, range, seconds, small, splitName, table } from './parts.mjs';
+import { board, ceiling, count, dollars, esc, FAMILIES, FAMILY_NAMES, has, label, millions, model, note, pct, picker, range, seconds, small, splitName, table } from './parts.mjs';
 
 const RULES = { 'cautious-guesser': 'Calls anything affected unknown', 'root-only': 'Recalls all, infers nothing', 'always-unknown': 'Always says “unknown”' };
 
-const score = (e) => `<td class="score${e.rank === 1 ? ' top' : ''}"><span>${pct(e.score)}</span>${small(range(e))}</td>${FAMILIES.map((k) => `<td>${pct(e.families?.[k])}</td>`).join('')}`;
-const reference = (text, value) => `<th scope="row">${text}</th><td class="score"><span>${pct(value)}</span></td>${FAMILIES.map(() => '<td>–</td>').join('')}`;
+// What the product's own AI calls cost.
+const cost = (e) => `<td>${dollars(e.ai_use?.cost_usd)}${small(has(e.ai_use?.cost_usd) && e.type === 'hosted' && 'Its own price')}</td>`;
+const score = (e) => `<td class="score${e.rank === 1 ? ' top' : ''}"><span>${pct(e.score)}</span>${small(range(e))}</td>${cost(e)}${FAMILIES.map((k) => `<td>${pct(e.families?.[k])}</td>`).join('')}`;
+const reference = (text, value) => `<th scope="row">${text}</th><td class="score"><span>${pct(value)}</span></td><td>–</td>${FAMILIES.map(() => '<td>–</td>').join('')}`;
 
 // Which version was tested, and how often.
 const ran = (e) => {
@@ -14,7 +16,7 @@ const ran = (e) => {
 
 // One track: every product that answered the same questions with the same reader.
 function scores(t) {
-  const heads = ['Memory', 'RippleScore', ...Object.values(FAMILY_NAMES)];
+  const heads = ['Memory', 'RippleScore', 'AI cost', ...Object.values(FAMILY_NAMES)];
   const plain = [
     ...t.methods.map((e) => label(e) + score(e)),
     ...Object.entries(RULES).map(([key, text]) => reference(text, t.references[key])),
@@ -31,10 +33,11 @@ function scores(t) {
         ['Memory products', t.products.map((e) => `${t.ranked ? `<td>${e.rank ?? '–'}</td>` : ''}${label(e, ran(e))}${score(e)}`)],
         ['For comparison', plain.map((cells) => (t.ranked ? `<td></td>${cells}` : cells))],
       ], 'Scores', t.ranked ? 'scores ranked' : 'scores')}
-      ${note(`Out of 100, with the 95% range below. ${reading}`)}
-      <h4>Cost and speed</h4>
-      ${table(['Memory', 'Shown to the model', 'Search', 'Storing a story', 'AI cost per story'], [['', t.products.map((e) => `${label(e)}<td>${has(e.effort.context_tokens_median) ? `${count(e.effort.context_tokens_median)} tokens` : '–'}</td><td>${seconds(e.effort.search_s_median)}</td><td>${seconds(e.effort.ingest_s_median)}</td><td>${dollars(e.cost_usd_per_scenario)}</td>`)]], 'Cost and speed')}
-      ${note('Typical (median) values. Cost is what the memory product spends on its own AI calls; a dash means it wasn’t reported.')}`;
+      ${note(`Scores are out of 100, with the 95% range below. ${reading}`)}
+      ${note(`AI cost is what a memory spends on its own AI calls per ${count(board.per_sessions)} chats of about ${t.words_per_session} words. It isn’t part of the score. Self-hosted memories all use the same AI, ${model(board.memory_llm)}, at the same price.${t.products.some((e) => e.type === 'hosted') ? ' A hosted one picks its own AI and price.' : ''}`)}
+      <h4>Speed and tokens</h4>
+      ${table(['Memory', 'Shown to the model', 'Search', 'Storing a story', 'Tokens read', 'Tokens written'], [['', t.products.map((e) => `${label(e)}<td>${has(e.effort.context_tokens_median) ? `${count(e.effort.context_tokens_median)} tokens` : '–'}</td><td>${seconds(e.effort.search_s_median)}</td><td>${seconds(e.effort.ingest_s_median)}</td><td>${millions(e.ai_use?.tokens_read)}${small(e.ai_use?.n_scenarios < t.n_scenarios && `From ${count(e.ai_use.n_scenarios)} stories`)}</td><td>${millions(e.ai_use?.tokens_written)}</td>`)]], 'Speed and tokens')}
+      ${note(`Times are typical (median) values. Tokens are what a memory’s own AI reads and writes per ${count(board.per_sessions)} chats, thinking included, so you can estimate the cost with another AI. Part of what’s read is repeated text, which many AI hosts sell for less.${t.products.some((e) => e.ai_use?.n_scenarios < t.n_scenarios) ? ' Cost and tokens leave out stories whose run was interrupted.' : ''} A dash means it wasn’t reported.`)}`;
 }
 
 function earlierRuns(runs) {

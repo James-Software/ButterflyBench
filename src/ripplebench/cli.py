@@ -198,10 +198,23 @@ def cmd_reanswer(args) -> int:
 
 
 def cmd_publish(args) -> int:
+    from ripplebench.ai_use import measure
     from ripplebench.runner import publish
 
+    if args.parts and len(args.run_dirs) > 1:
+        print("--parts belongs to one run", file=sys.stderr)
+        return 2
+    try:
+        use = measure(args.run_dirs[0], args.parts) if args.parts else None
+    except ValueError as exc:
+        print(exc, file=sys.stderr)
+        return 2
     for d in args.run_dirs:
-        print(f"published {publish(d, args.runs)}")
+        dest = publish(d, args.runs)
+        if use:
+            summary = json.loads((dest / "summary.json").read_text())
+            (dest / "summary.json").write_text(json.dumps({**summary, "finished_use": use}, indent=2) + "\n")
+        print(f"published {dest}")
     return 0
 
 
@@ -295,6 +308,9 @@ def build_parser() -> argparse.ArgumentParser:
     pb = sub.add_parser("publish", help="copy finished runs, with every answer, into the leaderboard folder")
     pb.add_argument("run_dirs", nargs="+")
     pb.add_argument("--runs", default="leaderboard/runs")
+    pb.add_argument("--parts", nargs="+", default=[], metavar="FOLDER",
+                    help="the run's shards, one folder per workflow run it took, first one first: "
+                         "leaves what dropped stories used out of its cost")
     pb.set_defaults(fn=cmd_publish)
 
     rs = sub.add_parser("rescore", help="re-score a saved run")

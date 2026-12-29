@@ -1,6 +1,6 @@
 # RippleBench leaderboard
 
-RippleScore is the mean of five scores out of 100: the changed fact itself, facts whose new value *follows* from it, facts it makes *unknown*, facts it leaves alone (*unrelated*), and dependent facts when a change is *called off*. Forced-choice questions are corrected for guessing, so a coin flip scores 0 on them. Brackets show the 95% interval over scenarios.
+RippleScore is the mean of five scores out of 100: the changed fact itself, facts whose new value *follows* from it, facts it makes *unknown*, facts it leaves alone (*unrelated*), and dependent facts when a change is *called off*. Forced-choice questions are corrected for guessing, so a coin flip scores 0 on them. Brackets show the 95% interval over scenarios. *AI cost* is what a product's own LLM calls cost per 1,000 sessions it stores, and is not part of the score.
 
 Dataset v0.3.
 
@@ -10,18 +10,18 @@ Dataset v0.3.
 
 **One product has a complete run, so there is no rank yet.**
 
-| Rank | System | Type | RippleScore | Changed | Follows | Now unknown | Unrelated | Called off | Stale answers |
-|---|---|---|---|---|---|---|---|---|---|
-| – | Letta V1 server | self-hosted | **83.2** (78.3–88.1) | 88.9 | 60.9 | 66.0 | 100.0 | 100.0 | 12.2 |
+| Rank | System | Type | RippleScore | AI cost | Changed | Follows | Now unknown | Unrelated | Called off | Stale answers |
+|---|---|---|---|---|---|---|---|---|---|---|
+| – | Letta V1 server | self-hosted | **83.2** (78.3–88.1) | $0.52 | 88.9 | 60.9 | 66.0 | 100.0 | 100.0 | 12.2 |
 
 For reference:
 
-| System | Type | RippleScore | Changed | Follows | Now unknown | Unrelated | Called off | Stale answers |
-|---|---|---|---|---|---|---|---|---|
-| Remembers everything it was told, works out nothing | reference | **60.0** | – | – | – | – | – | – |
-| Never updates anything | reference | **45.0** | – | – | – | – | – | – |
-| Answers "unknown" to every fact that depends on the change, or guesses between options | reference | **69.8** | – | – | – | – | – | – |
-| Always answers "unknown" | reference | **20.0** | – | – | – | – | – | – |
+| System | Type | RippleScore | AI cost | Changed | Follows | Now unknown | Unrelated | Called off | Stale answers |
+|---|---|---|---|---|---|---|---|---|---|
+| Remembers everything it was told, works out nothing | reference | **60.0** | – | – | – | – | – | – | – |
+| Never updates anything | reference | **45.0** | – | – | – | – | – | – | – |
+| Answers "unknown" to every fact that depends on the change, or guesses between options | reference | **69.8** | – | – | – | – | – | – | – |
+| Always answers "unknown" | reference | **20.0** | – | – | – | – | – | – | – |
 
 What ran:
 
@@ -29,11 +29,11 @@ What ran:
 |---|---|---|---|---|
 | Letta V1 server | letta 0.16.8, letta-client 1.12.1 | openrouter:deepseek/deepseek-v4.1-flash-1214 | 1 | [83.2](https://github.com/James-Software/RippleBench/actions/runs/52460550523) |
 
-Cost and speed (medians; cost is the memory system's own LLM calls):
+Speed (medians) and tokens. The tokens are what the product's own LLM read and wrote per 1,000 sessions of about 44 words, thinking included:
 
-| System | Memory shown (tokens) | Share of conversation | Search (s) | Storing a story (s) | LLM cost per story |
-|---|---|---|---|---|---|
-| Letta V1 server | 945 | 29% | 0.14 | 378.1 | $0.024 |
+| System | Memory shown (tokens) | Share of conversation | Search (s) | Storing a story (s) | Tokens read | Tokens written | Cost and tokens measured on |
+|---|---|---|---|---|---|---|---|
+| Letta V1 server | 945 | 29% | 0.14 | 378.1 | 39.9M | 0.9M | 72 of 72 scenarios |
 
 ## Retrieval only (no reader)
 

@@ -86,7 +86,9 @@ A stale value the answer explicitly rejects doesn't count against it: "Pacific n
 - A run is compared only when it covers its whole split on the current story files, uses the split's memory budget, has at most 1% blank answers, and records which version of the product ran. Self-hosted products must also have run on the benchmark's own LLM, `deepseek/deepseek-v4.1-flash-1214`: a dated model, because an undated name can change underneath a run. Everything else is listed with its reason.
 - Runs of the same product version, options and driving code are repeats. Their scores are averaged, each resample redraws the runs as well as the scenarios, and every repeat counts: a run is only replaced by one with a newer setup.
 - Each reader has its own ranking. `ripplebench reanswer` puts the same retrieved memory in front of another reader, which shows whether an order depends on the model that reads.
-- Each entry shows how much text the reader saw, what share of the conversation that is, search and storage time, and the cost of the memory system's own LLM calls.
+- Each entry shows how much text the reader saw, what share of the conversation that is, and search and storage time.
+- Each entry shows what the product's own LLM calls cost, and the tokens they read and wrote, per 1,000 sessions stored. The searches are included. This is not part of the score. Self-hosted products pay the same prices on the same host, so their costs differ only in how much they make the LLM read and write. Tokens read include text the host had cached, which it sells for less. A hosted product's cost is what its vendor charges, and its memory's tokens aren't reported.
+- A story that a run dropped partway is left out of its cost. `ripplebench publish --parts` takes the run's shards from every workflow run it took and counts only stretches in which every story finished at the first try. The entry says how many stories that is. A run that was carried on and published without its parts shows no cost.
 
 `ripplebench leaderboard` applies these rules and writes `LEADERBOARD.md` and `leaderboard/board.json`; a test checks that both match `leaderboard/runs`.
 

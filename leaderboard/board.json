@@ -3,6 +3,7 @@
  "memory_llm": "openrouter:deepseek/deepseek-v4.1-flash-1214",
  "memory_host": "ornn/fp8",
  "memory_budget": 1000,
+ "per_sessions": 1000,
  "max_blank_share": 0.01,
  "bootstrap_samples": 2000,
  "reader_prompt": "You are a personal assistant answering a question about the user, using the memory notes provided plus common knowledge. The notes come from earlier conversations and may include facts that have since changed; when notes conflict, go by the most recent one, and think about what a change implies for related facts. Give only the current answer, in a few words, with no explanation and without mentioning past values. If the question offers options, answer with one of them. If the current answer can't be worked out from the notes plus common knowledge (for example, an old detail no longer holds and the new one was never mentioned), answer exactly: UNKNOWN",
@@ -17,6 +18,8 @@
     "stable": 141,
     "reversal": 57
    },
+   "n_sessions": 408,
+   "words_per_session": 49,
    "tokens_min": 408,
    "tokens_median": 582,
    "ranked": false,
@@ -32,6 +35,8 @@
     "stable": 778,
     "reversal": 348
    },
+   "n_sessions": 2281,
+   "words_per_session": 49,
    "tokens_min": 359,
    "tokens_median": 582,
    "ranked": false,
@@ -47,6 +52,8 @@
     "stable": 24,
     "reversal": 7
    },
+   "n_sessions": 67,
+   "words_per_session": 49,
    "tokens_min": 350,
    "tokens_median": 420,
    "ranked": false,
@@ -62,6 +69,8 @@
     "stable": 64,
     "reversal": 24
    },
+   "n_sessions": 182,
+   "words_per_session": 48,
    "tokens_min": 408,
    "tokens_median": 595,
    "ranked": false,
@@ -77,6 +86,8 @@
     "stable": 182,
     "reversal": 83
    },
+   "n_sessions": 3249,
+   "words_per_session": 44,
    "tokens_min": 2755,
    "tokens_median": 3201,
    "ranked": true,
@@ -92,6 +103,8 @@
     "stable": 943,
     "reversal": 412
    },
+   "n_sessions": 2756,
+   "words_per_session": 49,
    "tokens_min": 350,
    "tokens_median": 576,
    "ranked": false,
@@ -164,6 +177,8 @@
     "stable": 182,
     "reversal": 83
    },
+   "n_sessions": 3249,
+   "words_per_session": 44,
    "tokens_min": 2755,
    "tokens_median": 3201,
    "sha256": "cc20a746c55b9e8c7ed53caf2b722aa1e175709aebfacad73f60a73d6db1cfed",
@@ -206,7 +221,12 @@
       "search_s_median": 0.137,
       "ingest_s_median": 378.1
      },
-     "cost_usd_per_scenario": 0.0236,
+     "ai_use": {
+      "n_scenarios": 72,
+      "cost_usd": 0.5234,
+      "tokens_read": 39901729,
+      "tokens_written": 900247
+     },
      "versions": {
       "letta": "0.16.8",
       "letta-client": "1.12.1"
@@ -265,7 +285,12 @@
       "search_s_median": 0.0,
       "ingest_s_median": 0.0
      },
-     "cost_usd_per_scenario": null,
+     "ai_use": {
+      "n_scenarios": 72,
+      "cost_usd": 0.0,
+      "tokens_read": 0,
+      "tokens_written": 0
+     },
      "versions": {},
      "llm": null,
      "runs": [
@@ -293,7 +318,12 @@
       "search_s_median": 0.0,
       "ingest_s_median": 0.0
      },
-     "cost_usd_per_scenario": null,
+     "ai_use": {
+      "n_scenarios": 72,
+      "cost_usd": 0.0,
+      "tokens_read": 0,
+      "tokens_written": 0
+     },
      "versions": {},
      "llm": null,
      "runs": [
@@ -321,7 +351,12 @@
       "search_s_median": 0.0,
       "ingest_s_median": 0.0
      },
-     "cost_usd_per_scenario": null,
+     "ai_use": {
+      "n_scenarios": 72,
+      "cost_usd": 0.0,
+      "tokens_read": 0,
+      "tokens_written": 0
+     },
      "versions": {},
      "llm": null,
      "runs": [
@@ -353,7 +388,12 @@
      "search_s_median": 0.0,
      "ingest_s_median": 0.0
     },
-    "cost_usd_per_scenario": null,
+    "ai_use": {
+     "n_scenarios": 372,
+     "cost_usd": 0.0,
+     "tokens_read": 0,
+     "tokens_written": 0
+    },
     "versions": {},
     "llm": null,
     "runs": [
@@ -382,7 +422,12 @@
       "search_s_median": 0.0,
       "ingest_s_median": 0.0
      },
-     "cost_usd_per_scenario": null,
+     "ai_use": {
+      "n_scenarios": 372,
+      "cost_usd": 0.0,
+      "tokens_read": 0,
+      "tokens_written": 0
+     },
      "versions": {},
      "llm": null,
      "runs": [
@@ -410,7 +455,12 @@
       "search_s_median": 0.0,
       "ingest_s_median": 0.0
      },
-     "cost_usd_per_scenario": null,
+     "ai_use": {
+      "n_scenarios": 372,
+      "cost_usd": 0.0,
+      "tokens_read": 0,
+      "tokens_written": 0
+     },
      "versions": {},
      "llm": null,
      "runs": [
@@ -438,7 +488,12 @@
       "search_s_median": 0.0,
       "ingest_s_median": 0.0
      },
-     "cost_usd_per_scenario": null,
+     "ai_use": {
+      "n_scenarios": 372,
+      "cost_usd": 0.0,
+      "tokens_read": 0,
+      "tokens_written": 0
+     },
      "versions": {},
      "llm": null,
      "runs": [
@@ -488,7 +543,12 @@
     "search_s_median": 0.001,
     "ingest_s_median": 0.0
    },
-   "cost_usd_per_scenario": null,
+   "ai_use": {
+    "n_scenarios": 54,
+    "cost_usd": 0.0,
+    "tokens_read": 0,
+    "tokens_written": 0
+   },
    "versions": {},
    "llm": null,
    "runs": [
@@ -540,7 +600,12 @@
     "search_s_median": 0.0,
     "ingest_s_median": 0.0
    },
-   "cost_usd_per_scenario": null,
+   "ai_use": {
+    "n_scenarios": 54,
+    "cost_usd": 0.0,
+    "tokens_read": 0,
+    "tokens_written": 0
+   },
    "versions": {},
    "llm": null,
    "runs": [
@@ -568,7 +633,7 @@
    "evidence_recall": 0.9475,
    "stale_contamination": 0.9238,
    "effort": {},
-   "cost_usd_per_scenario": 0.0,
+   "ai_use": null,
    "versions": {},
    "llm": null,
    "runs": [
@@ -596,7 +661,7 @@
    "evidence_recall": 0.9993,
    "stale_contamination": 0.9474,
    "effort": {},
-   "cost_usd_per_scenario": null,
+   "ai_use": null,
    "versions": {},
    "llm": null,
    "runs": [
@@ -647,7 +712,12 @@
     "search_s_median": 0.0,
     "ingest_s_median": 0.0
    },
-   "cost_usd_per_scenario": null,
+   "ai_use": {
+    "n_scenarios": 24,
+    "cost_usd": 0.0,
+    "tokens_read": 0,
+    "tokens_written": 0
+   },
    "versions": {},
    "llm": null,
    "runs": [
@@ -699,7 +769,7 @@
     "search_s_median": 0.459,
     "ingest_s_median": 29.8
    },
-   "cost_usd_per_scenario": 0.0016,
+   "ai_use": null,
    "versions": {},
    "llm": null,
    "runs": [
@@ -751,7 +821,7 @@
     "search_s_median": 0.508,
     "ingest_s_median": 97.9
    },
-   "cost_usd_per_scenario": 0.0124,
+   "ai_use": null,
    "versions": {},
    "llm": null,
    "runs": [
@@ -803,7 +873,7 @@
     "search_s_median": 1.121,
     "ingest_s_median": 196.9
    },
-   "cost_usd_per_scenario": 0.022,
+   "ai_use": null,
    "versions": {},
    "llm": null,
    "runs": [
@@ -855,7 +925,7 @@
     "search_s_median": 0.13,
     "ingest_s_median": 51.1
    },
-   "cost_usd_per_scenario": null,
+   "ai_use": null,
    "versions": {},
    "llm": null,
    "runs": [
@@ -907,7 +977,7 @@
     "search_s_median": 0.537,
     "ingest_s_median": 56.3
    },
-   "cost_usd_per_scenario": 0.0031,
+   "ai_use": null,
    "versions": {},
    "llm": null,
    "runs": [
@@ -959,7 +1029,7 @@
     "search_s_median": 0.502,
     "ingest_s_median": 312.9
    },
-   "cost_usd_per_scenario": 0.0434,
+   "ai_use": null,
    "versions": {},
    "llm": null,
    "runs": [
@@ -1011,7 +1081,12 @@
     "search_s_median": 0.0,
     "ingest_s_median": 0.0
    },
-   "cost_usd_per_scenario": null,
+   "ai_use": {
+    "n_scenarios": 24,
+    "cost_usd": 0.0,
+    "tokens_read": 0,
+    "tokens_written": 0
+   },
    "versions": {},
    "llm": null,
    "runs": [
@@ -1063,7 +1138,12 @@
     "search_s_median": 0.0,
     "ingest_s_median": 0.0
    },
-   "cost_usd_per_scenario": null,
+   "ai_use": {
+    "n_scenarios": 24,
+    "cost_usd": 0.0,
+    "tokens_read": 0,
+    "tokens_written": 0
+   },
    "versions": {},
    "llm": null,
    "runs": [
