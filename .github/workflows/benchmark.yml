@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       system:
-        description: "Adapter: cognee, mem0-oss, graphiti, letta-selfhosted, langmem, a-mem, memoryos (open source); mem0, zep, letta, backboard (hosted); null, recency, bm25, full-context"
+        description: "Adapter: cognee, mem0-oss, graphiti, letta-selfhosted, langmem, a-mem, memoryos (open source); mem0, zep, letta (hosted); null, recency, bm25, full-context"
         required: true
         default: cognee
       split:
@@ -52,7 +52,7 @@ on:
         required: false
         default: "1"
       max_cost:
-        description: "Spending limit in dollars for this workflow run, shared equally between its jobs (blank for none). Backboard's charges aren't counted: set the variable BACKBOARD_MIN_BALANCE"
+        description: "Spending limit in dollars for this workflow run, shared equally between its jobs (blank for none)"
         required: false
         default: ""
       resume:
@@ -124,9 +124,6 @@ jobs:
       COGNEE_SERVICE_URL: ${{ secrets.COGNEE_SERVICE_URL }}
       MEM0_API_KEY: ${{ secrets.MEM0_API_KEY }}
       ZEP_API_KEY: ${{ secrets.ZEP_API_KEY }}
-      BACKBOARD_API_KEY: ${{ secrets.BACKBOARD_API_KEY }}
-      # Optional repository variable: dollars the Backboard account has to keep.
-      BACKBOARD_MIN_BALANCE: ${{ vars.BACKBOARD_MIN_BALANCE }}
       LETTA_API_KEY: ${{ secrets.LETTA_API_KEY }}
       MEM0_TELEMETRY: "False"
       TELEMETRY_DISABLED: "1"
@@ -155,7 +152,7 @@ jobs:
       - name: Install
         run: |
           case "$INPUT_SYSTEM" in
-            cognee|mem0|zep|letta|backboard|graphiti|langmem) pip install -e ".[$INPUT_SYSTEM]" ;;
+            cognee|mem0|zep|letta|graphiti|langmem) pip install -e ".[$INPUT_SYSTEM]" ;;
             a-mem)
               # CPU torch first, so A-MEM's sentence-transformers import doesn't pull CUDA wheels.
               pip install torch --index-url https://download.pytorch.org/whl/cpu

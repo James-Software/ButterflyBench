@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from ripplebench.adapters import get_adapter
+from ripplebench.adapters import OutOfCredits, get_adapter
 from ripplebench.adapters.baselines import BM25Adapter
 from ripplebench.cli import main as cli_main
 from ripplebench.leaderboard import build_board, collect, render
@@ -249,6 +249,41 @@ def test_runner_records_errors_and_continues(tmp_path):
     summary = run_benchmark(Boom(), [tiny_scenario()], cfg, out_dir=tmp_path, log=lambda *_: None)
     assert summary["errors"] == 1  # one scenario, counted once however often it is tried
     assert "service down" in (tmp_path / "r2" / "errors.log").read_text()
+
+
+def test_a_run_stops_when_a_products_credits_are_gone_and_carries_on(tmp_path):
+    class Paid(BM25Adapter):
+        """A hosted product whose account runs dry after ``left`` sessions."""
+
+        def __init__(self, left):
+            super().__init__()
+            self.left, self.usage = left, {"prompt_tokens": 0, "completion_tokens": 0, "calls": 0}
+
+        def ingest_session(self, session):
+            if not self.left:
+                raise OutOfCredits("Paid has no credits left")
+            self.left -= 1
+            self.usage["calls"] += 1
+            super().ingest_session(session)
+
+    stories = load_split(DATA, "mini")[:3]
+    one = len(stories[0].sessions)
+    config = RunConfig(system="bm25", split="mini", answer_mode="context", run_id="r")
+    first = run_benchmark(Paid(one + 1), stories, config, out_dir=tmp_path, log=lambda m: None)
+    assert first["stopped"] == "Paid has no credits left"
+    assert (first["n_scenarios"], first["errors"]) == (1, 2)
+    second = run_benchmark(Paid(1000), stories, config, out_dir=tmp_path, log=lambda m: None)
+    assert (second["stopped"], second["n_scenarios"], second["errors"]) == (None, 3, 0)
+    # The dropped story's one session counts too.
+    assert second["adapter_usage"]["calls"] == sum(len(s.sessions) for s in stories) + 1
+
+
+def test_a_limit_needs_a_product_that_reports_its_cost(tmp_path):
+    adapter = BM25Adapter()
+    adapter.usage = {"prompt_tokens": 0, "completion_tokens": 0, "calls": 0}
+    config = RunConfig(system="zep", split="mini", answer_mode="context", max_cost_usd=1)
+    with pytest.raises(ValueError, match="doesn't report what its LLM calls cost"):
+        run_benchmark(adapter, load_split(DATA, "mini")[:1], config, out_dir=tmp_path)
 
 
 def test_a_failed_scenario_is_tried_again(tmp_path):

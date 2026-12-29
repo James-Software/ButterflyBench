@@ -6,7 +6,6 @@
   "zep": { "url": "https://www.getzep.com", "logo": "zep.png" },
   "letta-selfhosted": { "url": "https://www.letta.com", "logo": "letta.svg" },
   "letta": { "url": "https://www.letta.com", "logo": "letta.svg" },
-  "backboard": { "url": "https://backboard.io", "logo": "backboard.png" },
   "langmem": { "url": "https://langchain-ai.github.io/langmem/", "logo": "langchain.png" },
   "memoryos": { "url": "https://baijia.online/memoryos/", "logo": "memoryos.png" },
   "a-mem": { "url": "https://github.com/WujiangXu/A-mem-sys", "logo": null }

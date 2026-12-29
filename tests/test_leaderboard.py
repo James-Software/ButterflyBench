@@ -160,7 +160,7 @@ def test_cost_and_tokens_are_shown_per_1000_sessions(tmp_path):
     _publish(tmp_path, "graphiti", "long", root_only, adapter_usage=used)
     _publish(tmp_path, "cognee", "long", root_only, adapter_usage={**used, "cost_usd": 9.9}, finished_use=part, provenance=carried_on)
     _publish(tmp_path, "langmem", "long", root_only, adapter_usage=used, provenance=carried_on)
-    _publish(tmp_path, "backboard", "long", root_only, adapter_usage=used)
+    _publish(tmp_path, "zep", "long", root_only, adapter_usage=used)
     _publish(tmp_path, "letta", "long", root_only)
     _publish(tmp_path, "bm25", "long", root_only)
     (track,) = (board := build_board(collect(tmp_path)))["tracks"]
@@ -170,8 +170,8 @@ def test_cost_and_tokens_are_shown_per_1000_sessions(tmp_path):
     # Only the stories whose cost is known, not the total with its dropped stories.
     assert use["cognee"] == {"n_scenarios": 40, "cost_usd": 4.0, "tokens_read": 5_000_000, "tokens_written": 444_444}
     assert use["langmem"] is None and use["letta"] is None
-    assert use["backboard"]["cost_usd"] == use["graphiti"]["cost_usd"]
-    assert use["backboard"]["tokens_read"] is use["backboard"]["tokens_written"] is None
+    assert use["zep"]["cost_usd"] == use["graphiti"]["cost_usd"]
+    assert use["zep"]["tokens_read"] is use["zep"]["tokens_written"] is None
     assert use["bm25"]["cost_usd"] == use["bm25"]["tokens_read"] == 0
     text = render(board)
     assert "| Cognee | self-hosted | **60.0** (60.0–60.0) | $4.00 |" in text

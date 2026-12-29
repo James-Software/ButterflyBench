@@ -49,7 +49,6 @@ by memory design.
 | `mem0` | Mem0 Platform | hosted | `mem0` | `MEM0_API_KEY` |
 | `zep` | Zep Cloud | hosted | `zep` | `ZEP_API_KEY` |
 | `letta` | Letta Cloud | hosted | `letta` | `LETTA_API_KEY` |
-| `backboard` | Backboard | hosted | `backboard` | `BACKBOARD_API_KEY` |
 | `cognee` with `mode=cloud` | Cognee Cloud | hosted | `cognee` | `COGNEE_API_KEY`, `COGNEE_SERVICE_URL` |
 
 Plain methods (`null`, `full-context`, `recency`, `bm25`) need nothing.
@@ -219,41 +218,6 @@ task ids are kept in `adapter.last_ingest`.
 **Options:** `context_mode`, `include_invalid`, `top_k`, `thread_per_session`,
 `batch_size`, `task_timeout`, `poll_interval`, `reranker`, `run_id`. No native
 answer.
-
-## Backboard (`backboard`)
-
-Backboard is a hosted API for many LLMs with its own long-term memory. A message
-sent with memory on makes Backboard extract facts from it and add, update or
-delete what it holds. Which model extracts them is Backboard's choice and isn't
-documented, so the memory LLM can't be held constant as it is for the
-self-hosted systems.
-
-**Isolation.** Memories belong to an assistant and are shared by its threads, so
-each scenario gets its own assistant. `end_scenario` resets its memories and
-deletes it, which deletes its threads.
-
-**Ingest.** Each session is a thread and each user turn one message, with the
-session date in front (`[2026-03-14] ...`). Backboard's assistant writes its own
-replies, so the scripted ones are not sent; `include_assistant=true` puts a
-scripted reply in front of the user turn that follows it. The adapter waits for
-each `memory_operation_id` to be `COMPLETED` before it sends the next message.
-
-**Retrieval.** Each question is a message in a new thread in `Readonly` mode,
-which saves nothing. Its `retrieved_memories` are the context. Memory Pro's
-retrieval can't be reached another way: `/memories/search` is a plain semantic
-search.
-
-**Spending limit.** With a reader, `--max-cost` counts the reader's calls and
-not what Backboard charges. Set `BACKBOARD_MIN_BALANCE` (in GitHub Actions, a
-repository variable) to the dollars the account has to keep: below it no story
-starts, in any job, and the run can be carried on later.
-
-**Options:** `memory` (`pro` or `lite`), `llm` (writes the replies, default the
-benchmark's model on the benchmark's host), `include_assistant`,
-`track_balance` (cost as the drop in the account's balance; needs an account
-nothing else uses meanwhile), `operation_timeout`,
-`poll_interval`, `request_timeout`. The native answer is the assistant's own
-reply to the question.
 
 ## Letta (`letta`)
 
