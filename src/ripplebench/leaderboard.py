@@ -37,14 +37,14 @@ from ripplebench.scoring import BOOTSTRAP_ITERS, FAMILIES, bootstrap_ci, effort,
 
 DISPLAY_NAMES = {
     "null": "No memory", "full-context": "Full conversation", "recency": "Recent turns",
-    "bm25": "Keyword search (BM25)", "cognee": "Cognee", "mem0": "Mem0", "mem0-oss": "Mem0",
+    "bm25": "Keyword search (BM25)", "vector": "Search by meaning (embeddings)", "cognee": "Cognee", "mem0": "Mem0", "mem0-oss": "Mem0",
     "zep": "Zep", "graphiti": "Graphiti", "letta": "Letta", "letta-selfhosted": "Letta V1 server",
     "langmem": "LangMem", "a-mem": "A-MEM", "memoryos": "MemoryOS",
 }
 # Options that don't change which system variant ran (the model shows in its own column).
 _HIDDEN_OPTIONS = {"llm", "run_id", "start_server"}
 
-BASELINES = {"null", "recency", "bm25", "full-context"}
+BASELINES = {"null", "recency", "bm25", "vector", "full-context"}
 CEILINGS = {"full-context"}
 HOSTED = {"mem0", "zep", "letta"}
 

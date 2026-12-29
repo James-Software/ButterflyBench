@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -357,6 +358,27 @@ def test_bm25_finds_relevant_turn():
         a.ingest_session(s)
     a.finish_ingest()
     assert "sourdough" in a.retrieve("sourdough tips").context
+
+
+def test_vector_returns_the_closest_sessions_that_fit():
+    from ripplebench.adapters.baselines import MAX_CONTEXT_CHARS
+
+    class Counts:
+        """Texts as counts of three words, so closeness is easy to see."""
+        def embed(self, texts):
+            return [[float(t.count(w)) for w in ("gym", "desk", "rent")] for t in texts]
+
+    a = get_adapter("vector", embedder=Counts())
+    a.setup()
+    scenario = load_split(DATA, "mini")[0]
+    a.start_scenario(scenario)
+    session = scenario.sessions[0]
+    long = "x" * (MAX_CONTEXT_CHARS // 2)
+    for word in ("gym", "desk", "gym", "rent"):
+        a.ingest_session(replace(session, turns=[replace(session.turns[0], content=f"{word} {long}"[:MAX_CONTEXT_CHARS // 2 - 100])]))
+    r = a.retrieve("Which gym do I go to?")
+    assert len(r.items) == 2 and all("gym" in item for item in r.items)
+    assert len(r.context) <= MAX_CONTEXT_CHARS
 
 
 def test_baselines_fill_the_memory_budget():

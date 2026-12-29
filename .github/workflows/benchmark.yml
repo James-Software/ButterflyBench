@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       system:
-        description: "Adapter: cognee, mem0-oss, graphiti, letta-selfhosted, langmem, a-mem, memoryos (open source); mem0, zep, letta (hosted); null, recency, bm25, full-context"
+        description: "Adapter: cognee, mem0-oss, graphiti, letta-selfhosted, langmem, a-mem, memoryos (open source); mem0, zep, letta (hosted); null, recency, bm25, vector, full-context"
         required: true
         default: cognee
       split:
@@ -183,6 +183,7 @@ jobs:
               sudo systemctl start postgresql
               sudo -u postgres psql -c "CREATE USER letta WITH PASSWORD 'letta' SUPERUSER;" -c "CREATE DATABASE letta OWNER letta;"
               echo "LETTA_PG_URI=postgresql://letta:letta@localhost:5432/letta" >> "$GITHUB_ENV" ;;
+            vector) pip install -e ".[local-embeddings]" ;;
             *) pip install -e . ;;
           esac
       - name: Saved stories of the earlier run

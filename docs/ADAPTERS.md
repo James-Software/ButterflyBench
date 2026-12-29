@@ -51,7 +51,7 @@ by memory design.
 | `letta` | Letta Cloud | hosted | `letta` | `LETTA_API_KEY` |
 | `cognee` with `mode=cloud` | Cognee Cloud | hosted | `cognee` | `COGNEE_API_KEY`, `COGNEE_SERVICE_URL` |
 
-Plain methods (`null`, `full-context`, `recency`, `bm25`) need nothing.
+Plain methods (`null`, `full-context`, `recency`, `bm25`) need nothing. `vector` needs `pip install -e ".[local-embeddings]"`.
 `.github/workflows/benchmark.yml` installs each system's dependencies.
 
 Not included: Memori (`memori` 3.x) stores data in a local SQL database, but

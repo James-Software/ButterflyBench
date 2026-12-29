@@ -17,6 +17,7 @@ ADAPTERS: dict[str, str] = {
     "full-context": "ripplebench.adapters.baselines:FullContextAdapter",
     "recency": "ripplebench.adapters.baselines:RecencyAdapter",
     "bm25": "ripplebench.adapters.baselines:BM25Adapter",
+    "vector": "ripplebench.adapters.vector_adapter:VectorAdapter",
     # products
     "cognee": "ripplebench.adapters.cognee_adapter:CogneeAdapter",
     "mem0": "ripplebench.adapters.mem0_adapter:Mem0Adapter",

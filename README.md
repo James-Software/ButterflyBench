@@ -131,6 +131,7 @@ The jobs read the same repository secrets, so your model key is used on Boat's m
 | `null` | retrieves nothing (what the reader guesses) | — |
 | `recency` | the most recent turns, up to the memory budget | — |
 | `bm25` | lexical search over turns, up to the memory budget | — |
+| `vector` | the sessions closest in meaning, word for word, up to the memory budget | — |
 | `full-context` | the whole conversation | — |
 | `cognee` | [Cognee](https://github.com/topoteretes/cognee) `remember` / `recall`, local or cloud | `OPENROUTER_API_KEY`, `LLM_API_KEY` or `COGNEE_API_KEY` |
 | `mem0-oss` | [Mem0](https://mem0.ai)'s open-source library | `OPENROUTER_API_KEY` |
