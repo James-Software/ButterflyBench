@@ -149,6 +149,8 @@ Adapter details, options and how to add your own: [docs/ADAPTERS.md](docs/ADAPTE
 
 [LEADERBOARD.md](LEADERBOARD.md) has the ranking, AI cost, paired differences, speed and tokens, retrieval numbers, and every run that isn't compared with the reason. Each published run keeps its answers in `leaderboard/runs/<run_id>/answers.jsonl`, so scores can be recomputed with `ripplebench rescore`.
 
+**Disclosure:** the author is an incoming Cognee ambassador. Cognee is run and scored by the same rules as every other product, and all the code, data and results are in this repository.
+
 ## How RippleBench relates to other work
 
 RippleBench complements recall benchmarks such as **LoCoMo** (Maharana et al., 2024, arXiv:2402.17753) and **LongMemEval** (Wu et al., 2025, arXiv:2410.10813, whose `knowledge-update` questions cover single facts). Several 2026 benchmarks study memory updates:
