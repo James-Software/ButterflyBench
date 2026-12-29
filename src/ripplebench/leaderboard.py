@@ -52,6 +52,9 @@ HOSTED = {"mem0", "zep", "letta"}
 # remember. A dated model, because an undated name can change underneath a run,
 # on one host (MEMORY_HOST), because hosts run it at different precisions.
 MEMORY_LLM = f"openrouter:{MEMORY_MODEL}"
+# No product, adapter or reader sets a thinking level, so every call gets the model's
+# default, which OpenRouter lists as its `default_effort`.
+MEMORY_THINKING = "high"
 PER_SESSIONS = 1000  # cost and tokens are shown per this many sessions stored
 MAX_BLANK_SHARE = 0.01  # a run with more blank answers than this says too little about its memory
 SPLIT_ORDER = ("long", "test", "all", "handwritten", "dev", "mini")
@@ -356,7 +359,7 @@ def build_board(runs: list[dict], data: str | Path = DEFAULT_DATA) -> dict:
 
     excluded.sort(key=lambda x: (order(x[0]["split"]), not _answered(x[0]), -(x[0].get("ripple_score") or 0), x[0]["run_id"]))
     return {
-        "dataset_version": SCHEMA_VERSION, "memory_llm": MEMORY_LLM, "memory_host": MEMORY_HOST, "memory_budget": MEMORY_BUDGET,
+        "dataset_version": SCHEMA_VERSION, "memory_llm": MEMORY_LLM, "memory_thinking": MEMORY_THINKING, "memory_host": MEMORY_HOST, "memory_budget": MEMORY_BUDGET,
         "per_sessions": PER_SESSIONS, "max_blank_share": MAX_BLANK_SHARE,
         "bootstrap_samples": BOOTSTRAP_ITERS, "reader_prompt": SYSTEM_PROMPT, "splits": facts,
         # What fixed answering rules score on the ranked questions.
@@ -428,7 +431,8 @@ def _track(t: dict) -> list[str]:
     if t["ranked"]:
         lines += [f"{size} A system may show the reader at most {MEMORY_BUDGET:,} tokens of memory. Rank is 1 plus the "
                   "number of products that score clearly higher (95% interval of the paired difference excludes 0), so "
-                  "products the data can't tell apart share a rank.", ""]
+                  "products the data can't tell apart share a rank. Self-hosted products and the reader use the "
+                  f"model's default thinking level, {MEMORY_THINKING}.", ""]
     else:
         lines += [f"{size} These conversations fit inside the {MEMORY_BUDGET:,}-token memory budget, so a system can hand "
                   "back all of one. Use this split to check a setup, not to compare products.", ""]

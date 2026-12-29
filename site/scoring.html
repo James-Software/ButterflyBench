@@ -57,7 +57,7 @@
           <li>Two products are compared on the same stories, redrawn at random {{SAMPLES}} times. One is ahead only if it stays ahead across the middle 95% of those draws.</li>
           <li>A product’s rank is one more than the number of products clearly ahead of it. When the data can’t tell two apart, they can share a rank.</li>
           <li>Every complete run of a product’s newest version counts, and its score is their average. A weak run can’t be left out.</li>
-          <li>Every self-hosted product runs on the same AI model from the same host, {{MEMORY_LLM}}, so they differ in how they remember.</li>
+          <li>Every self-hosted product runs on the same AI model from the same host, {{MEMORY_LLM}}, at its default thinking level, {{MEMORY_THINKING}}, so they differ in how they remember.</li>
         </ul>
         <p>A run isn’t ranked if it skipped a story, used another version of the dataset or another memory limit, came back with more than {{BLANKS}} blank answers, or doesn’t say which version of the product it tested. It’s listed with the reason instead.</p>
       </section>

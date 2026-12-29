@@ -6,7 +6,7 @@ Dataset v0.3.
 
 ## Ranking: long split, answered by openrouter:deepseek/deepseek-v4.1-flash-1214
 
-72 scenarios, 559 questions, conversations of about 3,201 tokens. A system may show the reader at most 1,000 tokens of memory. Rank is 1 plus the number of products that score clearly higher (95% interval of the paired difference excludes 0), so products the data can't tell apart share a rank.
+72 scenarios, 559 questions, conversations of about 3,201 tokens. A system may show the reader at most 1,000 tokens of memory. Rank is 1 plus the number of products that score clearly higher (95% interval of the paired difference excludes 0), so products the data can't tell apart share a rank. Self-hosted products and the reader use the model's default thinking level, high.
 
 | Rank | System | Type | RippleScore | AI cost | Changed | Follows | Now unknown | Unrelated | Called off | Stale answers |
 |---|---|---|---|---|---|---|---|---|---|---|

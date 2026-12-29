@@ -44,5 +44,6 @@ export const values = {
   QUESTIONS: count(ranked.n_probes),
   REVERSALS: count(ranked.families.reversal),
   MEMORY_LLM: model(board.memory_llm),
+  MEMORY_THINKING: esc(board.memory_thinking),
   PROMPT: esc(board.reader_prompt),
 };
