@@ -92,6 +92,7 @@ A stale value the answer explicitly rejects doesn't count against it: "Pacific n
 
 ## Isolation and fairness
 
+- Products return their best matches. A similarity cutoff that a product set for another embedding model is turned off, because the same number means something else with the shared one.
 - Each scenario gets its own namespace (Cognee dataset, Mem0 `user_id`, Zep user, Letta agent), deleted afterwards.
 - Sessions are ingested in date order with their dates included, so systems that use time can.
 - Adapters wait for asynchronous ingestion to finish before questions are asked.

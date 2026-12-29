@@ -297,7 +297,7 @@ def test_mem0_oss_config_and_flow(monkeypatch, fake_mem0_oss, fake_fastembed):
     assert kw["metadata"] == {"session_id": "s1", "session_date": "2026-03-14",
                               "created_at": "2026-03-14T12:00:00+00:00"}
     (search,) = [c for c in mem.calls if c[0] == "search"]
-    assert search[2] == {"filters": {"user_id": "r1_move_01"}, "top_k": 20}  # Memory.search's default
+    assert search[2] == {"filters": {"user_id": "r1_move_01"}, "top_k": 20, "threshold": 0.0}
     assert res.items == ["Maya lives in Seattle (created 2026-05-02)", "Maya lives in Boston (created 2026-03-14)"]
     assert res.native_answer is None and res.meta["mode"] == "oss"
     assert res.meta["search_features"] == {"bm25": None, "spacy": None}  # fake SDK: unknown
@@ -350,7 +350,7 @@ class FakeGraphitiWorld:
 
     def __init__(self):
         self.log = []
-        self.edges = []
+        self.edges, self.nodes = [], []
         world = self
 
         class EmbedderClient:
@@ -401,9 +401,10 @@ class FakeGraphitiWorld:
                 await self.embedder.create_batch(["a", "b"])
                 return SimpleNamespace(nodes=[1, 2], edges=[1])
 
-            async def search(self, query, *, group_ids, limit, sim_min_score=0.6):
-                world.log.append(("search", query, group_ids, limit, sim_min_score))
-                return SimpleNamespace(edges=list(world.edges))
+            async def search(self, query, *, group_ids, scope="edges", limit, sim_min_score=0.6):
+                world.log.append(("search", query, group_ids, scope, limit, sim_min_score))
+                return SimpleNamespace(edges=list(world.edges) if "edges" in scope else [],
+                                       nodes=list(world.nodes) if "nodes" in scope else [])
 
             async def close(self):
                 world.log.append(("close",))
@@ -487,6 +488,8 @@ def test_graphiti_flow_and_rendering(fake_graphiti):
                         expired_at=datetime(2026, 12, 28, 9, tzinfo=timezone.utc)),
         SimpleNamespace(fact="", valid_at=None, invalid_at=None, expired_at=None),
     ]
+    w.nodes = [SimpleNamespace(name="Maya", summary="Maya is vegan\nsince May 2026."),
+               SimpleNamespace(name="Seattle", summary="")]
     a, raw, embedded = make_graphiti(w, top_k=7, run_id="run.7")
     (res,) = drive(a, make_scenario())
     eps = [e[1] for e in w.log if e[0] == "add_episode"]
@@ -497,11 +500,12 @@ def test_graphiti_flow_and_rendering(fake_graphiti):
     assert eps[0]["source"] == "message" and eps[0]["name"] == "run_7_move_01_s1"
     assert eps[1]["source_description"] == "chat session on 2026-05-02"
     # sim_min_score 0, not Graphiti's default 0.6, which drops most matches with the local embedding model
-    assert ("search", "Where does Maya live?", ["run_7_move_01"], 7, 0.0) in w.log
+    assert ("search", "Where does Maya live?", ["run_7_move_01"], ["edges", "nodes"], 7, 0.0) in w.log
     assert res.items == [
         "Maya lives in Seattle (valid from 2026-05-02)",
         "Maya lives in Boston (valid 2026-03-14 to 2026-05-02) [no longer true]",
         "Maya likes tea (valid ? to ?) [no longer true]",
+        "Maya: Maya is vegan since May 2026.",  # facts about one entity are in its summary
     ]
     assert res.context.startswith("- Maya lives in Seattle")
     assert res.native_answer is None
@@ -527,6 +531,13 @@ def test_graphiti_options(fake_graphiti):
     a.teardown()
     with pytest.raises(ValueError, match="structured_output"):
         get_adapter("graphiti", llm=LLM, structured_output="tools")
+    w.nodes = [SimpleNamespace(name="Maya", summary="Maya is vegan.")]
+    a, _, _ = make_graphiti(w, scope="edges")
+    (res,) = drive(a, make_scenario())
+    assert res.items == ["Maya lives in Boston (valid ? to 2026-05-02) [no longer true]"]
+    a.teardown()
+    with pytest.raises(ValueError, match="scope"):
+        get_adapter("graphiti", llm=LLM, scope="episodes")
 
 
 def test_graphiti_embedder_client_shapes():
@@ -636,10 +647,11 @@ def test_graphiti_real_relate_store(monkeypatch, tmp_path, structured_output):
     assert a.last_ingest["episodes"] == 2 and a.last_ingest["edges"] >= 2  # includes the invalidated edge
 
     res = a.retrieve("Where does Maya live?")
-    assert res.items == [
+    assert res.items[:2] == [
         "Maya lives in Seattle (valid from 2026-05-02)",
         "Maya lives in Boston (valid 2026-03-14 to 2026-05-02) [no longer true]",
     ]
+    assert sorted(i.split(":")[0] for i in res.items[2:]) == ["Boston", "Maya", "Seattle"]  # entity summaries
     assert a.usage == {"prompt_tokens": 1500, "completion_tokens": 300, "calls": 5, "cost_usd": 0.001}
 
     # another scenario's group is not visible, and end_scenario deletes the group

@@ -40,7 +40,8 @@ role/content messages (``infer=True``: one LLM call extracts the facts).
   run, and the date prefix is the only place the session date appears.
 
 Retrieval is ``search(question, filters={"user_id": ns}, top_k=top_k)`` with
-Mem0's defaults otherwise (threshold 0.1, no reranker). OSS search is hybrid:
+Mem0's defaults otherwise (no reranker), except the similarity cutoff in oss
+mode, see ``threshold``. OSS search is hybrid:
 vector similarity plus BM25 (Qdrant's ``Qdrant/bm25`` sparse model through
 fastembed) and an entity boost (spaCy ``en_core_web_sm``, from
 ``mem0ai[nlp]``). Mem0 drops BM25 or the entity boost with only a log warning
@@ -51,6 +52,10 @@ Options
     mode            "hosted" (default for ``mem0``) or "oss".
     top_k           memories returned per question, default 10 (hosted) or
                     20 (oss, ``Memory.search``'s default).
+    threshold       lowest vector similarity a memory may have (oss only), default 0:
+                    the ``top_k`` best matches are returned, as in the other
+                    adapters. Mem0's own default is 0.1, which with this embedding
+                    model drops memories that belong to the question.
     settle_seconds  max wait for background processing, default 60 (hosted).
     poll_interval   seconds between polls, default 3 (hosted).
     settle_polls    stable polls needed, default 2 (hosted).
@@ -151,6 +156,7 @@ class Mem0Adapter(MemoryAdapter):
                 raise ValueError("mem0 llm=openrouter:... applies to mode='oss' (use the mem0-oss adapter)")
             self.required_env = ("MEM0_API_KEY",)
         self.top_k = int(options.get("top_k", 20 if self.mode == "oss" else 10))
+        self.threshold = float(options.get("threshold", 0.0))
         self.require_hybrid_search = bool(options.get("require_hybrid_search", True))
         self.search_features: dict = {}
         self.settle_seconds = float(options.get("settle_seconds", 60))
@@ -344,7 +350,8 @@ class Mem0Adapter(MemoryAdapter):
             self._sleep(self.poll_interval)
 
     def retrieve(self, question: str) -> RetrievalResult:
-        resp = self._client.search(question, filters={"user_id": self._ns}, top_k=self.top_k)
+        cutoff = {"threshold": self.threshold} if self.mode == "oss" else {}
+        resp = self._client.search(question, filters={"user_id": self._ns}, top_k=self.top_k, **cutoff)
         items: list[str] = []
         lines: list[str] = []
         scores = []

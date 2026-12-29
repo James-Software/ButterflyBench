@@ -145,16 +145,19 @@ pass. A scenario whose memories are still processing at the timeout is scored
 on what exists, so raise `settle_seconds` if counts look low.
 
 **Retrieval.** `search(question, filters={"user_id": ns}, top_k=top_k)`
-(default 10 hosted, 20 for `mem0-oss`, the library's default). `mem0-oss`
-checks at setup that Mem0's BM25 model and spaCy entity model load, since Mem0
-otherwise falls back silently to plain vector search
-(`require_hybrid_search=false` skips the check). Each memory is rendered as `- text (created YYYY-MM-DD, updated
-YYYY-MM-DD)`, which tells the reader which memories were revised.
+(default 10 hosted, 20 for `mem0-oss`, the library's default). `mem0-oss` also
+passes `threshold=0`: by default Mem0 drops memories with a vector similarity
+below 0.1, which with the shared embedding model includes ones that belong to
+the question. It checks at setup that Mem0's BM25 model and spaCy entity model
+load, since Mem0 otherwise falls back silently to plain vector search
+(`require_hybrid_search=false` skips the check). Each memory is rendered as
+`- text (created YYYY-MM-DD, updated YYYY-MM-DD)`, which tells the reader which
+memories were revised.
 
 **Cleanup.** `delete_all(user_id=ns)`.
 
-**Options:** `mode`, `top_k`, `settle_seconds`, `poll_interval`, `settle_polls`,
-`use_timestamps`, `host`, `run_id`. No native answer.
+**Options:** `mode`, `top_k`, `threshold` (oss), `settle_seconds`,
+`poll_interval`, `settle_polls`, `use_timestamps`, `host`, `run_id`. No native answer.
 
 ## Graphiti (`graphiti`)
 
@@ -162,9 +165,13 @@ Zep's open-source temporal knowledge graph, run in-process. Each session is one
 episode dated with the session date; Graphiti's LLM extracts facts as edges and
 closes the ones a later episode contradicts.
 
-**Retrieval.** `graphiti.search(question, group_ids=[ns], limit=top_k,
-sim_min_score=sim_min_score)`, `top_k` 10. Edges are rendered as `- fact (valid
-from YYYY-MM-DD)`, and closed ones are kept, marked `[no longer true]`.
+**Retrieval.** `graphiti.search(question, group_ids=[ns], scope=["edges",
+"nodes"], limit=top_k, sim_min_score=sim_min_score)`, `top_k` 10 facts and 10
+entities, the two parts of Graphiti's own context string. An edge links two
+entities; what concerns only one ("I'm vegan now") can only be in that entity's
+summary, which a search of the edges alone never returns. Edges come first, rendered as
+`- fact (valid from YYYY-MM-DD)`, with closed ones kept and marked `[no longer
+true]`, then `- name: summary` for each entity.
 
 **Similarity cutoff.** Graphiti drops vector matches below a cosine similarity of
 0.6 by default. The right value depends on the embedding model: with the shared
@@ -174,7 +181,7 @@ like the other adapters. Graphiti also
 searches with 0.6 while it stores an episode, to find edges a new fact might
 contradict; that call has no option for it and keeps the default.
 
-**Options:** `top_k`, `sim_min_score`, `include_invalid`, `run_id`. No native
+**Options:** `top_k`, `scope`, `sim_min_score`, `include_invalid`, `run_id`. No native
 answer.
 
 ## Zep (`zep`)

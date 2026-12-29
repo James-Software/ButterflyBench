@@ -18,7 +18,7 @@ no database service. The graph lives in ``<temp dir>/graph.relate``.
   ``perplexity-ai/pplx-embed-v1-0.6b`` (1024 dims, Graphiti's default
   ``EMBEDDING_DIM``), wrapped as a Graphiti ``EmbedderClient``.
 * Reranking: none that calls a model. Search uses Graphiti's default hybrid
-  edge search (BM25 + cosine) with RRF fusion; a no-op cross-encoder is passed
+  search (BM25 + cosine) with RRF fusion; a no-op cross-encoder is passed
   so Graphiti does not build its OpenAI reranker.
 
 Isolation: one Graphiti ``group_id`` per scenario (the run namespace).
@@ -29,14 +29,19 @@ the session's turns as "Name: text" lines (the persona's name for the user,
 "Assistant" for the assistant), ``reference_time`` = session date at noon UTC,
 so the validity dates Graphiti derives follow the story's timeline.
 
-Retrieve: ``graphiti.search(question, group_ids=[ns], limit=top_k,
-sim_min_score=...)`` returns fact edges, rendered like the Zep adapter:
-"(valid from D)", or "(valid D1 to D2) [no longer true]" for edges Graphiti
-invalidated.
+Retrieve: ``graphiti.search(question, group_ids=[ns], scope=["edges", "nodes"],
+limit=top_k, sim_min_score=...)`` returns facts and entities, the two parts of
+Graphiti's own context (``search_results_to_context_string``). A fact links two
+entities; what concerns only one ("I'm vegan now") can only be in that entity's
+summary. Facts come first, rendered like the Zep adapter: "(valid from D)", or
+"(valid D1 to D2) [no longer true]" for edges Graphiti invalidated. Then
+"name: summary" for each entity that has a summary.
 
 Options
     llm               "openrouter:<model slug>" (required unless env RIPPLEBENCH_LLM).
-    top_k             edges per question, default 10.
+    top_k             facts, and entities, per question, default 10 of each.
+    scope             what to search, comma-separated: "edges,nodes" (default) or one
+                      of them.
     sim_min_score     lowest cosine similarity a vector match may have, default 0:
                       the ``top_k`` best matches are returned, as in the other
                       adapters. Graphiti's own default is 0.6, which with this
@@ -217,6 +222,9 @@ class GraphitiAdapter(MemoryAdapter):
 
         self.llm = resolve_llm(options, self.name)
         self.top_k = int(options.get("top_k", 10))
+        self.scope = [x.strip() for x in str(options.get("scope", "edges,nodes")).split(",")]
+        if not self.scope or set(self.scope) - {"edges", "nodes"}:
+            raise ValueError(f"graphiti scope must be 'edges', 'nodes' or both, not {options.get('scope')!r}")
         self.sim_min_score = float(options.get("sim_min_score", 0.0))
         self.include_invalid = bool(options.get("include_invalid", True))
         self.structured_output = options.get("structured_output", "json_schema")
@@ -362,7 +370,7 @@ class GraphitiAdapter(MemoryAdapter):
 
     def retrieve(self, question: str) -> RetrievalResult:
         results = self._run(self._graphiti.search(
-            question, group_ids=[self._ns], limit=self.top_k, sim_min_score=self.sim_min_score))
+            question, group_ids=[self._ns], scope=self.scope, limit=self.top_k, sim_min_score=self.sim_min_score))
         edges = list(getattr(results, "edges", None) or [])[: self.top_k]
         items: list[str] = []
         skipped = 0
@@ -385,10 +393,15 @@ class GraphitiAdapter(MemoryAdapter):
             else:
                 span = ""
             items.append(fact + span)
+        nodes = list(getattr(results, "nodes", None) or [])[: self.top_k]
+        for n in nodes:
+            summary = " ".join((getattr(n, "summary", None) or "").split())
+            if summary:
+                items.append(f"{n.name}: {summary}")
         return RetrievalResult(
             context=_truncate("\n".join(f"- {i}" for i in items)),
             items=items,
-            meta={"n_edges": len(edges), "skipped_invalid": skipped, "group_id": self._ns},
+            meta={"n_edges": len(edges), "n_nodes": len(nodes), "skipped_invalid": skipped, "group_id": self._ns},
         )
 
     def end_scenario(self) -> None:
