@@ -98,7 +98,7 @@ Every run saves what it was under `provenance` in `summary.json`: the product's 
 
 ### Running in the cloud with GitHub Actions
 
-You don't need to run anything on your own computer. Add your keys as repository secrets (**Settings → Secrets and variables → Actions**), then start the **Benchmark** workflow from the Actions tab and pick a system and split. It can split the stories over parallel jobs, repeat the whole run, have a second reader answer from the same retrieved memory, and stop at a spending limit. The stories run on GitHub's machines, or with `machine: boat` on [boat.dev](https://boat.dev)'s, which needs the Boat CI app on the repository. Results are uploaded as a workflow artifact.
+You don't need to run anything on your own computer. Add your keys as repository secrets (**Settings → Secrets and variables → Actions**), then start the **Benchmark** workflow from the Actions tab and pick a system and split. It can split the stories over parallel jobs, repeat the whole run, have a second reader answer from the same retrieved memory, and stop at a spending limit. Results are uploaded as a workflow artifact.
 
 | Secret | Used by |
 |---|---|
@@ -112,6 +112,17 @@ You don't need to run anything on your own computer. Add your keys as repository
 | `LETTA_API_KEY` | Letta |
 
 Never commit a key to the repo; `.env` files are git-ignored.
+
+### Running the stories on boat.dev
+
+The **Benchmark** workflow's `machine` input picks where the stories run: `ubuntu-latest` is GitHub's machines (the default), `boat` is [boat.dev](https://boat.dev)'s. GitHub limits how many jobs an account runs at once, and jobs on Boat don't count towards that. Planning the run and combining its parts stay on GitHub, and results are uploaded the same way.
+
+1. Install the [Boat command line tool](https://docs.boat.dev) and sign in. Running GitHub jobs needs a paid plan.
+2. Run `boat ci connect`. It opens GitHub, where you install the Boat CI app and choose which repositories it can see.
+3. For a public repository, run `boat ci public <your GitHub name> on --users <your GitHub name>`, so that only runs you start use your Boat credit.
+4. Start the **Benchmark** workflow with `machine` set to `boat`.
+
+The jobs read the same repository secrets, so your model key is used on Boat's machines. Boat bills machine time by the minute to the account that connected the app; `max_cost` limits only what the models cost. A machine there has 4 cores and 8 GB of memory. The score doesn't use timings, but search and storing times do depend on the machine, so run all of one product's stories on the same kind.
 
 ## Systems
 
