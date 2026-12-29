@@ -1,0 +1,313 @@
+{
+  "n_probes": 559,
+  "n_scenarios": 72,
+  "overall": {
+    "n": 559,
+    "accuracy": 0.6726,
+    "score": 0.5868,
+    "stale_rate": 0.3077,
+    "evidence_recall": 0.6744,
+    "stale_contamination": 0.9348
+  },
+  "ripple_score": 0.5725,
+  "ripple_score_ci95": [
+    0.5367,
+    0.6197
+  ],
+  "family_scores": {
+    "direct": 0.7778,
+    "ripple": 0.0234,
+    "invalidated": 0.2979,
+    "stable": 0.956,
+    "reversal": 0.8072
+  },
+  "ripple_gap": 0.7543,
+  "outcomes": {
+    "abstain": 11,
+    "correct": 376,
+    "mixed": 2,
+    "stale": 170
+  },
+  "blank_answers": 0,
+  "ripple_by_hop": {
+    "1": 0.2105,
+    "2": 0.0
+  },
+  "effort": {
+    "context_tokens_median": 898,
+    "context_share_median": 0.2759,
+    "search_s_median": 0.717,
+    "ingest_s_median": 387.6
+  },
+  "by_kind": {
+    "direct": {
+      "n": 72,
+      "accuracy": 0.7778,
+      "score": 0.7778,
+      "stale_rate": 0.2222,
+      "evidence_recall": 0.7917,
+      "stale_contamination": 0.7963
+    },
+    "invalidated": {
+      "n": 94,
+      "accuracy": 0.2979,
+      "score": 0.2979,
+      "stale_rate": 0.7021,
+      "evidence_recall": 0.266,
+      "stale_contamination": 0.9574
+    },
+    "ripple": {
+      "n": 178,
+      "accuracy": 0.4831,
+      "score": 0.2135,
+      "stale_rate": 0.5056,
+      "evidence_recall": 0.4944,
+      "stale_contamination": 0.9766
+    },
+    "stable": {
+      "n": 215,
+      "accuracy": 0.9581,
+      "score": 0.9581,
+      "stale_rate": 0.0,
+      "evidence_recall": 0.9628,
+      "stale_contamination": null
+    }
+  },
+  "by_hop": {
+    "0": {
+      "n": 254,
+      "accuracy": 0.9055,
+      "score": 0.9055,
+      "stale_rate": 0.063,
+      "evidence_recall": 0.9094,
+      "stale_contamination": 0.7963
+    },
+    "1": {
+      "n": 235,
+      "accuracy": 0.5021,
+      "score": 0.4128,
+      "stale_rate": 0.4894,
+      "evidence_recall": 0.4979,
+      "stale_contamination": 0.9588
+    },
+    "2": {
+      "n": 70,
+      "accuracy": 0.4,
+      "score": 0.0143,
+      "stale_rate": 0.5857,
+      "evidence_recall": 0.4143,
+      "stale_contamination": 1.0
+    }
+  },
+  "by_family": {
+    "direct": {
+      "n": 72,
+      "accuracy": 0.7778,
+      "score": 0.7778,
+      "stale_rate": 0.2222,
+      "evidence_recall": 0.7917,
+      "stale_contamination": 0.7963
+    },
+    "invalidated": {
+      "n": 94,
+      "accuracy": 0.2979,
+      "score": 0.2979,
+      "stale_rate": 0.7021,
+      "evidence_recall": 0.266,
+      "stale_contamination": 0.9574
+    },
+    "reversal": {
+      "n": 83,
+      "accuracy": 0.8795,
+      "score": 0.8072,
+      "stale_rate": 0.0843,
+      "evidence_recall": 0.9759,
+      "stale_contamination": null
+    },
+    "ripple": {
+      "n": 128,
+      "accuracy": 0.3516,
+      "score": 0.0234,
+      "stale_rate": 0.6484,
+      "evidence_recall": 0.3125,
+      "stale_contamination": 0.9766
+    },
+    "stable": {
+      "n": 182,
+      "accuracy": 0.956,
+      "score": 0.956,
+      "stale_rate": 0.0,
+      "evidence_recall": 0.956,
+      "stale_contamination": null
+    }
+  },
+  "by_domain": {
+    "diet_change": {
+      "n": 92,
+      "accuracy": 0.6087,
+      "score": 0.3913,
+      "stale_rate": 0.3804,
+      "evidence_recall": 0.6413,
+      "stale_contamination": 0.9167
+    },
+    "job_change": {
+      "n": 91,
+      "accuracy": 0.6703,
+      "score": 0.6703,
+      "stale_rate": 0.2747,
+      "evidence_recall": 0.6703,
+      "stale_contamination": 0.907
+    },
+    "relocation_intl": {
+      "n": 96,
+      "accuracy": 0.5729,
+      "score": 0.5417,
+      "stale_rate": 0.4271,
+      "evidence_recall": 0.5729,
+      "stale_contamination": 0.9583
+    },
+    "relocation_us": {
+      "n": 94,
+      "accuracy": 0.6702,
+      "score": 0.6277,
+      "stale_rate": 0.3085,
+      "evidence_recall": 0.6383,
+      "stale_contamination": 0.9302
+    },
+    "schedule_change": {
+      "n": 100,
+      "accuracy": 0.7,
+      "score": 0.56,
+      "stale_rate": 0.29,
+      "evidence_recall": 0.7,
+      "stale_contamination": 0.9615
+    },
+    "transport_change": {
+      "n": 86,
+      "accuracy": 0.8256,
+      "score": 0.7442,
+      "stale_rate": 0.1512,
+      "evidence_recall": 0.8372,
+      "stale_contamination": 0.9286
+    }
+  },
+  "by_update_style": {
+    "chain": {
+      "n": 144,
+      "accuracy": 0.6389,
+      "score": 0.5312,
+      "stale_rate": 0.3542,
+      "evidence_recall": 0.5764,
+      "stale_contamination": 0.9149
+    },
+    "explicit": {
+      "n": 138,
+      "accuracy": 0.6087,
+      "score": 0.5181,
+      "stale_rate": 0.3696,
+      "evidence_recall": 0.6159,
+      "stale_contamination": 0.954
+    },
+    "implicit": {
+      "n": 132,
+      "accuracy": 0.5076,
+      "score": 0.4015,
+      "stale_rate": 0.4773,
+      "evidence_recall": 0.5152,
+      "stale_contamination": 0.9773
+    },
+    "reversal": {
+      "n": 145,
+      "accuracy": 0.9172,
+      "score": 0.8759,
+      "stale_rate": 0.0483,
+      "evidence_recall": 0.9724,
+      "stale_contamination": 0.4286
+    }
+  },
+  "provenance": {
+    "versions": {
+      "memoryos": "git.587ed7755c7aed179965792830ff1b5ad9a6fa92"
+    },
+    "llm": "deepseek/deepseek-v4.1-flash-1214",
+    "embedding_model": "perplexity-ai/pplx-embed-v1-0.6b",
+    "llm_host": "ornn/fp8",
+    "reader": {
+      "name": "openrouter:deepseek/deepseek-v4.1-flash-1214",
+      "prompt_sha256": "4bb27cd1d8f221fc63d9c55ff98b98a9f6158efb50affbea22cce0ab2725fd91",
+      "max_tokens": 4096,
+      "pinned_hosts": null,
+      "reasoning": null
+    },
+    "dataset_sha256": "cc20a746c55b9e8c7ed53caf2b722aa1e175709aebfacad73f60a73d6db1cfed",
+    "method": "04b97f4b242aaa87",
+    "ripplebench_commit": "f6b41177adb22f4c68b75f3867c769da0316b1d7",
+    "llm_served": {
+      "deepseek/deepseek-v4.1-flash-1214 (Ornn)": 17430
+    },
+    "workflow_run": "https://github.com/James-Software/RippleBench/actions/runs/52572470328"
+  },
+  "system": "memoryos",
+  "split": "long",
+  "answer_mode": "reader",
+  "reader": "openrouter:deepseek/deepseek-v4.1-flash-1214",
+  "reader_model_version": "deepseek/deepseek-v4.1-flash-1214",
+  "adapter_options": {},
+  "context_budget": 1000,
+  "dataset_version": "0.3",
+  "ripplebench_version": "0.3.0",
+  "finished_at": "2026-12-29T17:47:30+00:00",
+  "name": "MemoryOS",
+  "category": "branded",
+  "deployment": "self-hosted",
+  "ceiling": false,
+  "is_ceiling": false,
+  "run_id": "memoryos-long-reader-52572470328-1",
+  "errors": 0,
+  "stopped": null,
+  "reader_usage": {
+    "prompt_tokens": 650969,
+    "completion_tokens": 36230,
+    "calls": 559,
+    "cost_usd": 0.017125
+  },
+  "reader_providers": {
+    "Ornn": 559
+  },
+  "adapter_usage": {
+    "prompt_tokens": 3378916,
+    "completion_tokens": 1691995,
+    "calls": 17430,
+    "cost_usd": 0.439881,
+    "reasoning_tokens": 1135845
+  },
+  "merged_from": [
+    "shard-1",
+    "shard-10",
+    "shard-11",
+    "shard-12",
+    "shard-13",
+    "shard-14",
+    "shard-15",
+    "shard-16",
+    "shard-17",
+    "shard-18",
+    "shard-2",
+    "shard-3",
+    "shard-4",
+    "shard-5",
+    "shard-6",
+    "shard-7",
+    "shard-8",
+    "shard-9"
+  ],
+  "finished_use": {
+    "n_scenarios": 72,
+    "n_sessions": 3249,
+    "calls": 17430,
+    "prompt_tokens": 3378916,
+    "completion_tokens": 1691995,
+    "reasoning_tokens": 1135845,
+    "cost_usd": 0.439881
+  }
+}

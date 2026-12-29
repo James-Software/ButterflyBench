@@ -185,7 +185,7 @@
    "ceiling": null,
    "products": [
     {
-     "rank": null,
+     "rank": 1,
      "system": "letta-selfhosted",
      "name": "Letta V1 server",
      "variant": "",
@@ -239,10 +239,77 @@
        "log": "https://github.com/James-Software/RippleBench/actions/runs/52460550523"
       }
      ]
+    },
+    {
+     "rank": 2,
+     "system": "memoryos",
+     "name": "MemoryOS",
+     "variant": "",
+     "type": "self-hosted",
+     "run_id": "memoryos-long-reader-52572470328-1",
+     "split": "long",
+     "n_scenarios": 72,
+     "n_probes": 559,
+     "reader": "openrouter:deepseek/deepseek-v4.1-flash-1214",
+     "score": 0.5725,
+     "ci95": [
+      0.5367,
+      0.6197
+     ],
+     "families": {
+      "direct": 0.7778,
+      "ripple": 0.0234,
+      "invalidated": 0.2979,
+      "stable": 0.956,
+      "reversal": 0.8072
+     },
+     "ripple_by_hop": {
+      "1": 0.2105,
+      "2": 0.0
+     },
+     "stale_rate": 0.3077,
+     "blank_answers": 0,
+     "evidence_recall": 0.6744,
+     "stale_contamination": 0.9348,
+     "effort": {
+      "context_tokens_median": 898,
+      "context_share_median": 0.2759,
+      "search_s_median": 0.717,
+      "ingest_s_median": 387.6
+     },
+     "ai_use": {
+      "n_scenarios": 72,
+      "cost_usd": 0.1354,
+      "tokens_read": 1039986,
+      "tokens_written": 520774
+     },
+     "versions": {
+      "memoryos": "git.587ed7755c7aed179965792830ff1b5ad9a6fa92"
+     },
+     "llm": "openrouter:deepseek/deepseek-v4.1-flash-1214",
+     "runs": [
+      {
+       "run_id": "memoryos-long-reader-52572470328-1",
+       "score": 0.5725,
+       "log": "https://github.com/James-Software/RippleBench/actions/runs/52572470328"
+      }
+     ]
     }
    ],
    "methods": [],
-   "comparisons": [],
+   "comparisons": [
+    {
+     "a": "Letta V1 server",
+     "b": "MemoryOS",
+     "difference": 0.2591,
+     "ci95": [
+      0.1933,
+      0.3186
+     ],
+     "n_scenarios": 72,
+     "separable": true
+    }
+   ],
    "references": {
     "always-unknown": 0.2,
     "never-update": 0.45,
