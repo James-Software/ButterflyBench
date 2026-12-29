@@ -187,6 +187,62 @@
    "products": [
     {
      "rank": 1,
+     "system": "cognee",
+     "name": "Cognee",
+     "variant": "",
+     "type": "self-hosted",
+     "run_id": "cognee-long-reader-52572464614-1",
+     "split": "long",
+     "n_scenarios": 72,
+     "n_probes": 559,
+     "reader": "openrouter:deepseek/deepseek-v4.1-flash-1214",
+     "score": 0.8887,
+     "ci95": [
+      0.8447,
+      0.9296
+     ],
+     "families": {
+      "direct": 1.0,
+      "ripple": 0.7266,
+      "invalidated": 0.8617,
+      "stable": 1.0,
+      "reversal": 0.8554
+     },
+     "ripple_by_hop": {
+      "1": 0.9474,
+      "2": 0.4038
+     },
+     "stale_rate": 0.0662,
+     "blank_answers": 0,
+     "evidence_recall": 0.9392,
+     "stale_contamination": 0.9493,
+     "effort": {
+      "context_tokens_median": 1000,
+      "context_share_median": 0.3124,
+      "search_s_median": 1.273,
+      "ingest_s_median": 1567.9
+     },
+     "machine": null,
+     "ai_use": {
+      "n_scenarios": 58,
+      "cost_usd": 0.6081,
+      "tokens_read": 2893051,
+      "tokens_written": 2653728
+     },
+     "versions": {
+      "cognee": "1.6.21"
+     },
+     "llm": "openrouter:deepseek/deepseek-v4.1-flash-1214",
+     "runs": [
+      {
+       "run_id": "cognee-long-reader-52572464614-1",
+       "score": 0.8887,
+       "log": "https://github.com/James-Software/RippleBench/actions/runs/52572464614"
+      }
+     ]
+    },
+    {
+     "rank": 1,
      "system": "mem0-oss",
      "name": "Mem0",
      "variant": "",
@@ -299,7 +355,7 @@
      ]
     },
     {
-     "rank": 2,
+     "rank": 3,
      "system": "langmem",
      "name": "LangMem",
      "variant": "",
@@ -356,7 +412,7 @@
      ]
     },
     {
-     "rank": 4,
+     "rank": 5,
      "system": "graphiti",
      "name": "Graphiti",
      "variant": "",
@@ -412,7 +468,7 @@
      ]
     },
     {
-     "rank": 5,
+     "rank": 6,
      "system": "memoryos",
      "name": "MemoryOS",
      "variant": "",
@@ -470,6 +526,61 @@
    ],
    "methods": [],
    "comparisons": [
+    {
+     "a": "Cognee",
+     "b": "Mem0",
+     "difference": 0.0268,
+     "ci95": [
+      -0.0162,
+      0.0682
+     ],
+     "n_scenarios": 72,
+     "separable": false
+    },
+    {
+     "a": "Cognee",
+     "b": "Letta V1 server",
+     "difference": 0.0572,
+     "ci95": [
+      -0.0079,
+      0.1197
+     ],
+     "n_scenarios": 72,
+     "separable": false
+    },
+    {
+     "a": "Cognee",
+     "b": "LangMem",
+     "difference": 0.1062,
+     "ci95": [
+      0.0331,
+      0.1803
+     ],
+     "n_scenarios": 72,
+     "separable": true
+    },
+    {
+     "a": "Cognee",
+     "b": "Graphiti",
+     "difference": 0.2406,
+     "ci95": [
+      0.1744,
+      0.3036
+     ],
+     "n_scenarios": 72,
+     "separable": true
+    },
+    {
+     "a": "Cognee",
+     "b": "MemoryOS",
+     "difference": 0.3163,
+     "ci95": [
+      0.2629,
+      0.3592
+     ],
+     "n_scenarios": 72,
+     "separable": true
+    },
     {
      "a": "Mem0",
      "b": "Letta V1 server",

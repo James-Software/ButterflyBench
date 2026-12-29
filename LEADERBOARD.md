@@ -10,11 +10,12 @@ Dataset v0.3.
 
 | Rank | System | Type | RippleScore | AI cost | Changed | Follows | Now unknown | Unrelated | Called off | Stale answers |
 |---|---|---|---|---|---|---|---|---|---|---|
+| 1 | Cognee | self-hosted | **88.9** (84.5–93.0) | $0.61 | 100.0 | 72.7 | 86.2 | 100.0 | 85.5 | 6.6 |
 | 1 | Mem0 | self-hosted | **86.2** (81.8–90.3) | $0.15 | 98.6 | 63.7 | 73.4 | 98.9 | 96.4 | 10.0 |
 | 1 | Letta V1 server | self-hosted | **83.2** (78.3–88.1) | $0.52 | 88.9 | 60.9 | 66.0 | 100.0 | 100.0 | 12.2 |
-| 2 | LangMem | self-hosted | **78.3** (72.6–83.4) | $1.35 | 93.1 | 66.4 | 68.1 | 89.0 | 74.7 | 10.9 |
-| 4 | Graphiti | self-hosted | **64.8** (59.9–70.0) | $1.08 | 86.1 | 27.3 | 47.9 | 86.8 | 75.9 | 18.6 |
-| 5 | MemoryOS | self-hosted | **57.3** (53.7–62.0) | $0.14 | 77.8 | 2.3 | 29.8 | 95.6 | 80.7 | 30.8 |
+| 3 | LangMem | self-hosted | **78.3** (72.6–83.4) | $1.35 | 93.1 | 66.4 | 68.1 | 89.0 | 74.7 | 10.9 |
+| 5 | Graphiti | self-hosted | **64.8** (59.9–70.0) | $1.08 | 86.1 | 27.3 | 47.9 | 86.8 | 75.9 | 18.6 |
+| 6 | MemoryOS | self-hosted | **57.3** (53.7–62.0) | $0.14 | 77.8 | 2.3 | 29.8 | 95.6 | 80.7 | 30.8 |
 
 For reference:
 
@@ -29,6 +30,11 @@ Paired differences:
 
 | Comparison | Difference (95% interval) | Clear? |
 |---|---|---|
+| Cognee − Mem0 | +2.7 (-1.6 to +6.8) | no |
+| Cognee − Letta V1 server | +5.7 (-0.8 to +12.0) | no |
+| Cognee − LangMem | +10.6 (+3.3 to +18.0) | yes |
+| Cognee − Graphiti | +24.1 (+17.4 to +30.4) | yes |
+| Cognee − MemoryOS | +31.6 (+26.3 to +35.9) | yes |
 | Mem0 − Letta V1 server | +3.0 (-3.7 to +9.1) | no |
 | Mem0 − LangMem | +7.9 (+1.0 to +15.4) | yes |
 | Mem0 − Graphiti | +21.4 (+15.6 to +27.1) | yes |
@@ -44,6 +50,7 @@ What ran:
 
 | System | Version | Its own LLM | Runs | Score of each run |
 |---|---|---|---|---|
+| Cognee | cognee 1.6.21 | openrouter:deepseek/deepseek-v4.1-flash-1214 | 1 | [88.9](https://github.com/James-Software/RippleBench/actions/runs/52572464614) |
 | Mem0 | mem0ai 2.2.1 | openrouter:deepseek/deepseek-v4.1-flash-1214 | 1 | [86.2](https://github.com/James-Software/RippleBench/actions/runs/52572459478) |
 | Letta V1 server | letta 0.16.8, letta-client 1.12.1 | openrouter:deepseek/deepseek-v4.1-flash-1214 | 1 | [83.2](https://github.com/James-Software/RippleBench/actions/runs/52460550523) |
 | LangMem | langmem 0.0.30, langgraph 1.3.6 | openrouter:deepseek/deepseek-v4.1-flash-1214 | 1 | [78.3](https://github.com/James-Software/RippleBench/actions/runs/52572475309) |
@@ -54,6 +61,7 @@ Speed (medians) and tokens. The tokens are what the product's own LLM read and w
 
 | System | Memory shown (tokens) | Share of conversation | Search (s) | Storing a story (s) | Tokens read | Tokens written | Cost and tokens measured on |
 |---|---|---|---|---|---|---|---|
+| Cognee | 1,000 | 31% | 1.27 | 1567.9 | 2.9M | 2.7M | 58 of 72 scenarios |
 | Mem0 | 725 | 23% | 0.58 | 364.5 | 8.6M | 0.4M | 46 of 72 scenarios |
 | Letta V1 server | 945 | 29% | 0.14 | 378.1 | 39.9M | 0.9M | 72 of 72 scenarios |
 | LangMem | 1,000 | 31% | 0.48 | 2515.0 | 5.8M | 5.6M | 64 of 72 scenarios |
