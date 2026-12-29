@@ -13,7 +13,10 @@ without declaring it, so the install line names it:
 * Embeddings: the local fastembed model Cognee uses,
   ``perplexity-ai/pplx-embed-v1-0.6b`` (1024 dims), wrapped as a LangChain
   ``Embeddings`` for a LangGraph ``InMemoryStore(index={"dims", "embed"})``.
-  The index uses LangGraph's default field (the whole stored value).
+  The index uses LangGraph's default field (the whole stored value). Texts are
+  embedded one at a time, each by its first ``MAX_EMBED_TOKENS`` tokens: the
+  model's memory use grows with the square of the length, LangMem puts no limit
+  on how long a memory gets, and fastembed's own limit for it is 131,072 tokens.
 * Memory management: ``langmem.create_memory_store_manager`` with LangMem's
   default ``Memory`` schema (one free-text ``content`` field) and default
   instructions. Per session the manager searches the store for related
@@ -68,6 +71,7 @@ from ripplebench.adapters.base import (
 from ripplebench.schema import Scenario, Session
 
 MAX_CONTEXT_CHARS = 4000
+MAX_EMBED_TOKENS = 4096
 LANGMEM_VERSION = "0.0.30"
 INSTALL_HINT = f"pip install 'langmem=={LANGMEM_VERSION}' orjson fastembed"
 NAMESPACE_ROOT = "ripplebench"
@@ -92,6 +96,12 @@ def _langmem_classes():
         "InMemoryStore": InMemoryStore,
         "create_memory_store_manager": create_memory_store_manager,
     }
+
+
+def bounded_embed_fn(embedder, max_tokens: int = MAX_EMBED_TOKENS):
+    """``embedder.embed`` with one text per call, each cut to ``max_tokens``."""
+    embedder._load().model.tokenizer.enable_truncation(max_length=max_tokens)
+    return lambda texts: [vector for text in texts for vector in embedder.embed([text])]
 
 
 def make_embeddings(base, embed_fn):
@@ -187,7 +197,7 @@ class LangMemAdapter(MemoryAdapter):
             raise AdapterUnavailable(f"fastembed is not installed: {INSTALL_HINT}") from exc
         from ripplebench.adapters.selfhosted import LocalEmbedder  # noqa: PLC0415
 
-        return LocalEmbedder(self.embedding_model).embed
+        return bounded_embed_fn(LocalEmbedder(self.embedding_model))
 
     def _embedding_dims(self) -> int:
         from ripplebench.adapters.selfhosted import embedding_dims  # noqa: PLC0415

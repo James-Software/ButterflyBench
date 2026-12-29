@@ -48,6 +48,20 @@ def make_adapter(**options):
     return LangMemAdapter(**options)
 
 
+def test_memories_are_embedded_one_at_a_time_and_cut_to_a_length():
+    from ripplebench.adapters.langmem_adapter import MAX_EMBED_TOKENS, bounded_embed_fn
+
+    calls, limits = [], []
+    tokenizer = SimpleNamespace(enable_truncation=lambda max_length: limits.append(max_length))
+    embedder = SimpleNamespace(
+        _load=lambda: SimpleNamespace(model=SimpleNamespace(tokenizer=tokenizer)),
+        embed=lambda texts: calls.append(texts) or [[float(len(t))] for t in texts],
+    )
+    embed = bounded_embed_fn(embedder)
+    assert embed(["a", "bbb"]) == [[1.0], [3.0]] and embed([]) == []
+    assert calls == [["a"], ["bbb"]] and limits == [MAX_EMBED_TOKENS]
+
+
 def make_scenario(sid="move-01") -> Scenario:
     return Scenario(
         id=sid,

@@ -189,6 +189,12 @@ jobs:
           path: results/
           run-id: ${{ inputs.resume }}
           github-token: ${{ github.token }}
+      - name: Keep them in this run too, in case this machine is lost
+        if: inputs.resume != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: repeat-${{ matrix.repeat }}-shard-${{ matrix.shard }}
+          path: results/
       - name: Run
         # Ends before the job does, so that what is finished can still be saved.
         timeout-minutes: 325
@@ -213,6 +219,7 @@ jobs:
         with:
           name: repeat-${{ matrix.repeat }}-shard-${{ matrix.shard }}
           path: results/
+          overwrite: true
 
   combine:
     needs: [plan, run]

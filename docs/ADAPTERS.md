@@ -292,6 +292,8 @@ memories in a LangGraph `InMemoryStore` and has the LLM insert or patch
 free-text memories (`enable_deletes=true` also lets it remove them; LangMem's
 default is off). Turns carry their session date. Retrieval is a semantic
 search over the scenario's namespace, top 10 by default, one memory per line.
+LangMem puts no limit on the length of a memory; one longer than 4,096 tokens is
+stored whole and embedded by its first 4,096.
 
 ## A-MEM (`a-mem`)
 
