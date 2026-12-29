@@ -1,0 +1,317 @@
+{
+  "n_probes": 559,
+  "n_scenarios": 72,
+  "overall": {
+    "n": 559,
+    "accuracy": 0.8909,
+    "score": 0.8614,
+    "stale_rate": 0.1002,
+    "evidence_recall": 0.9213,
+    "stale_contamination": 0.9493
+  },
+  "ripple_score": 0.8619,
+  "ripple_score_ci95": [
+    0.818,
+    0.9034
+  ],
+  "family_scores": {
+    "direct": 0.9861,
+    "ripple": 0.6367,
+    "invalidated": 0.734,
+    "stable": 0.989,
+    "reversal": 0.9639
+  },
+  "ripple_gap": 0.3494,
+  "outcomes": {
+    "abstain": 5,
+    "correct": 498,
+    "mixed": 1,
+    "stale": 55
+  },
+  "blank_answers": 0,
+  "ripple_by_hop": {
+    "1": 0.8158,
+    "2": 0.375
+  },
+  "effort": {
+    "context_tokens_median": 725,
+    "context_share_median": 0.2276,
+    "search_s_median": 0.579,
+    "ingest_s_median": 364.5
+  },
+  "by_kind": {
+    "direct": {
+      "n": 72,
+      "accuracy": 0.9861,
+      "score": 0.9861,
+      "stale_rate": 0.0139,
+      "evidence_recall": 1.0,
+      "stale_contamination": 0.8148
+    },
+    "invalidated": {
+      "n": 94,
+      "accuracy": 0.734,
+      "score": 0.734,
+      "stale_rate": 0.266,
+      "evidence_recall": 0.7979,
+      "stale_contamination": 0.9894
+    },
+    "ripple": {
+      "n": 178,
+      "accuracy": 0.8202,
+      "score": 0.7275,
+      "stale_rate": 0.1685,
+      "evidence_recall": 0.8708,
+      "stale_contamination": 0.9766
+    },
+    "stable": {
+      "n": 215,
+      "accuracy": 0.986,
+      "score": 0.986,
+      "stale_rate": 0.0,
+      "evidence_recall": 0.9907,
+      "stale_contamination": null
+    }
+  },
+  "by_hop": {
+    "0": {
+      "n": 254,
+      "accuracy": 0.9882,
+      "score": 0.9882,
+      "stale_rate": 0.0039,
+      "evidence_recall": 0.9921,
+      "stale_contamination": 0.8148
+    },
+    "1": {
+      "n": 235,
+      "accuracy": 0.8383,
+      "score": 0.8213,
+      "stale_rate": 0.1532,
+      "evidence_recall": 0.8851,
+      "stale_contamination": 0.9882
+    },
+    "2": {
+      "n": 70,
+      "accuracy": 0.7143,
+      "score": 0.5357,
+      "stale_rate": 0.2714,
+      "evidence_recall": 0.7857,
+      "stale_contamination": 0.9615
+    }
+  },
+  "by_family": {
+    "direct": {
+      "n": 72,
+      "accuracy": 0.9861,
+      "score": 0.9861,
+      "stale_rate": 0.0139,
+      "evidence_recall": 1.0,
+      "stale_contamination": 0.8148
+    },
+    "invalidated": {
+      "n": 94,
+      "accuracy": 0.734,
+      "score": 0.734,
+      "stale_rate": 0.266,
+      "evidence_recall": 0.7979,
+      "stale_contamination": 0.9894
+    },
+    "reversal": {
+      "n": 83,
+      "accuracy": 0.9639,
+      "score": 0.9639,
+      "stale_rate": 0.0241,
+      "evidence_recall": 0.9518,
+      "stale_contamination": null
+    },
+    "ripple": {
+      "n": 128,
+      "accuracy": 0.7656,
+      "score": 0.6367,
+      "stale_rate": 0.2188,
+      "evidence_recall": 0.8516,
+      "stale_contamination": 0.9766
+    },
+    "stable": {
+      "n": 182,
+      "accuracy": 0.989,
+      "score": 0.989,
+      "stale_rate": 0.0,
+      "evidence_recall": 0.989,
+      "stale_contamination": null
+    }
+  },
+  "by_domain": {
+    "diet_change": {
+      "n": 92,
+      "accuracy": 0.7391,
+      "score": 0.6087,
+      "stale_rate": 0.2609,
+      "evidence_recall": 0.75,
+      "stale_contamination": 0.9583
+    },
+    "job_change": {
+      "n": 91,
+      "accuracy": 0.956,
+      "score": 0.956,
+      "stale_rate": 0.044,
+      "evidence_recall": 0.967,
+      "stale_contamination": 0.9535
+    },
+    "relocation_intl": {
+      "n": 96,
+      "accuracy": 0.8542,
+      "score": 0.8542,
+      "stale_rate": 0.125,
+      "evidence_recall": 0.9479,
+      "stale_contamination": 0.9583
+    },
+    "relocation_us": {
+      "n": 94,
+      "accuracy": 0.883,
+      "score": 0.8723,
+      "stale_rate": 0.0957,
+      "evidence_recall": 0.8723,
+      "stale_contamination": 0.8837
+    },
+    "schedule_change": {
+      "n": 100,
+      "accuracy": 0.94,
+      "score": 0.915,
+      "stale_rate": 0.05,
+      "evidence_recall": 0.99,
+      "stale_contamination": 1.0
+    },
+    "transport_change": {
+      "n": 86,
+      "accuracy": 0.9767,
+      "score": 0.9651,
+      "stale_rate": 0.0233,
+      "evidence_recall": 1.0,
+      "stale_contamination": 0.9286
+    }
+  },
+  "by_update_style": {
+    "chain": {
+      "n": 144,
+      "accuracy": 0.8681,
+      "score": 0.8264,
+      "stale_rate": 0.1181,
+      "evidence_recall": 0.8819,
+      "stale_contamination": 0.9681
+    },
+    "explicit": {
+      "n": 138,
+      "accuracy": 0.8696,
+      "score": 0.8261,
+      "stale_rate": 0.1232,
+      "evidence_recall": 0.8986,
+      "stale_contamination": 0.9425
+    },
+    "implicit": {
+      "n": 132,
+      "accuracy": 0.8561,
+      "score": 0.822,
+      "stale_rate": 0.1439,
+      "evidence_recall": 0.9394,
+      "stale_contamination": 0.9773
+    },
+    "reversal": {
+      "n": 145,
+      "accuracy": 0.9655,
+      "score": 0.9655,
+      "stale_rate": 0.0207,
+      "evidence_recall": 0.9655,
+      "stale_contamination": 0.4286
+    }
+  },
+  "provenance": {
+    "versions": {
+      "mem0ai": "2.2.1"
+    },
+    "llm": "deepseek/deepseek-v4.1-flash-1214",
+    "embedding_model": "perplexity-ai/pplx-embed-v1-0.6b",
+    "llm_host": "ornn/fp8",
+    "reader": {
+      "name": "openrouter:deepseek/deepseek-v4.1-flash-1214",
+      "prompt_sha256": "4bb27cd1d8f221fc63d9c55ff98b98a9f6158efb50affbea22cce0ab2725fd91",
+      "max_tokens": 4096,
+      "pinned_hosts": null,
+      "reasoning": null
+    },
+    "dataset_sha256": "cc20a746c55b9e8c7ed53caf2b722aa1e175709aebfacad73f60a73d6db1cfed",
+    "method": "3aca92a59bceeed6",
+    "ripplebench_commit": "f6b41177adb22f4c68b75f3867c769da0316b1d7",
+    "llm_served": {
+      "deepseek/deepseek-v4.1-flash-1214 (Ornn)": 3481
+    },
+    "workflow_run": "https://github.com/James-Software/RippleBench/actions/runs/52572459478",
+    "workflow_runs": [
+      "https://github.com/James-Software/RippleBench/actions/runs/52464284601",
+      "https://github.com/James-Software/RippleBench/actions/runs/52572459478"
+    ]
+  },
+  "system": "mem0-oss",
+  "split": "long",
+  "answer_mode": "reader",
+  "reader": "openrouter:deepseek/deepseek-v4.1-flash-1214",
+  "reader_model_version": null,
+  "adapter_options": {},
+  "context_budget": 1000,
+  "dataset_version": "0.3",
+  "ripplebench_version": "0.3.0",
+  "finished_at": "2026-12-29T20:29:45+00:00",
+  "name": "Mem0",
+  "category": "branded",
+  "deployment": "self-hosted",
+  "ceiling": false,
+  "is_ceiling": false,
+  "run_id": "mem0-oss-long-reader-52572459478-1",
+  "errors": 0,
+  "stopped": null,
+  "reader_usage": {
+    "prompt_tokens": 561461,
+    "completion_tokens": 56949,
+    "calls": 561,
+    "cost_usd": 0.02372
+  },
+  "reader_providers": {
+    "Ornn": 561
+  },
+  "adapter_usage": {
+    "prompt_tokens": 29929508,
+    "completion_tokens": 1341149,
+    "calls": 3481,
+    "cost_usd": 0.519159,
+    "reasoning_tokens": 874164
+  },
+  "merged_from": [
+    "shard-1",
+    "shard-10",
+    "shard-11",
+    "shard-12",
+    "shard-13",
+    "shard-14",
+    "shard-15",
+    "shard-16",
+    "shard-17",
+    "shard-18",
+    "shard-2",
+    "shard-3",
+    "shard-4",
+    "shard-5",
+    "shard-6",
+    "shard-7",
+    "shard-8",
+    "shard-9"
+  ],
+  "finished_use": {
+    "n_scenarios": 46,
+    "n_sessions": 2073,
+    "calls": 2073,
+    "prompt_tokens": 17835012,
+    "completion_tokens": 790762,
+    "reasoning_tokens": 511033,
+    "cost_usd": 0.307828
+  }
+}

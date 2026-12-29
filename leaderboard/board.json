@@ -186,6 +186,61 @@
    "products": [
     {
      "rank": 1,
+     "system": "mem0-oss",
+     "name": "Mem0",
+     "variant": "",
+     "type": "self-hosted",
+     "run_id": "mem0-oss-long-reader-52572459478-1",
+     "split": "long",
+     "n_scenarios": 72,
+     "n_probes": 559,
+     "reader": "openrouter:deepseek/deepseek-v4.1-flash-1214",
+     "score": 0.8619,
+     "ci95": [
+      0.818,
+      0.9034
+     ],
+     "families": {
+      "direct": 0.9861,
+      "ripple": 0.6367,
+      "invalidated": 0.734,
+      "stable": 0.989,
+      "reversal": 0.9639
+     },
+     "ripple_by_hop": {
+      "1": 0.8158,
+      "2": 0.375
+     },
+     "stale_rate": 0.1002,
+     "blank_answers": 0,
+     "evidence_recall": 0.9213,
+     "stale_contamination": 0.9493,
+     "effort": {
+      "context_tokens_median": 725,
+      "context_share_median": 0.2276,
+      "search_s_median": 0.579,
+      "ingest_s_median": 364.5
+     },
+     "ai_use": {
+      "n_scenarios": 46,
+      "cost_usd": 0.1485,
+      "tokens_read": 8603479,
+      "tokens_written": 381458
+     },
+     "versions": {
+      "mem0ai": "2.2.1"
+     },
+     "llm": "openrouter:deepseek/deepseek-v4.1-flash-1214",
+     "runs": [
+      {
+       "run_id": "mem0-oss-long-reader-52572459478-1",
+       "score": 0.8619,
+       "log": "https://github.com/James-Software/RippleBench/actions/runs/52572459478"
+      }
+     ]
+    },
+    {
+     "rank": 1,
      "system": "letta-selfhosted",
      "name": "Letta V1 server",
      "variant": "",
@@ -241,7 +296,7 @@
      ]
     },
     {
-     "rank": 2,
+     "rank": 3,
      "system": "memoryos",
      "name": "MemoryOS",
      "variant": "",
@@ -298,6 +353,28 @@
    ],
    "methods": [],
    "comparisons": [
+    {
+     "a": "Mem0",
+     "b": "Letta V1 server",
+     "difference": 0.0304,
+     "ci95": [
+      -0.0374,
+      0.0909
+     ],
+     "n_scenarios": 72,
+     "separable": false
+    },
+    {
+     "a": "Mem0",
+     "b": "MemoryOS",
+     "difference": 0.2895,
+     "ci95": [
+      0.2372,
+      0.334
+     ],
+     "n_scenarios": 72,
+     "separable": true
+    },
     {
      "a": "Letta V1 server",
      "b": "MemoryOS",

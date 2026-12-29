@@ -10,8 +10,9 @@ Dataset v0.3.
 
 | Rank | System | Type | RippleScore | AI cost | Changed | Follows | Now unknown | Unrelated | Called off | Stale answers |
 |---|---|---|---|---|---|---|---|---|---|---|
+| 1 | Mem0 | self-hosted | **86.2** (81.8–90.3) | $0.15 | 98.6 | 63.7 | 73.4 | 98.9 | 96.4 | 10.0 |
 | 1 | Letta V1 server | self-hosted | **83.2** (78.3–88.1) | $0.52 | 88.9 | 60.9 | 66.0 | 100.0 | 100.0 | 12.2 |
-| 2 | MemoryOS | self-hosted | **57.3** (53.7–62.0) | $0.14 | 77.8 | 2.3 | 29.8 | 95.6 | 80.7 | 30.8 |
+| 3 | MemoryOS | self-hosted | **57.3** (53.7–62.0) | $0.14 | 77.8 | 2.3 | 29.8 | 95.6 | 80.7 | 30.8 |
 
 For reference:
 
@@ -26,12 +27,15 @@ Paired differences:
 
 | Comparison | Difference (95% interval) | Clear? |
 |---|---|---|
+| Mem0 − Letta V1 server | +3.0 (-3.7 to +9.1) | no |
+| Mem0 − MemoryOS | +28.9 (+23.7 to +33.4) | yes |
 | Letta V1 server − MemoryOS | +25.9 (+19.3 to +31.9) | yes |
 
 What ran:
 
 | System | Version | Its own LLM | Runs | Score of each run |
 |---|---|---|---|---|
+| Mem0 | mem0ai 2.2.1 | openrouter:deepseek/deepseek-v4.1-flash-1214 | 1 | [86.2](https://github.com/James-Software/RippleBench/actions/runs/52572459478) |
 | Letta V1 server | letta 0.16.8, letta-client 1.12.1 | openrouter:deepseek/deepseek-v4.1-flash-1214 | 1 | [83.2](https://github.com/James-Software/RippleBench/actions/runs/52460550523) |
 | MemoryOS | memoryos git.587ed7755c7aed179965792830ff1b5ad9a6fa92 | openrouter:deepseek/deepseek-v4.1-flash-1214 | 1 | [57.3](https://github.com/James-Software/RippleBench/actions/runs/52572470328) |
 
@@ -39,6 +43,7 @@ Speed (medians) and tokens. The tokens are what the product's own LLM read and w
 
 | System | Memory shown (tokens) | Share of conversation | Search (s) | Storing a story (s) | Tokens read | Tokens written | Cost and tokens measured on |
 |---|---|---|---|---|---|---|---|
+| Mem0 | 725 | 23% | 0.58 | 364.5 | 8.6M | 0.4M | 46 of 72 scenarios |
 | Letta V1 server | 945 | 29% | 0.14 | 378.1 | 39.9M | 0.9M | 72 of 72 scenarios |
 | MemoryOS | 898 | 28% | 0.72 | 387.6 | 1.0M | 0.5M | 72 of 72 scenarios |
 
