@@ -98,7 +98,7 @@ Every run saves what it was under `provenance` in `summary.json`: the product's 
 
 ### Running in the cloud with GitHub Actions
 
-You don't need to run anything on your own computer. Add your keys as repository secrets (**Settings → Secrets and variables → Actions**), then start the **Benchmark** workflow from the Actions tab and pick a system and split. It can split the stories over parallel jobs, repeat the whole run, have a second reader answer from the same retrieved memory, and stop at a spending limit. Results are uploaded as a workflow artifact.
+You don't need to run anything on your own computer. Add your keys as repository secrets (**Settings → Secrets and variables → Actions**), then start the **Benchmark** workflow from the Actions tab and pick a system and split. It can split the stories over parallel jobs, repeat the whole run, have a second reader answer from the same retrieved memory, and stop at a spending limit. The stories run on GitHub's machines, or with `machine: boat` on [boat.dev](https://boat.dev)'s, which needs the Boat CI app on the repository. Results are uploaded as a workflow artifact.
 
 | Secret | Used by |
 |---|---|

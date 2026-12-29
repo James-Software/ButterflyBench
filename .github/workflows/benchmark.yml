@@ -55,6 +55,12 @@ on:
         description: "Spending limit in dollars for this workflow run, shared equally between its jobs (blank for none)"
         required: false
         default: ""
+      machine:
+        description: "Where the stories run: GitHub's machines, or boat.dev's (needs the Boat CI app on the repository)"
+        required: true
+        type: choice
+        options: [ubuntu-latest, boat]
+        default: ubuntu-latest
       resume:
         description: "Number of an earlier run to carry on, from its address (.../actions/runs/<number>)"
         required: false
@@ -103,7 +109,7 @@ jobs:
 
   run:
     needs: plan
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.machine }}
     timeout-minutes: 350
     strategy:
       fail-fast: false
