@@ -1,4 +1,4 @@
-"""Writes the hand-written scenarios: python scripts/build_handwritten.py data/butterflybench-v0.3/handwritten.jsonl"""
+"""Writes the LLM-generated scenarios: python scripts/build_handwritten.py data/butterflybench-v0.3/handwritten.jsonl"""
 import sys
 
 from butterflybench.generate import world as W

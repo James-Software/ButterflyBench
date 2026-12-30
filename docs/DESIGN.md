@@ -116,6 +116,6 @@ A stale value the answer explicitly rejects doesn't count against it: "Pacific n
 - Dependent facts need common world knowledge, which the reader has. ButterflyScore measures memory and reader together; evidence recall and stale contamination measure retrieval alone.
 - Forced-choice questions (510) are guess-corrected, but they are still coarser than open questions.
 - Some aliases are short common words ("left", "right", "nights"); hedged answers that mention both old and new values count as mixed.
-- Scenarios are templated. The 12 hand-written ones are messier; report them separately (`--split handwritten`) as a check that results carry over.
-- World facts are right for December 2026 and can change. Time zones are compared with the IANA database on every push, and `scripts/check_facts.py` compares countries, cities and companies with Wikidata. Which states tax wages and emergency numbers were only checked by hand.
+- Scenarios are templated. The 12 LLM-generated ones are messier; report them separately (`--split handwritten`) as a check that results carry over.
+- World facts are right for December 2026 and can change. Time zones are compared with the IANA database on every push, and `scripts/check_facts.py` compares countries, cities and companies with Wikidata. Which states tax wages and emergency numbers aren't checked against a database.
 - English only.

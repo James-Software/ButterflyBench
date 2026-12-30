@@ -9,7 +9,7 @@ License: CC BY 4.0. All people and conversations are fictional. Company names in
 | `mini.jsonl` | 24 | one per domain × update style, taken from dev; for quick, cheap runs |
 | `dev.jsonl` | 54 | tuning and debugging |
 | `test.jsonl` | 306 | held-out scenarios; the source of `long` |
-| `handwritten.jsonl` | 12 | messier, hand-written conversations; report separately |
+| `handwritten.jsonl` | 12 | messier, LLM-generated conversations; report separately |
 | `long.jsonl` | 72 | ranked results: three test scenarios per domain × update style (id + `-long`), each buried in 30-40 extra filler sessions, at least 10 of them after the last update, and three sessions about other people; same questions |
 
 On `long`, `butterflybench run` caps the memory the reader sees at 1,000 tokens (`--context-budget`, chars / 4). Every long conversation is more than twice that, so full-context reports "can't run"; other systems' retrieved memory is cut at a line boundary when it is over the budget (`truncated` in each record). `--context-budget 0` lifts the cap, which lets full-context run as a ceiling.
@@ -63,4 +63,4 @@ The generator is deterministic for a seed and leaves `handwritten.jsonl` alone. 
 
 The answer key is right for December 2026. Two cities are used without a time zone question because the name of their time zone is unclear: Dublin (Irish Standard Time is summer time) and Vancouver (British Columbia stays on UTC-7 all year and calls it Pacific time).
 
-`options` lists the choices a forced-choice question names (gold included); it is empty for open questions. The hand-written scenarios are written by `scripts/build_handwritten.py`.
+`options` lists the choices a forced-choice question names (gold included); it is empty for open questions. The LLM-generated scenarios are written by `scripts/build_handwritten.py`.

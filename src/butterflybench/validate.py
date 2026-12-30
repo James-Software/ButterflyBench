@@ -57,7 +57,7 @@ from butterflybench.schema import (
 FORCED_CHOICE = "forced-choice"
 REVERSAL_KEPT = "reversal-kept"
 
-# Ranges the generator promises; hand-written scenarios get the loose ones.
+# Ranges the generator promises; LLM-generated scenarios get the loose ones.
 GENERATED_LIMITS = {"background": (2, 3), "filler": (2, 5), "other": (0, 0), "probes": (6, 12)}
 LOOSE_LIMITS = {"background": (1, 4), "filler": (1, 6), "other": (0, 0), "probes": (5, 14)}
 LONG_LIMITS = {"background": (2, 3), "filler": (30, 45), "other": (3, 3), "probes": (6, 12)}

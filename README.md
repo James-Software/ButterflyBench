@@ -33,12 +33,12 @@ Changes are phrased four ways: **explicit** ("I moved to Seattle"), **implicit**
 
 | | |
 |---|---|
-| Scenarios | 372 (360 generated, 12 hand-written) |
+| Scenarios | 372 (360 generated, 12 LLM-generated) |
 | Questions | 2,899: 372 direct, 912 ripple (554 hop 1, 358 hop 2), 490 invalidated, 1,125 stable (182 of them reversal checks) |
 | Domains | US moves, international moves, job changes, diet changes, transport changes, work-schedule changes |
 | Splits | `mini` (24, one per domain × style), `dev` (54), `test` (306), `handwritten` (12), `long` (72 of the test scenarios, each with 30-40 extra filler sessions and three about other people going through the same kind of change; 559 questions; not part of `all`). `long` conversations run about 2,800-3,700 tokens. Tune on `mini` and `dev`; no `long` scenario comes from them |
 
-Scenarios are generated from world-knowledge tables (time zones, which states tax wages, currencies, driving side, company headquarters), checked by hand, against the IANA time zone database and against Wikidata, and pass a validator that checks, among other things, that no question leaks its answer, that the update never restates a dependent fact, that neither filler nor news about other people mentions one, and that no filler topic is a second answer to a question. See [data/README.md](data/README.md).
+Scenarios are generated from world-knowledge tables (time zones, which states tax wages, currencies, driving side, company headquarters), most of them checked against the IANA time zone database or Wikidata, and pass a validator that checks, among other things, that no question leaks its answer, that the update never restates a dependent fact, that neither filler nor news about other people mentions one, and that no filler topic is a second answer to a question. See [data/README.md](data/README.md).
 
 ## Quick start
 
@@ -170,7 +170,7 @@ What ButterflyBench adds: ripples that follow from **common world knowledge rath
 
 ```
 data/butterflybench-v0.3/     the dataset (JSONL)
-scripts/                   hand-written stories, fact check against Wikidata
+scripts/                   LLM-generated stories, fact check against Wikidata
 src/butterflybench/           schema, generator, validator, adapters, runner, scoring, CLI
 tests/                     pytest suite (no network, no keys)
 docs/DESIGN.md             design and scoring
