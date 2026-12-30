@@ -3,5 +3,13 @@
   "framework": null,
   "installCommand": "",
   "buildCommand": "node build.mjs",
-  "outputDirectory": "dist"
+  "outputDirectory": "dist",
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "ripplebench.vercel.app" }],
+      "destination": "https://butterflybench.vercel.app/:path*",
+      "permanent": true
+    }
+  ]
 }
