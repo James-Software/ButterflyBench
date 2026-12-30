@@ -64,6 +64,7 @@ LONG_LIMITS = {"background": (2, 3), "filler": (30, 45), "other": (3, 3), "probe
 LONG_TAG = "long"
 LONG_SUFFIX = "-long"
 LONG_FILE = "long.jsonl"
+TIEBREAK_FILE = "tiebreak.jsonl"
 LONG_MIN_FILLER_AFTER_UPDATE = 10
 UPDATE_COUNT = {"explicit": (1, 1), "implicit": (1, 1), "reversal": (2, 2), "chain": (2, 2)}
 SPLIT_FILES = ("dev.jsonl", "test.jsonl", "handwritten.jsonl")
@@ -491,8 +492,15 @@ def validate_path(path: str | Path) -> tuple[list[str], list[Scenario]]:
         cells = Counter((s.domain, s.update_style) for s in long)
         if len(set(cells.values())) > 1 or len(cells) != len({(s.domain, s.update_style) for s in main}):
             errs.append(f"{long_f}: needs the same number of scenarios for every domain x style, got {dict(cells)}")
+    tie_f = p / TIEBREAK_FILE
+    if tie_f.exists():
+        tie = _load(tie_f)
+        errs.extend(validate(tie))
+        cells = Counter((s.domain, s.update_style) for s in tie)
+        if len(set(cells.values())) > 1 or len(cells) != len({(s.domain, s.update_style) for s in main}):
+            errs.append(f"{tie_f}: needs the same number of scenarios for every domain x style, got {dict(cells)}")
     for f in sorted(p.glob("*.jsonl")):
-        if f.name not in SPLIT_FILES and f.name not in ("mini.jsonl", LONG_FILE):
+        if f.name not in SPLIT_FILES and f.name not in ("mini.jsonl", LONG_FILE, TIEBREAK_FILE):
             errs.append(f"{f}: unexpected file (not a known split)")
     return errs, main
 

@@ -264,13 +264,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     r = sub.add_parser("run", help="run one memory system")
     r.add_argument("--system", required=True, choices=sorted(ADAPTERS))
-    r.add_argument("--split", default="mini", choices=["mini", "dev", "test", "handwritten", "long", "all"])
+    r.add_argument("--split", default="mini", choices=["mini", "dev", "test", "handwritten", "long", "tiebreak", "all"])
     r.add_argument("--data", default=str(DEFAULT_DATA))
     r.add_argument("--answer-mode", default="reader", choices=["reader", "native", "context"])
     r.add_argument("--reader", default=None, help="provider:model, e.g. openai:gpt-6-luna (env BUTTERFLYBENCH_READER)")
     r.add_argument("--limit", type=int, default=None)
     r.add_argument("--context-budget", type=int, default=None,
-                   help="tokens of memory the reader may see (default: 1000 on the long split, else no limit; 0 = no limit)")
+                   help="tokens of memory the reader may see (default: 1000 on the long and tiebreak splits, else no limit; 0 = no limit)")
     r.add_argument("--max-cost", type=float, default=None,
                    help="stop once this many dollars were spent on LLM calls; the finished stories are kept")
     r.add_argument("--max-minutes", type=float, default=None, help="start no new story after this many minutes")

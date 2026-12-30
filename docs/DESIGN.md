@@ -99,7 +99,7 @@ A stale value the answer explicitly rejects doesn't count against it: "Pacific n
 - Each scenario gets its own namespace (Cognee dataset, Mem0 `user_id`, Zep user, Letta agent), deleted afterwards.
 - Sessions are ingested in date order with their dates included, so systems that use time can.
 - Adapters wait for asynchronous ingestion to finish before questions are asked.
-- Search types are pinned (for example Cognee `GRAPH_COMPLETION` with `auto_route=False`) so runs are reproducible.
+- Search types are pinned (for example Cognee `HYBRID_COMPLETION`, its default) so runs are reproducible.
 - Every run saves its `provenance`: product version, LLM, the host it was pinned to and the hosts that served it, embedding model, reader settings and prompt hash, story-file hash, a hash of the driving code, and the repo commit. A run can't be resumed or merged across a change in any of these. `environment.json` lists every installed package.
 - OpenRouter serves one model from many hosts, at different precisions. Every product's calls and the reader's go to the same one (`MEMORY_HOST` in `src/butterflybench/relay.py`), and a run on another host is not compared. The hosts that answered are recorded as well.
 - Every system, plain methods included, may return up to 4,000 characters per question.

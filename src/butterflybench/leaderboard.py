@@ -65,7 +65,7 @@ MEMORY_LLM = f"openrouter:{MEMORY_MODEL}"
 MEMORY_THINKING = "high"
 PER_SESSIONS = 1000  # cost and tokens are shown per this many sessions stored
 MAX_BLANK_SHARE = 0.01  # a run with more blank answers than this says too little about its memory
-SPLIT_ORDER = ("long", "test", "all", "handwritten", "dev", "mini")
+SPLIT_ORDER = ("long", "tiebreak", "test", "all", "handwritten", "dev", "mini")
 FAMILY_LABELS = {"direct": "Changed", "ripple": "Follows", "invalidated": "Now unknown", "stable": "Unrelated",
                  "reversal": "Called off"}
 

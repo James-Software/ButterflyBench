@@ -34,7 +34,7 @@ function againstSearch(t) {
 
 // Why plain search does well on the ranked questions, for the info mark beside its name.
 const search = (t) => t.ranked && t.methods.find((e) => e.system === 'vector' && has(e.effort?.context_share_median) && has(e.evidence_recall));
-const searchId = (t) => `why-search-${model(t.reader).replace(/[^\w-]+/g, '-')}`;
+const searchId = (t) => `why-search-${t.split}-${model(t.reader).replace(/[^\w-]+/g, '-')}`;
 const whole = (share) => `${Math.round(share * 100)}%`;
 const whySearch = (t, e) => infoBox(searchId(t), 'Why does plain search do so well?', [
   `The conversations are short. It can show about ${whole(e.effort.context_share_median)} of one for each question, and what it shows has the current fact ${whole(e.evidence_recall)} of the time.`,
@@ -95,11 +95,12 @@ const panels = [
   }]),
   ...tracks.map((t) => {
     const shared = tracks.filter((o) => o.split === t.split).length > 1; // the same questions with another reader
-    const name = t.ranked ? 'Ranking' : splitName(t.split);
+    const main = t.ranked && t.split === 'long';
+    const name = main ? 'Ranking' : splitName(t.split);
     return {
-      id: [t.ranked ? 'ranking' : t.split, shared && model(t.reader).replace(/[^\w-]+/g, '-')].filter(Boolean).join('-'),
+      id: [main ? 'ranking' : t.split, shared && model(t.reader).replace(/[^\w-]+/g, '-')].filter(Boolean).join('-'),
       tab: shared ? `${name}, ${model(t.reader)}` : name,
-      title: t.ranked ? `Ranking on ${splitName(t.split).toLowerCase()}` : `${name}, not ranked`,
+      title: main ? `Ranking on ${splitName(t.split).toLowerCase()}` : t.ranked ? name : `${name}, not ranked`,
       body: scores(t),
     };
   }),

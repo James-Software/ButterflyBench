@@ -133,7 +133,7 @@ class Scenario:
         return "\n\n".join(s.transcript() for s in self.sessions)
 
 
-SPLITS = ("dev", "test", "handwritten", "mini", "long")
+SPLITS = ("dev", "test", "handwritten", "mini", "long", "tiebreak")
 
 
 def load_scenarios(path: str | Path) -> list[Scenario]:
@@ -141,7 +141,7 @@ def load_scenarios(path: str | Path) -> list[Scenario]:
 
     For a directory this loads dev, test and handwritten. ``mini`` (a subset
     of dev) and ``long`` (test scenarios with more filler) are left out, so no
-    scenario is loaded twice.
+    scenario is loaded twice, and so is ``tiebreak``, which has its own ranking.
     """
     p = Path(path)
     if not p.is_dir():
@@ -155,7 +155,7 @@ def load_scenarios(path: str | Path) -> list[Scenario]:
 
 
 def load_split(dataset_dir: str | Path, split: str) -> list[Scenario]:
-    """Load one named split: dev, test, handwritten, mini, long, or all."""
+    """Load one named split: dev, test, handwritten, mini, long, tiebreak, or all."""
     if split == "all":
         return load_scenarios(dataset_dir)
     if split not in SPLITS:

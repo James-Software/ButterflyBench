@@ -1,0 +1,36 @@
+# Tiebreaker: Cognee, Mem0 and Letta
+
+On the `long` split, Cognee (88.9), Mem0 (86.2) and Letta (83.2) are too close to rank. This is a second test of those three on new stories. These rules were published before the stories existed.
+
+## Stories
+
+- 360 new stories, made by the same program as the `long` split: 15 for each of the 24 pairs of topic and way of telling the change.
+- They come from one public random number, [round 6772166 of drand](https://api.drand.sh/public/6772166), due at 2026-12-30 02:00:00 UTC. Nobody can know it earlier or choose it. If a story can't be built from it, the next round is used, and that is noted here.
+- `python -m butterflybench.generate.tiebreak` builds the stories from that number.
+
+## Setup
+
+The same for all three, and the same as on the `long` split.
+
+| | |
+|---|---|
+| Versions | Cognee 1.6.21, Mem0 2.2.1, Letta 0.16.8 |
+| Settings | the adapters as they are now, with no options |
+| AI, for memory and answers | `deepseek/deepseek-v4.1-flash-1214` at its default thinking level, on the same host |
+| Embedding model | `perplexity-ai/pplx-embed-v1-0.6b` |
+| Memory shown per question | at most 1,000 tokens |
+| Runs | one each, plus search by meaning for comparison |
+
+Speed and cost are reported but don't count toward the score. A run that stops, for example at a time limit, carries on where it was, so a slow product loses nothing. A story that fails is tried once more, as in every run. Any fix to an adapter after the first run starts means all three run again.
+
+## Deciding
+
+- The score, the paired comparison and the rank work as described in [DESIGN.md](DESIGN.md): one product is ahead of another when the 95% interval of their difference excludes 0. Otherwise they stay tied.
+- Only the new stories count. The 72 old ones are not added in.
+- The result is published whatever it is. No stories are added afterwards.
+
+## What to expect
+
+If the gaps on the `long` split are real, the chance of a clear winner is about 98% for Cognee and Letta, 79% for Cognee and Mem0, and 55% for Mem0 and Letta. Real gaps are often smaller than first measured, so ties may remain.
+
+LangMem (78.3) is not in this test, and Letta isn't clearly ahead of it on the `long` split. So this test orders these three, and doesn't show that they are the best three.

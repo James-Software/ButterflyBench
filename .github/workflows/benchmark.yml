@@ -16,7 +16,7 @@ on:
         required: true
         default: cognee
       split:
-        description: "Split: long is the one that ranks products; mini, dev, test, handwritten and all are for checks"
+        description: "Split: long is the one that ranks products; tiebreak is described in docs/TIEBREAKER.md; mini, dev, test, handwritten and all are for checks"
         required: true
         default: mini
       answer_mode:

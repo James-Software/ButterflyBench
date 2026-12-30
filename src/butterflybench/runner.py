@@ -44,7 +44,7 @@ PROGRESS = "progress.json"
 # what they return at the same size (MAX_CONTEXT_CHARS = 4,000 characters).
 MEMORY_BUDGET = 1000
 # Splits where the budget is enforced: their conversations are longer than it.
-DEFAULT_CONTEXT_BUDGETS = {"long": MEMORY_BUDGET}
+DEFAULT_CONTEXT_BUDGETS = {"long": MEMORY_BUDGET, "tiebreak": MEMORY_BUDGET}
 SCENARIO_TRIES = 2  # a scenario that fails (rate limit, crash) is tried again at the end
 
 

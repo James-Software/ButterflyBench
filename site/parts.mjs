@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 export const here = dirname(fileURLToPath(import.meta.url));
 export const board = JSON.parse(readFileSync(process.argv[2] ?? join(here, '..', 'leaderboard', 'board.json'), 'utf8'));
 
-export const SPLITS = { mini: 'Short set', dev: 'Development set', test: 'Test set', handwritten: 'LLM-generated set', long: 'Long histories', all: 'Short histories' };
+export const SPLITS = { mini: 'Short set', dev: 'Development set', test: 'Test set', handwritten: 'LLM-generated set', long: 'Long histories', tiebreak: 'Tiebreaker', all: 'Short histories' };
 export const FAMILIES = ['direct', 'ripple', 'invalidated', 'stable', 'reversal'];
 export const FAMILY_NAMES = { direct: 'Changed', ripple: 'Follows', invalidated: 'Now unknown', stable: 'Unrelated', reversal: 'Called off' };
 
