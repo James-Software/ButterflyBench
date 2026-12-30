@@ -23,16 +23,16 @@ from pathlib import Path
 
 import pytest
 
-import ripplebench.adapters.memoryos_adapter as ma
-from ripplebench.adapters.base import AdapterUnavailable
-from ripplebench.schema import Probe, Scenario, Session, Turn
+import butterflybench.adapters.memoryos_adapter as ma
+from butterflybench.adapters.base import AdapterUnavailable
+from butterflybench.schema import Probe, Scenario, Session, Turn
 
 sys.path.insert(0, os.path.dirname(__file__))
 from fake_openai_server import FakeOpenAI  # noqa: E402
 
 SLUG = "deepseek/deepseek-v4.1-flash"
 LLM = f"openrouter:{SLUG}"
-KEYS = ["OPENROUTER_API_KEY", "RIPPLEBENCH_LLM"]
+KEYS = ["OPENROUTER_API_KEY", "BUTTERFLYBENCH_LLM"]
 
 
 @pytest.fixture(autouse=True)
@@ -83,7 +83,7 @@ def test_options_and_env(monkeypatch):
     assert a.base_url == "https://openrouter.ai/api/v1"
     b = ma.MemoryOSAdapter(llm=LLM, top_k=4, retrieval_queue_capacity=9)
     assert (b.retrieval_queue_capacity, b.top_k_knowledge) == (9, 4)
-    monkeypatch.setenv("RIPPLEBENCH_LLM", "openrouter:openai/gpt-6-luna")
+    monkeypatch.setenv("BUTTERFLYBENCH_LLM", "openrouter:openai/gpt-6-luna")
     assert ma.MemoryOSAdapter().llm == "openai/gpt-6-luna"
     with pytest.raises(ValueError, match="openrouter:<model slug>"):
         ma.MemoryOSAdapter(llm=SLUG)
@@ -95,7 +95,7 @@ def test_setup_needs_key_and_model(monkeypatch):
     with pytest.raises(AdapterUnavailable, match="OPENROUTER_API_KEY"):
         ma.MemoryOSAdapter(llm=LLM).setup()
     monkeypatch.setenv("OPENROUTER_API_KEY", "test-not-a-key")
-    with pytest.raises(AdapterUnavailable, match="RIPPLEBENCH_LLM"):
+    with pytest.raises(AdapterUnavailable, match="BUTTERFLYBENCH_LLM"):
         ma.MemoryOSAdapter().setup()
 
 
@@ -303,7 +303,7 @@ def test_real_memoryos_strict_raises_on_empty_completion(fake_llm):
 def test_memoryos_raises_small_max_tokens():
     from types import SimpleNamespace
 
-    from ripplebench.adapters.memoryos_adapter import _CountingCompletions
+    from butterflybench.adapters.memoryos_adapter import _CountingCompletions
 
     seen = []
 

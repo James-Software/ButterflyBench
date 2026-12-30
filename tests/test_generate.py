@@ -1,4 +1,4 @@
-"""Tests for the RippleBench dataset generator."""
+"""Tests for the ButterflyBench dataset generator."""
 
 from __future__ import annotations
 
@@ -6,10 +6,10 @@ import json
 
 import pytest
 
-from ripplebench.generate import build, world
-from ripplebench.generate.domains import DOMAINS
-from ripplebench.schema import UPDATE_STYLES, Scenario, load_scenarios
-from ripplebench.validate import contains_any, validate, validate_path
+from butterflybench.generate import build, world
+from butterflybench.generate.domains import DOMAINS
+from butterflybench.schema import UPDATE_STYLES, Scenario, load_scenarios
+from butterflybench.validate import contains_any, validate, validate_path
 
 
 @pytest.fixture(scope="module")
@@ -147,7 +147,7 @@ def test_forced_choice_options(small):
 
 
 def test_sisters_have_female_names(small):
-    from ripplebench.generate import templates as T
+    from butterflybench.generate import templates as T
 
     for s in small:
         for p in s.probes:
@@ -192,7 +192,7 @@ def test_direct_probes_carry_stale_evidence(small):
 
 
 def test_time_aliases_cover_common_forms():
-    from ripplebench.matching import contains
+    from butterflybench.matching import contains
 
     a = world.time_aliases(7, 30, "pm")
     for said in ("7:30pm", "7:30 pm", "7.30pm", "7:30 p.m.", "19:30", "The 7:30 slot"):
@@ -204,7 +204,7 @@ def test_time_aliases_cover_common_forms():
 
 
 def test_alias_additions():
-    from ripplebench.matching import contains_any as ca
+    from butterflybench.matching import contains_any as ca
 
     assert ca("By car", world.TRANSPORT_MODES["car"])
     assert "car" not in world.mode_stale_aliases("car")

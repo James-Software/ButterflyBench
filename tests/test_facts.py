@@ -7,7 +7,7 @@ import zoneinfo
 
 import pytest
 
-from ripplebench.generate import world as W
+from butterflybench.generate import world as W
 
 pytest.importorskip("tzdata")
 

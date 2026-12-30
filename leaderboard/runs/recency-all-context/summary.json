@@ -139,7 +139,7 @@
   "run_id": "recency-all-context",
   "errors": 0,
   "dataset_version": "0.3",
-  "ripplebench_version": "0.3.0",
+  "butterflybench_version": "0.3.0",
   "finished_at": "2026-12-28T22:50:59+00:00",
   "reader_model_version": null,
   "reader_usage": null,
@@ -155,7 +155,7 @@
     "reader": null,
     "dataset_sha256": "944e7c984284b52c1d66ada4913cc14e968fa9e996b93e2b9e53f8a423f7cdce",
     "method": "5e1aba91fa1e8347",
-    "ripplebench_commit": "928992cf27ede3017a0460126c86c3a93af2839d"
+    "butterflybench_commit": "928992cf27ede3017a0460126c86c3a93af2839d"
   },
   "name": "Recent turns",
   "category": "method",

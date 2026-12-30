@@ -1,4 +1,4 @@
-"""Tests for ripplebench.validate: it passes good data and catches broken data."""
+"""Tests for butterflybench.validate: it passes good data and catches broken data."""
 
 from __future__ import annotations
 
@@ -7,11 +7,11 @@ from pathlib import Path
 
 import pytest
 
-from ripplebench.generate import build
-from ripplebench.schema import Probe, Session, Turn, load_scenarios
-from ripplebench.validate import contains, normalize, overlaps, validate, validate_path
+from butterflybench.generate import build
+from butterflybench.schema import Probe, Session, Turn, load_scenarios
+from butterflybench.validate import contains, normalize, overlaps, validate, validate_path
 
-DATA = Path(__file__).resolve().parents[1] / "data" / "ripplebench-v0.3"
+DATA = Path(__file__).resolve().parents[1] / "data" / "butterflybench-v0.3"
 
 
 @pytest.fixture(scope="module")
@@ -215,7 +215,7 @@ def test_direct_stale_evidence_not_named_in_update(sc):
 
 
 def test_catches_filler_that_answers_a_stable_question():
-    from ripplebench.generate import templates as T
+    from butterflybench.generate import templates as T
 
     fillers = dict(T.FILLERS + T.LONG_FILLERS)
     assert set().union(*T.COMPETING_FILLER.values()) <= set(fillers)

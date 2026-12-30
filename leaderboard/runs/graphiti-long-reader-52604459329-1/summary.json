@@ -9,8 +9,8 @@
     "evidence_recall": 0.7513,
     "stale_contamination": 0.6413
   },
-  "ripple_score": 0.6481,
-  "ripple_score_ci95": [
+  "butterfly_score": 0.6481,
+  "butterfly_score_ci95": [
     0.599,
     0.6998
   ],
@@ -241,11 +241,11 @@
     },
     "dataset_sha256": "cc20a746c55b9e8c7ed53caf2b722aa1e175709aebfacad73f60a73d6db1cfed",
     "method": "92466e9c7073f22c",
-    "ripplebench_commit": "5809e9469a9626a43af5982a02d90868864436b1",
+    "butterflybench_commit": "5809e9469a9626a43af5982a02d90868864436b1",
     "llm_served": {
       "deepseek/deepseek-v4.1-flash-1214 (Ornn)": 16011
     },
-    "workflow_run": "https://github.com/James-Software/RippleBench/actions/runs/52604459329"
+    "workflow_run": "https://github.com/James-Software/ButterflyBench/actions/runs/52604459329"
   },
   "system": "graphiti",
   "split": "long",
@@ -255,7 +255,7 @@
   "adapter_options": {},
   "context_budget": 1000,
   "dataset_version": "0.3",
-  "ripplebench_version": "0.3.0",
+  "butterflybench_version": "0.3.0",
   "finished_at": "2026-12-29T22:04:59+00:00",
   "name": "Graphiti",
   "category": "branded",

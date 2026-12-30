@@ -1,6 +1,6 @@
 # Adapters
 
-An adapter connects one memory system to RippleBench. The runner drives every
+An adapter connects one memory system to ButterflyBench. The runner drives every
 adapter the same way, once per scenario:
 
 ```
@@ -22,18 +22,18 @@ Each scenario's namespace is `"{run_id}_{scenario.id}"`, lower case with `-`
 replaced by `_` (`MemoryAdapter.namespace`). Pass a distinct `run_id` option
 per run so two runs never share stored memories.
 
-Adapters are looked up by name in `ripplebench.adapters.ADAPTERS` and imported
+Adapters are looked up by name in `butterflybench.adapters.ADAPTERS` and imported
 lazily, so a missing SDK only matters for the adapter you use:
 
 ```python
-from ripplebench.adapters import get_adapter
+from butterflybench.adapters import get_adapter
 adapter = get_adapter("zep", run_id="2026-12-28a", top_k=10)
 adapter.setup()   # raises AdapterUnavailable if the SDK or a key is missing
 ```
 
 Self-hosted systems run their open-source engine on the benchmark machine.
 They all use the same LLM, through OpenRouter (`OPENROUTER_API_KEY`, model from
-`llm="openrouter:<slug>"` or `RIPPLEBENCH_LLM`), and the same local embedding
+`llm="openrouter:<slug>"` or `BUTTERFLYBENCH_LLM`), and the same local embedding
 model (`perplexity-ai/pplx-embed-v1-0.6b` via fastembed), so scores differ only
 by memory design.
 
@@ -187,7 +187,7 @@ answer.
 
 Zep keeps a temporal knowledge graph per user. Facts are edges with `valid_at`
 and `invalid_at`, and Zep closes a fact when a later message contradicts it,
-which is exactly the behaviour RippleBench probes.
+which is exactly the behaviour ButterflyBench probes.
 
 **Isolation.** One Zep user per scenario: `user.create(user_id=ns,
 first_name=persona)`. One thread per session (`thread.create(user_uuid=...)`),
@@ -228,9 +228,9 @@ block plus an archival store it writes to with tools.
 `LETTA_BASE_URL` set (a self-hosted server), the key is optional.
 
 **Isolation.** One agent per scenario, `agents.create(name=ns, model=...,
-embedding=..., memory_blocks=[human (empty), persona], tags=["ripplebench"])`,
+embedding=..., memory_blocks=[human (empty), persona], tags=["butterflybench"])`,
 deleted with `agents.delete(agent_id)` in `end_scenario`. The model comes from
-the `model` option, else `RIPPLEBENCH_LETTA_MODEL`, else
+the `model` option, else `BUTTERFLYBENCH_LETTA_MODEL`, else
 `openai/gpt-4.1-mini`; the embedding from `embedding`
 (`openai/text-embedding-3-small`).
 
@@ -296,10 +296,10 @@ story's dates.
 Subclass `MemoryAdapter`, keep every method synchronous, and register it.
 
 ```python
-# src/ripplebench/adapters/mystore_adapter.py
+# src/butterflybench/adapters/mystore_adapter.py
 import os
 
-from ripplebench.adapters.base import AdapterUnavailable, MemoryAdapter, RetrievalResult
+from butterflybench.adapters.base import AdapterUnavailable, MemoryAdapter, RetrievalResult
 
 
 class MyStoreAdapter(MemoryAdapter):
@@ -334,8 +334,8 @@ class MyStoreAdapter(MemoryAdapter):
         self.client.delete_user(self.ns)
 ```
 
-Then add `"mystore": "ripplebench.adapters.mystore_adapter:MyStoreAdapter"` to
-`ADAPTERS` in `src/ripplebench/adapters/__init__.py`.
+Then add `"mystore": "butterflybench.adapters.mystore_adapter:MyStoreAdapter"` to
+`ADAPTERS` in `src/butterflybench/adapters/__init__.py`.
 
 Guidelines:
 

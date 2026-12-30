@@ -9,9 +9,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from ripplebench.adapters import ADAPTERS, adapter_class, get_adapter
-from ripplebench.adapters.base import AdapterUnavailable, MemoryAdapter
-from ripplebench.schema import Probe, Scenario, Session, Turn
+from butterflybench.adapters import ADAPTERS, adapter_class, get_adapter
+from butterflybench.adapters.base import AdapterUnavailable, MemoryAdapter
+from butterflybench.schema import Probe, Scenario, Session, Turn
 
 ALL_KEYS = [
     "LLM_API_KEY",
@@ -22,7 +22,7 @@ ALL_KEYS = [
     "ZEP_API_KEY",
     "LETTA_API_KEY",
     "LETTA_BASE_URL",
-    "RIPPLEBENCH_LETTA_MODEL",
+    "BUTTERFLYBENCH_LETTA_MODEL",
 ]
 
 
@@ -114,7 +114,7 @@ def test_setup_raises_install_hint_when_sdk_missing(monkeypatch, name, env, modu
     monkeypatch.setitem(sys.modules, module, None)  # makes import fail
     if module == "zep_cloud":
         monkeypatch.setitem(sys.modules, "zep_cloud.client", None)
-    with pytest.raises(AdapterUnavailable, match=rf"ripplebench\[{name}\]"):
+    with pytest.raises(AdapterUnavailable, match=rf"butterflybench\[{name}\]"):
         get_adapter(name).setup()
 
 
@@ -585,7 +585,7 @@ def fake_letta(monkeypatch):
 
 def test_letta_flow_without_native(monkeypatch, fake_letta):
     monkeypatch.setenv("LETTA_API_KEY", "test-not-a-key")
-    monkeypatch.setenv("RIPPLEBENCH_LETTA_MODEL", "anthropic/some-model")
+    monkeypatch.setenv("BUTTERFLYBENCH_LETTA_MODEL", "anthropic/some-model")
     a = get_adapter("letta", run_id="r1")
     a.setup()
     (res,) = drive(a, make_scenario())
@@ -636,8 +636,8 @@ def test_zep_keeps_invalid_edges_by_default(fake_zep):
 def test_cognee_chunks_pins_local_embeddings(monkeypatch):
     import os
 
-    from ripplebench.adapters import get_adapter
-    from ripplebench.adapters.base import AdapterUnavailable
+    from butterflybench.adapters import get_adapter
+    from butterflybench.adapters.base import AdapterUnavailable
 
     for k in ("EMBEDDING_PROVIDER", "EMBEDDING_MODEL", "EMBEDDING_DIMENSIONS"):
         monkeypatch.delenv(k, raising=False)
@@ -653,7 +653,7 @@ def test_cognee_chunks_pins_local_embeddings(monkeypatch):
 
 def _clear_embedding_env(monkeypatch):
     for k in ("EMBEDDING_PROVIDER", "EMBEDDING_MODEL", "EMBEDDING_DIMENSIONS",
-              "LLM_PROVIDER", "LLM_MODEL", "LLM_ENDPOINT", "RIPPLEBENCH_LLM", "RIPPLEBENCH_COGNEE_LLM"):
+              "LLM_PROVIDER", "LLM_MODEL", "LLM_ENDPOINT", "BUTTERFLYBENCH_LLM", "BUTTERFLYBENCH_COGNEE_LLM"):
         monkeypatch.delenv(k, raising=False)
 
 
@@ -680,7 +680,7 @@ def test_cognee_reasserts_env_a_dotenv_overrode(monkeypatch, fake_cognee):
     """cognee loads a project .env with override=True at import."""
     import os
 
-    from ripplebench.adapters.cognee_adapter import CogneeAdapter
+    from butterflybench.adapters.cognee_adapter import CogneeAdapter
 
     _clear_embedding_env(monkeypatch)
     monkeypatch.setenv("OPENROUTER_API_KEY", "test-openrouter-key")

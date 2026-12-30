@@ -9,8 +9,8 @@
     "evidence_recall": 0.9338,
     "stale_contamination": 0.9565
   },
-  "ripple_score": 0.8756,
-  "ripple_score_ci95": [
+  "butterfly_score": 0.8756,
+  "butterfly_score_ci95": [
     0.8391,
     0.9102
   ],
@@ -241,9 +241,9 @@
     },
     "dataset_sha256": "cc20a746c55b9e8c7ed53caf2b722aa1e175709aebfacad73f60a73d6db1cfed",
     "method": "97e611f30e87a9ca",
-    "ripplebench_commit": "c02553cf08fad0f0c134318ad51f099d80854b60",
+    "butterflybench_commit": "c02553cf08fad0f0c134318ad51f099d80854b60",
     "llm_served": {},
-    "workflow_run": "https://github.com/James-Software/RippleBench/actions/runs/52630141343"
+    "workflow_run": "https://github.com/James-Software/ButterflyBench/actions/runs/52630141343"
   },
   "system": "vector",
   "split": "long",
@@ -253,7 +253,7 @@
   "adapter_options": {},
   "context_budget": 1000,
   "dataset_version": "0.3",
-  "ripplebench_version": "0.3.0",
+  "butterflybench_version": "0.3.0",
   "finished_at": "2026-12-29T22:58:24+00:00",
   "name": "Search by meaning (embeddings)",
   "category": "method",

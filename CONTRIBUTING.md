@@ -8,7 +8,7 @@ To get a product ranked or rerun, open an issue with the adapter's name, the pro
 
 - covers all of `long` with the default 1,000-token memory budget;
 - uses the current release of the product;
-- for a self-hosted product, uses the benchmark's LLM and host (`MEMORY_MODEL` and `MEMORY_HOST` in `src/ripplebench/relay.py`) and embedding model;
+- for a self-hosted product, uses the benchmark's LLM and host (`MEMORY_MODEL` and `MEMORY_HOST` in `src/butterflybench/relay.py`) and embedding model;
 - stays on the board, whatever it scores, until a newer version of the product is run. Repeats are averaged and none is left out.
 
 The leaderboard checks these from what each run recorded, and lists a run that breaks one with the reason.
@@ -19,7 +19,7 @@ The leaderboard checks these from what each run recorded, and lists a run that b
 
 - Call the product's public API with its default settings. When something else is needed, say why in the adapter's docstring and link the page that recommends it.
 - Tune on `dev` and `mini` only. Don't run `test` or `long` to choose a setting.
-- Don't add prompts or rules written for RippleBench's questions, and don't read a session's `kind` or anything from `probes`.
+- Don't add prompts or rules written for ButterflyBench's questions, and don't read a session's `kind` or anything from `probes`.
 - Add tests that run without a key or network.
 
 If you work on a product and its adapter uses it wrongly, open an issue or a pull request. A fix that follows the product's documentation is merged and the product is run again.
@@ -36,7 +36,7 @@ Before a pull request:
 
 ```bash
 ruff check src tests scripts
-ripplebench validate
+butterflybench validate
 pytest -q
 ```
 

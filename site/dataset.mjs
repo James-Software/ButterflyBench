@@ -3,7 +3,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { board, count, esc, FAMILY_NAMES, here, note, picker, small, SPLITS, table } from './parts.mjs';
 
-export const folder = join(here, '..', 'data', `ripplebench-v${board.dataset_version}`);
+export const folder = join(here, '..', 'data', `butterflybench-v${board.dataset_version}`);
 const load = (split) => readFileSync(join(folder, `${split}.jsonl`), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
 const all = ['dev', 'test', 'handwritten'].flatMap(load);
 
@@ -118,7 +118,7 @@ const USES = {
 const size = (bytes) => (bytes > 1e6 ? `${(bytes / 1e6).toFixed(1)} MB` : `${Math.round(bytes / 1e3)} KB`);
 const sets = table(['Set', 'Stories', 'Questions', 'Tokens in a story'], [['', Object.entries(USES).map(([split, use]) => {
   const f = board.splits[split], file = `${split}.jsonl`;
-  return `<th scope="row">${SPLITS[split]}${small(use)}<a href="/data/ripplebench-v${board.dataset_version}/${file}" download>Download ${size(statSync(join(folder, file)).size)}</a></th><td>${count(f.n_scenarios)}</td><td>${count(f.n_probes)}</td><td>${count(f.tokens_median)}</td>`;
+  return `<th scope="row">${SPLITS[split]}${small(use)}<a href="/data/butterflybench-v${board.dataset_version}/${file}" download>Download ${size(statSync(join(folder, file)).size)}</a></th><td>${count(f.n_scenarios)}</td><td>${count(f.n_probes)}</td><td>${count(f.tokens_median)}</td>`;
 })]], 'Sets', 'prose sets');
 
 const { id, question, kind, hop, answers, stale, evidence } = examples[0].s.probes.find((p) => p.kind === 'ripple');

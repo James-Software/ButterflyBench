@@ -9,8 +9,8 @@
     "evidence_recall": 0.8748,
     "stale_contamination": 0.8225
   },
-  "ripple_score": 0.7825,
-  "ripple_score_ci95": [
+  "butterfly_score": 0.7825,
+  "butterfly_score_ci95": [
     0.7259,
     0.8338
   ],
@@ -243,11 +243,11 @@
     },
     "dataset_sha256": "cc20a746c55b9e8c7ed53caf2b722aa1e175709aebfacad73f60a73d6db1cfed",
     "method": "666d324e77df5b41",
-    "ripplebench_commit": "a6d90ce90c4a0b41a4290721a23ab3e8a271eb1d",
+    "butterflybench_commit": "a6d90ce90c4a0b41a4290721a23ab3e8a271eb1d",
     "llm_served": {
       "deepseek/deepseek-v4.1-flash-1214 (Ornn)": 3355
     },
-    "workflow_run": "https://github.com/James-Software/RippleBench/actions/runs/52572475309"
+    "workflow_run": "https://github.com/James-Software/ButterflyBench/actions/runs/52572475309"
   },
   "system": "langmem",
   "split": "long",
@@ -257,7 +257,7 @@
   "adapter_options": {},
   "context_budget": 1000,
   "dataset_version": "0.3",
-  "ripplebench_version": "0.3.0",
+  "butterflybench_version": "0.3.0",
   "finished_at": "2026-12-29T21:18:38+00:00",
   "name": "LangMem",
   "category": "branded",

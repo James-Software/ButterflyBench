@@ -7,12 +7,12 @@ from pathlib import Path
 
 import pytest
 
-from ripplebench.cli import main as cli_main
-from ripplebench.floors import oracle, records_for, root_only
-from ripplebench.leaderboard import MEMORY_HOST, MEMORY_LLM, board_json, build_board, collect, render
-from ripplebench.runner import _write_records, tag_summary
-from ripplebench.schema import DEFAULT_DATA, SCHEMA_VERSION, load_split
-from ripplebench.scoring import summarize
+from butterflybench.cli import main as cli_main
+from butterflybench.floors import oracle, records_for, root_only
+from butterflybench.leaderboard import MEMORY_HOST, MEMORY_LLM, board_json, build_board, collect, render
+from butterflybench.runner import _write_records, tag_summary
+from butterflybench.schema import DEFAULT_DATA, SCHEMA_VERSION, load_split
+from butterflybench.scoring import summarize
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -112,7 +112,7 @@ def test_short_conversations_are_never_ranked(tmp_path):
         ({"errors": 1}, "72 of 72 scenarios finished"),
         ({"context_budget": 4000}, "memory budget 4000, not 1000"),
         ({"context_budget": None}, "memory budget off, not 1000"),
-        ({"ripple_score": None}, "no RippleScore"),
+        ({"butterfly_score": None}, "no ButterflyScore"),
         ({"provenance": None}, "doesn't record which version ran"),
         ({"provenance": _ran(dataset_sha256="0" * 64)}, "run on different story files"),
         ({"provenance": _ran(llm="openrouter:some/other-model")}, "its memory ran on openrouter:some/other-model"),
@@ -195,7 +195,7 @@ def test_cost_and_tokens_are_shown_per_1000_sessions(tmp_path):
 def test_ranking_needs_the_answers(tmp_path):
     for system in ("cognee", "graphiti"):
         (_publish(tmp_path, system, "long", oracle) / "answers.jsonl").unlink()
-    with pytest.raises(ValueError, match="ripplebench publish"):
+    with pytest.raises(ValueError, match="butterflybench publish"):
         build_board(collect(tmp_path))
 
 
@@ -207,7 +207,7 @@ def test_compare_command(tmp_path, capsys):
 
 
 def test_committed_leaderboard_matches_the_runs():
-    """Rebuild with: ripplebench leaderboard --out LEADERBOARD.md --json leaderboard/board.json"""
+    """Rebuild with: butterflybench leaderboard --out LEADERBOARD.md --json leaderboard/board.json"""
     board = build_board(collect(ROOT / "leaderboard" / "runs"))
     assert (ROOT / "leaderboard" / "board.json").read_text(encoding="utf-8") == board_json(board)
     assert (ROOT / "LEADERBOARD.md").read_text(encoding="utf-8") == render(board)

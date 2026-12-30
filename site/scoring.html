@@ -9,9 +9,9 @@
       <canvas id="field" aria-hidden="true"></canvas>
       {{CORNERS}}
       <div class="sky">
-        <a href="/" aria-label="RippleBench home"><img class="mark" src="/icon.svg" width="48" height="48" alt=""></a>
+        <a href="/" aria-label="ButterflyBench home"><img class="mark" src="/icon.svg" width="48" height="48" alt=""></a>
         <h1>How it’s scored</h1>
-        <p class="lede">RippleScore is the average of five parts, each out of 100</p>
+        <p class="lede">ButterflyScore is the average of five parts, each out of 100</p>
       </div>
     </section>
 
@@ -47,7 +47,7 @@
         <p>The memory finds its notes, and one AI model answers from them. The same model, with the same prompt, answers for every memory, so a difference comes from what each one found.</p>
         <p>On the ranked stories a memory may show the model up to {{BUDGET}} tokens. The shortest of those stories has {{SHORTEST}}, so handing back the whole conversation isn’t possible. A memory has to choose.</p>
         <details class="prompt"><summary>Read the prompt</summary><p>{{PROMPT}}</p></details>
-        <p>The prompt asks the model to think about what a change implies. RippleScore therefore measures the memory and the model together, and the retrieval numbers below measure the memory alone.</p>
+        <p>The prompt asks the model to think about what a change implies. ButterflyScore therefore measures the memory and the model together, and the retrieval numbers below measure the memory alone.</p>
       </section>
 
       <section aria-labelledby="ranking">
@@ -74,11 +74,11 @@
       <section aria-labelledby="verify">
         <h2 id="verify">Check a result yourself</h2>
         <p>Every ranked run is published with all of its answers, so a score can be worked out again without paying for a model.</p>
-        <pre tabindex="0" aria-label="Commands">git clone -b main https://github.com/James-Software/RippleBench
-cd RippleBench && pip install -e .
-ripplebench rescore leaderboard/runs/&lt;run&gt;
-ripplebench compare leaderboard/runs/&lt;run&gt; leaderboard/runs/&lt;other run&gt;</pre>
-        <p>If you make one of these products and it’s set up wrong here, <a href="https://github.com/James-Software/RippleBench/blob/main/CONTRIBUTING.md">say so</a>. A fix that follows the product’s own documentation gets it run again.</p>
+        <pre tabindex="0" aria-label="Commands">git clone -b main https://github.com/James-Software/ButterflyBench
+cd ButterflyBench && pip install -e .
+butterflybench rescore leaderboard/runs/&lt;run&gt;
+butterflybench compare leaderboard/runs/&lt;run&gt; leaderboard/runs/&lt;other run&gt;</pre>
+        <p>If you make one of these products and it’s set up wrong here, <a href="https://github.com/James-Software/ButterflyBench/blob/main/CONTRIBUTING.md">say so</a>. A fix that follows the product’s own documentation gets it run again.</p>
       </section>
 
       <section aria-labelledby="limits">

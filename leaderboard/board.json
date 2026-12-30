@@ -237,7 +237,7 @@
       {
        "run_id": "cognee-long-reader-52572464614-1",
        "score": 0.8887,
-       "log": "https://github.com/James-Software/RippleBench/actions/runs/52572464614"
+       "log": "https://github.com/James-Software/ButterflyBench/actions/runs/52572464614"
       }
      ]
     },
@@ -293,7 +293,7 @@
       {
        "run_id": "mem0-oss-long-reader-52572459478-1",
        "score": 0.8619,
-       "log": "https://github.com/James-Software/RippleBench/actions/runs/52572459478"
+       "log": "https://github.com/James-Software/ButterflyBench/actions/runs/52572459478"
       }
      ]
     },
@@ -350,7 +350,7 @@
       {
        "run_id": "letta-selfhosted-long-reader-52460550523-1",
        "score": 0.8316,
-       "log": "https://github.com/James-Software/RippleBench/actions/runs/52460550523"
+       "log": "https://github.com/James-Software/ButterflyBench/actions/runs/52460550523"
       }
      ]
     },
@@ -407,7 +407,7 @@
       {
        "run_id": "langmem-long-reader-52572475309-1",
        "score": 0.7825,
-       "log": "https://github.com/James-Software/RippleBench/actions/runs/52572475309"
+       "log": "https://github.com/James-Software/ButterflyBench/actions/runs/52572475309"
       }
      ]
     },
@@ -463,7 +463,7 @@
       {
        "run_id": "graphiti-long-reader-52604459329-1",
        "score": 0.6481,
-       "log": "https://github.com/James-Software/RippleBench/actions/runs/52604459329"
+       "log": "https://github.com/James-Software/ButterflyBench/actions/runs/52604459329"
       }
      ]
     },
@@ -519,7 +519,7 @@
       {
        "run_id": "memoryos-long-reader-52572470328-1",
        "score": 0.5725,
-       "log": "https://github.com/James-Software/RippleBench/actions/runs/52572470328"
+       "log": "https://github.com/James-Software/ButterflyBench/actions/runs/52572470328"
       }
      ]
     }
@@ -576,7 +576,7 @@
       {
        "run_id": "vector-long-reader-52630141343-1",
        "score": 0.8756,
-       "log": "https://github.com/James-Software/RippleBench/actions/runs/52630141343"
+       "log": "https://github.com/James-Software/ButterflyBench/actions/runs/52630141343"
       }
      ]
     },
@@ -629,7 +629,7 @@
       {
        "run_id": "bm25-long-reader-52630147324-1",
        "score": 0.4604,
-       "log": "https://github.com/James-Software/RippleBench/actions/runs/52630147324"
+       "log": "https://github.com/James-Software/ButterflyBench/actions/runs/52630147324"
       }
      ]
     }

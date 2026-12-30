@@ -4,7 +4,7 @@
   "answer_mode": "reader",
   "reader": "openrouter:deepseek/deepseek-v4.1-flash",
   "run_id": "full-context-long-reader-52372721590",
-  "ripple_score": null,
+  "butterfly_score": null,
   "family_scores": {},
   "overall": {},
   "n_probes": 419,

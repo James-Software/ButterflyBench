@@ -9,8 +9,8 @@
     "evidence_recall": 0.9213,
     "stale_contamination": 0.9493
   },
-  "ripple_score": 0.8619,
-  "ripple_score_ci95": [
+  "butterfly_score": 0.8619,
+  "butterfly_score_ci95": [
     0.818,
     0.9034
   ],
@@ -241,14 +241,14 @@
     },
     "dataset_sha256": "cc20a746c55b9e8c7ed53caf2b722aa1e175709aebfacad73f60a73d6db1cfed",
     "method": "3aca92a59bceeed6",
-    "ripplebench_commit": "f6b41177adb22f4c68b75f3867c769da0316b1d7",
+    "butterflybench_commit": "f6b41177adb22f4c68b75f3867c769da0316b1d7",
     "llm_served": {
       "deepseek/deepseek-v4.1-flash-1214 (Ornn)": 3481
     },
-    "workflow_run": "https://github.com/James-Software/RippleBench/actions/runs/52572459478",
+    "workflow_run": "https://github.com/James-Software/ButterflyBench/actions/runs/52572459478",
     "workflow_runs": [
-      "https://github.com/James-Software/RippleBench/actions/runs/52464284601",
-      "https://github.com/James-Software/RippleBench/actions/runs/52572459478"
+      "https://github.com/James-Software/ButterflyBench/actions/runs/52464284601",
+      "https://github.com/James-Software/ButterflyBench/actions/runs/52572459478"
     ]
   },
   "system": "mem0-oss",
@@ -259,7 +259,7 @@
   "adapter_options": {},
   "context_budget": 1000,
   "dataset_version": "0.3",
-  "ripplebench_version": "0.3.0",
+  "butterflybench_version": "0.3.0",
   "finished_at": "2026-12-29T20:29:45+00:00",
   "name": "Mem0",
   "category": "branded",

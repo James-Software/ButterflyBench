@@ -10,12 +10,12 @@ from pathlib import Path
 
 import pytest
 
-from ripplebench.generate import build, others
-from ripplebench.generate import templates as T
-from ripplebench.matching import contains_any
-from ripplebench.runner import MEMORY_BUDGET, history_tokens
-from ripplebench.schema import SPLITS, Turn, load_scenarios, load_split
-from ripplebench.validate import (
+from butterflybench.generate import build, others
+from butterflybench.generate import templates as T
+from butterflybench.matching import contains_any
+from butterflybench.runner import MEMORY_BUDGET, history_tokens
+from butterflybench.schema import SPLITS, Turn, load_scenarios, load_split
+from butterflybench.validate import (
     LONG_MIN_FILLER_AFTER_UPDATE,
     LONG_SUFFIX,
     LONG_TAG,
@@ -24,7 +24,7 @@ from ripplebench.validate import (
     validate_path,
 )
 
-DATA = Path(__file__).resolve().parents[1] / "data" / "ripplebench-v0.3"
+DATA = Path(__file__).resolve().parents[1] / "data" / "butterflybench-v0.3"
 needs_data = pytest.mark.skipif(not (DATA / "long.jsonl").exists(), reason="long split not generated")
 
 
@@ -230,24 +230,24 @@ def test_long_limits_apply(long):
 
 
 def test_full_context_cannot_run_over_budget(tmp_path):
-    from ripplebench.adapters import get_adapter
-    from ripplebench.runner import RunConfig, merge_runs, run_benchmark
-    from ripplebench.schema import load_split
+    from butterflybench.adapters import get_adapter
+    from butterflybench.runner import RunConfig, merge_runs, run_benchmark
+    from butterflybench.schema import load_split
 
     scns = load_split(DATA, "long")[:3]
     assert all(history_tokens(s) > MEMORY_BUDGET for s in scns)
     cfg = RunConfig(system="full-context", split="long", answer_mode="context", run_id="fc", context_budget=MEMORY_BUDGET)
     s = run_benchmark(get_adapter("full-context"), scns, cfg, out_dir=tmp_path, log=lambda m: None)
-    assert s["cannot_run"] and s["can_run"] is False and s["ripple_score"] is None and s["ceiling"]
+    assert s["cannot_run"] and s["can_run"] is False and s["butterfly_score"] is None and s["ceiling"]
     assert "can't run" in s["status"]
     m = merge_runs([tmp_path / "fc"], tmp_path / "merged")
     assert m["cannot_run"] and m["system"] == "full-context"
 
 
 def test_budget_truncates_other_methods(tmp_path):
-    from ripplebench.adapters import get_adapter
-    from ripplebench.runner import RunConfig, fit_to_budget, run_benchmark
-    from ripplebench.schema import load_split
+    from butterflybench.adapters import get_adapter
+    from butterflybench.runner import RunConfig, fit_to_budget, run_benchmark
+    from butterflybench.schema import load_split
 
     text, cut = fit_to_budget("a" * 30 + "\n" + "b" * 30, 10)
     assert cut and text == "a" * 30
@@ -264,9 +264,9 @@ def test_budget_truncates_other_methods(tmp_path):
 
 
 def test_merge_cannot_run_counts_all_shards(tmp_path):
-    from ripplebench.adapters import get_adapter
-    from ripplebench.runner import RunConfig, merge_runs, run_benchmark
-    from ripplebench.schema import load_split
+    from butterflybench.adapters import get_adapter
+    from butterflybench.runner import RunConfig, merge_runs, run_benchmark
+    from butterflybench.schema import load_split
 
     scns = load_split(DATA, "long")[:4]
     dirs = []

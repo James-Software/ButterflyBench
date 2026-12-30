@@ -6,10 +6,10 @@ import json
 
 import pytest
 
-from ripplebench.ai_use import measure
-from ripplebench.cli import main as cli_main
-from ripplebench.runner import _write_records
-from ripplebench.schema import DEFAULT_DATA, load_split
+from butterflybench.ai_use import measure
+from butterflybench.cli import main as cli_main
+from butterflybench.runner import _write_records
+from butterflybench.schema import DEFAULT_DATA, load_split
 
 STORIES = load_split(DEFAULT_DATA, "long")[:8]
 SESSIONS = {s.id: len(s.sessions) for s in STORIES}

@@ -21,13 +21,13 @@ from types import SimpleNamespace
 
 import pytest
 
-from ripplebench.adapters.base import AdapterUnavailable, MemoryAdapter
-from ripplebench.schema import Probe, Scenario, Session, Turn
+from butterflybench.adapters.base import AdapterUnavailable, MemoryAdapter
+from butterflybench.schema import Probe, Scenario, Session, Turn
 
 sys.path.insert(0, os.path.dirname(__file__))
 from fake_openai_server import FakeOpenAI  # noqa: E402
 
-KEYS = ["OPENROUTER_API_KEY", "OPENAI_API_KEY", "RIPPLEBENCH_LLM"]
+KEYS = ["OPENROUTER_API_KEY", "OPENAI_API_KEY", "BUTTERFLYBENCH_LLM"]
 SLUG = "deepseek/deepseek-v4.1-flash"
 LLM = f"openrouter:{SLUG}"
 KEY = "test-not-a-key"
@@ -43,13 +43,13 @@ def clean_env(monkeypatch):
 
 
 def make_adapter(**options):
-    from ripplebench.adapters.langmem_adapter import LangMemAdapter
+    from butterflybench.adapters.langmem_adapter import LangMemAdapter
 
     return LangMemAdapter(**options)
 
 
 def test_memories_are_embedded_one_at_a_time_and_cut_to_a_length():
-    from ripplebench.adapters.langmem_adapter import MAX_EMBED_TOKENS, bounded_embed_fn
+    from butterflybench.adapters.langmem_adapter import MAX_EMBED_TOKENS, bounded_embed_fn
 
     calls, limits = [], []
     tokenizer = SimpleNamespace(enable_truncation=lambda max_length: limits.append(max_length))
@@ -105,7 +105,7 @@ def bag_of_words(texts, dims=1024):
 def test_module_imports_without_langmem(monkeypatch):
     for mod in ("langmem", "langchain_openai", "langgraph.store.memory"):
         monkeypatch.setitem(sys.modules, mod, None)
-    import ripplebench.adapters.langmem_adapter as la
+    import butterflybench.adapters.langmem_adapter as la
 
     la = importlib.reload(la)
     assert la.LangMemAdapter.name == "langmem"
@@ -120,12 +120,12 @@ def test_setup_needs_key_and_model(monkeypatch):
     with pytest.raises(AdapterUnavailable, match="OPENROUTER_API_KEY"):
         make_adapter(llm=LLM).setup()
     monkeypatch.setenv("OPENROUTER_API_KEY", KEY)
-    with pytest.raises(AdapterUnavailable, match="RIPPLEBENCH_LLM"):
+    with pytest.raises(AdapterUnavailable, match="BUTTERFLYBENCH_LLM"):
         make_adapter().setup()
 
 
 def test_llm_option_env_and_defaults(monkeypatch):
-    monkeypatch.setenv("RIPPLEBENCH_LLM", "openrouter:openai/gpt-6-luna")
+    monkeypatch.setenv("BUTTERFLYBENCH_LLM", "openrouter:openai/gpt-6-luna")
     a = make_adapter()
     assert a.llm == "openai/gpt-6-luna"
     assert make_adapter(llm=LLM).llm == SLUG  # option wins over env
@@ -150,8 +150,8 @@ def test_chat_model_kwargs(monkeypatch):
 
 
 def test_usage_handler_reads_llm_output_and_usage_metadata():
-    from ripplebench.adapters.langmem_adapter import make_usage_handler
-    from ripplebench.adapters.selfhosted import UsageCounter
+    from butterflybench.adapters.langmem_adapter import make_usage_handler
+    from butterflybench.adapters.selfhosted import UsageCounter
 
     c = UsageCounter()
     h = make_usage_handler(object, c)
@@ -164,7 +164,7 @@ def test_usage_handler_reads_llm_output_and_usage_metadata():
 
 
 def test_memory_text():
-    from ripplebench.adapters.langmem_adapter import memory_text
+    from butterflybench.adapters.langmem_adapter import memory_text
 
     assert memory_text({"kind": "Memory", "content": {"content": "Maya lives\n in Seattle"}}) == "Maya lives in Seattle"
     assert memory_text({"kind": "Other", "content": {"b": 1, "a": "x"}}) == '{"a": "x", "b": 1}'
@@ -173,7 +173,7 @@ def test_memory_text():
 
 
 def test_embeddings_wrapper():
-    from ripplebench.adapters.langmem_adapter import make_embeddings
+    from butterflybench.adapters.langmem_adapter import make_embeddings
 
     emb = make_embeddings(object, lambda texts: [[float(len(t))] for t in texts])
     assert emb.embed_documents(["a", "bb"]) == [[1.0], [2.0]]
@@ -260,7 +260,7 @@ def test_real_langmem_flow(monkeypatch, server):
     scenario = make_scenario()
 
     a.start_scenario(scenario)
-    assert a._ns == ("ripplebench", "run_7_move_01")  # "." is not allowed in a namespace label
+    assert a._ns == ("butterflybench", "run_7_move_01")  # "." is not allowed in a namespace label
     for s in scenario.sessions:
         a.ingest_session(s)
     a.finish_ingest()
@@ -287,7 +287,7 @@ def test_real_langmem_flow(monkeypatch, server):
     assert ranked.items[0].startswith("Maya lives in Seattle")  # the closest memory comes first
     assert res.context == "\n".join(f"- {t}" for t in res.items)
     assert res.native_answer is None
-    assert res.meta["namespace"] == ["ripplebench", "run_7_move_01"] and len(res.meta["scores"]) == 2
+    assert res.meta["namespace"] == ["butterflybench", "run_7_move_01"] and len(res.meta["scores"]) == 2
     assert a.usage == {"prompt_tokens": 900, "completion_tokens": 120, "calls": 3, "cost_usd": 0.0015}
 
     # top_k caps the hits

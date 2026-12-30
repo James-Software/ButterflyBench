@@ -24,7 +24,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from ripplebench.adapters.amem_adapter import (
+from butterflybench.adapters.amem_adapter import (
     AMEM_COMMIT,
     INSTALL_HINT,
     AMemAdapter,
@@ -32,13 +32,13 @@ from ripplebench.adapters.amem_adapter import (
     amem_time,
     make_embedding_function,
 )
-from ripplebench.adapters.base import AdapterUnavailable
-from ripplebench.schema import Probe, Scenario, Session, Turn
+from butterflybench.adapters.base import AdapterUnavailable
+from butterflybench.schema import Probe, Scenario, Session, Turn
 
 sys.path.insert(0, os.path.dirname(__file__))
 from fake_openai_server import FakeOpenAI  # noqa: E402
 
-KEYS = ["OPENROUTER_API_KEY", "OPENAI_API_KEY", "RIPPLEBENCH_LLM"]
+KEYS = ["OPENROUTER_API_KEY", "OPENAI_API_KEY", "BUTTERFLYBENCH_LLM"]
 SLUG = "deepseek/deepseek-v4.1-flash"
 LLM = f"openrouter:{SLUG}"
 SRC = str(Path(__file__).resolve().parents[1] / "src")
@@ -90,7 +90,7 @@ def bag_of_words(texts, dims=1024):
 # ================================================================ no library needed
 def test_module_imports_without_library():
     code = (
-        "import sys; import ripplebench.adapters.amem_adapter as m; "
+        "import sys; import butterflybench.adapters.amem_adapter as m; "
         "print(m.AMemAdapter.name, any(k.split('.')[0] in ('agentic_memory', 'chromadb', 'litellm') for k in sys.modules))"
     )
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True,
@@ -112,7 +112,7 @@ def test_setup_needs_key_and_model(monkeypatch):
     with pytest.raises(AdapterUnavailable, match="OPENROUTER_API_KEY"):
         AMemAdapter(llm=LLM).setup()
     monkeypatch.setenv("OPENROUTER_API_KEY", "test-not-a-key")
-    with pytest.raises(AdapterUnavailable, match="RIPPLEBENCH_LLM"):
+    with pytest.raises(AdapterUnavailable, match="BUTTERFLYBENCH_LLM"):
         AMemAdapter().setup()
 
 
@@ -120,7 +120,7 @@ def test_options(monkeypatch):
     a = AMemAdapter(llm=LLM)
     assert (a.name, a.required_env, a.llm, a.top_k, a.search) == ("a-mem", ("OPENROUTER_API_KEY",), SLUG, 10, "agentic")
     assert a.embedding_model == "perplexity-ai/pplx-embed-v1-0.6b" and a.evo_threshold == 100
-    monkeypatch.setenv("RIPPLEBENCH_LLM", "openrouter:openai/gpt-6-luna")
+    monkeypatch.setenv("BUTTERFLYBENCH_LLM", "openrouter:openai/gpt-6-luna")
     assert AMemAdapter().llm == "openai/gpt-6-luna"
     assert AMemAdapter(llm=LLM).llm == SLUG  # option wins over env
     with pytest.raises(ValueError, match="openrouter:<model slug>"):
@@ -146,7 +146,7 @@ def test_openai_client_points_at_openrouter(monkeypatch):
 
 
 def test_counting_client_adds_routing_and_counts():
-    from ripplebench.adapters.selfhosted import UsageCounter
+    from butterflybench.adapters.selfhosted import UsageCounter
 
     sent = []
 
@@ -193,7 +193,7 @@ def test_embedding_function_wraps_embed_fn():
     ef = make_embedding_function(Base, lambda texts: calls.append(texts) or [[1.0, 0.0]] * len(texts), "m")
     out = ef(("a", "b"))
     assert calls == [["a", "b"]] and [list(v) for v in out] == [[1.0, 0.0], [1.0, 0.0]]
-    assert ef.name() == "ripplebench-local-fastembed" and ef.default_space() == "cosine"
+    assert ef.name() == "butterflybench-local-fastembed" and ef.default_space() == "cosine"
     assert ef.get_config() == {"model_name": "m"} and ef.is_legacy() is False
     assert type(ef.build_from_config({"model_name": "m"})) is type(ef)
     with pytest.raises(ValueError):

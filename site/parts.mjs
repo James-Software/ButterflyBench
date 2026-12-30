@@ -93,6 +93,6 @@ export const frame = ({ page, title, description, script }) => ({
   <script type="module" src="/${script}.js"></script>`,
   CORNERS: `<nav class="corners" aria-label="Pages">${PAGES.map(link(page)).join('')}</nav>`,
   FOOTER: `<footer>
-      ${[['/', 'Results'], ...PAGES, ['https://github.com/James-Software/RippleBench', 'GitHub']].map(link(page)).join('\n      ')}
+      ${[['/', 'Results'], ...PAGES, ['https://github.com/James-Software/ButterflyBench', 'GitHub']].map(link(page)).join('\n      ')}
     </footer>`,
 });

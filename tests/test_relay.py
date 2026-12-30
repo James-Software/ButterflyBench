@@ -11,12 +11,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
-from ripplebench import provenance
-from ripplebench.adapters.base import MemoryAdapter, RetrievalResult
-from ripplebench.readers import FunctionReader, get_reader
-from ripplebench.relay import MEMORY_HOST, MEMORY_MODEL, Relay, openrouter_url
-from ripplebench.runner import RunConfig, merge_runs, run_benchmark
-from ripplebench.schema import DEFAULT_DATA, load_split
+from butterflybench import provenance
+from butterflybench.adapters.base import MemoryAdapter, RetrievalResult
+from butterflybench.readers import FunctionReader, get_reader
+from butterflybench.relay import MEMORY_HOST, MEMORY_MODEL, Relay, openrouter_url
+from butterflybench.runner import RunConfig, merge_runs, run_benchmark
+from butterflybench.schema import DEFAULT_DATA, load_split
 
 SCNS = load_split(DEFAULT_DATA, "mini")[:3]
 

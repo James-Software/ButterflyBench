@@ -9,8 +9,8 @@
     "evidence_recall": 0.9255,
     "stale_contamination": 0.9368
   },
-  "ripple_score": 0.7952,
-  "ripple_score_ci95": [
+  "butterfly_score": 0.7952,
+  "butterfly_score_ci95": [
     0.7348,
     0.8541
   ],

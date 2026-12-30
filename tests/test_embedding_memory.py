@@ -1,6 +1,6 @@
 """How much memory the local embedding model needs for long texts.
 
-Downloads the model (0.7 GB), so it runs only with RIPPLEBENCH_MODEL_TESTS=1.
+Downloads the model (0.7 GB), so it runs only with BUTTERFLYBENCH_MODEL_TESTS=1.
 """
 
 from __future__ import annotations
@@ -11,13 +11,13 @@ import sys
 
 import pytest
 
-pytestmark = pytest.mark.skipif(not os.environ.get("RIPPLEBENCH_MODEL_TESTS"), reason="needs the embedding model")
+pytestmark = pytest.mark.skipif(not os.environ.get("BUTTERFLYBENCH_MODEL_TESTS"), reason="needs the embedding model")
 
 LIMIT_GB = 8  # half of a GitHub-hosted machine
 
 SCRIPT = """
 import resource, sys
-from ripplebench.adapters.langmem_adapter import LangMemAdapter
+from butterflybench.adapters.langmem_adapter import LangMemAdapter
 
 embed = LangMemAdapter(llm="openrouter:none")._embed_fn()
 unit = 2**30 if sys.platform == "darwin" else 2**20

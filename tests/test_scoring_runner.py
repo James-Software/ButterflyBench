@@ -4,26 +4,26 @@ from pathlib import Path
 
 import pytest
 
-from ripplebench.adapters import OutOfCredits, get_adapter
-from ripplebench.adapters.baselines import BM25Adapter
-from ripplebench.cli import main as cli_main
-from ripplebench.leaderboard import build_board, collect, render
-from ripplebench.readers import FunctionReader, get_reader
-from ripplebench.runner import RunConfig, load_records, publish, reanswer, rescore, run_benchmark
-from ripplebench.schema import SCHEMA_VERSION, Probe, Scenario, Session, Turn, load_split
-from ripplebench.scoring import (
+from butterflybench.adapters import OutOfCredits, get_adapter
+from butterflybench.adapters.baselines import BM25Adapter
+from butterflybench.cli import main as cli_main
+from butterflybench.leaderboard import build_board, collect, render
+from butterflybench.readers import FunctionReader, get_reader
+from butterflybench.runner import RunConfig, load_records, publish, reanswer, rescore, run_benchmark
+from butterflybench.schema import SCHEMA_VERSION, Probe, Scenario, Session, Turn, load_split
+from butterflybench.scoring import (
     ScenarioTotals,
     bootstrap_ci,
+    butterfly_score,
     context_flags,
     credit,
     paired_difference,
-    ripple_score,
     says_unknown,
     score_answer,
     summarize,
 )
 
-DATA = Path(__file__).resolve().parents[1] / "data" / "ripplebench-v0.3"
+DATA = Path(__file__).resolve().parents[1] / "data" / "butterflybench-v0.3"
 
 
 def probe(**kw):
@@ -103,9 +103,9 @@ def _rev(*vals, scenario="s1"):
              "outcome": "correct" if ok else "stale"} for ok in vals]
 
 
-def test_ripple_score_is_the_mean_of_five_families():
+def test_butterfly_score_is_the_mean_of_five_families():
     recs = _recs(direct=[1, 1], ripple=[1, 0, 0, 0], invalidated=[1, 1], stable=[1, 1]) + _rev(1, 0)
-    assert ripple_score(recs) == round((1 + 0.25 + 1 + 1 + 0.5) / 5, 4)
+    assert butterfly_score(recs) == round((1 + 0.25 + 1 + 1 + 0.5) / 5, 4)
     s = summarize(recs)
     assert s["ripple_gap"] == 0.75
     assert s["ripple_by_hop"] == {"1": 0.25}
@@ -114,12 +114,12 @@ def test_ripple_score_is_the_mean_of_five_families():
 
 def test_a_zero_family_costs_a_fifth_not_everything():
     recs = _recs(direct=[1], ripple=[0, 0], invalidated=[1], stable=[1]) + _rev(1)
-    assert ripple_score(recs) == 0.8
+    assert butterfly_score(recs) == 0.8
 
 
 def test_no_score_when_a_family_is_missing():
-    assert ripple_score(_recs(direct=[1], ripple=[1], invalidated=[1], stable=[1])) is None
-    assert summarize(_recs(direct=[1], ripple=[1]))["ripple_score"] is None
+    assert butterfly_score(_recs(direct=[1], ripple=[1], invalidated=[1], stable=[1])) is None
+    assert summarize(_recs(direct=[1], ripple=[1]))["butterfly_score"] is None
 
 
 def test_declining_to_pick_costs_nothing():
@@ -152,7 +152,7 @@ def test_every_resample_contains_every_family():
     t = ScenarioTotals(recs)
     assert all(t.score(ids) is not None for ids in t.resamples(300, seed=1))
     lo, hi = bootstrap_ci(recs, iters=300)
-    assert 0.5 < lo <= ripple_score(recs) <= hi <= 1.0
+    assert 0.5 < lo <= butterfly_score(recs) <= hi <= 1.0
 
 
 def test_paired_difference_separates_only_clear_gaps():
@@ -181,7 +181,7 @@ def test_reversal_dependents_form_their_own_family():
 
 
 def test_fixed_rules_have_known_scores():
-    from ripplebench.floors import floors
+    from butterflybench.floors import floors
 
     f = floors(load_split(DATA, "all"))
     assert f["oracle (sanity check)"] == 1.0
@@ -236,7 +236,7 @@ def test_runner_end_to_end(tmp_path):
     assert rescore(tmp_path / "r1")["n_probes"] == 2
 
     board = render(build_board(collect(tmp_path)))
-    assert "Full conversation" in board and "RippleScore" in board
+    assert "Full conversation" in board and "ButterflyScore" in board
 
 
 def test_runner_records_errors_and_continues(tmp_path):
@@ -361,7 +361,7 @@ def test_bm25_finds_relevant_turn():
 
 
 def test_vector_returns_the_closest_sessions_that_fit():
-    from ripplebench.adapters.baselines import MAX_CONTEXT_CHARS
+    from butterflybench.adapters.baselines import MAX_CONTEXT_CHARS
 
     class Counts:
         """Texts as counts of three words, so closeness is easy to see."""
@@ -382,8 +382,8 @@ def test_vector_returns_the_closest_sessions_that_fit():
 
 
 def test_baselines_fill_the_memory_budget():
-    from ripplebench.adapters.baselines import MAX_CONTEXT_CHARS
-    from ripplebench.runner import CHARS_PER_TOKEN, MEMORY_BUDGET
+    from butterflybench.adapters.baselines import MAX_CONTEXT_CHARS
+    from butterflybench.runner import CHARS_PER_TOKEN, MEMORY_BUDGET
 
     assert MAX_CONTEXT_CHARS == MEMORY_BUDGET * CHARS_PER_TOKEN
     a = get_adapter("recency")
@@ -398,9 +398,9 @@ def test_baselines_fill_the_memory_budget():
 
 def _openrouter(monkeypatch, replies):
     """An OpenRouter reader whose HTTP calls return ``replies`` in turn."""
-    from ripplebench import readers
+    from butterflybench import readers
 
-    for k in ("RIPPLEBENCH_READER_MAX_TOKENS", "RIPPLEBENCH_READER_PROVIDER", "RIPPLEBENCH_READER_REASONING"):
+    for k in ("BUTTERFLYBENCH_READER_MAX_TOKENS", "BUTTERFLYBENCH_READER_PROVIDER", "BUTTERFLYBENCH_READER_REASONING"):
         monkeypatch.delenv(k, raising=False)
     monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-test")
     sent, queue = [], list(replies)
@@ -444,8 +444,8 @@ def test_reader_drops_settings_a_model_rejects(monkeypatch):
 
 def test_reader_host_and_reasoning_can_be_pinned(monkeypatch):
     r, sent = _openrouter(monkeypatch, [_reply("a")])
-    monkeypatch.setenv("RIPPLEBENCH_READER_PROVIDER", "HostA, HostB")
-    monkeypatch.setenv("RIPPLEBENCH_READER_REASONING", "low")
+    monkeypatch.setenv("BUTTERFLYBENCH_READER_PROVIDER", "HostA, HostB")
+    monkeypatch.setenv("BUTTERFLYBENCH_READER_REASONING", "low")
     r.answer("q", "", "Ana", "2026-06-01")
     assert sent[0]["provider"] == {"order": ["HostA", "HostB"], "allow_fallbacks": False}
     assert sent[0]["reasoning"] == {"effort": "low"}
@@ -490,7 +490,7 @@ def test_openrouter_reader(monkeypatch):
 
 
 def test_cognee_openrouter_env():
-    from ripplebench.adapters.cognee_adapter import CogneeAdapter, configure_openrouter_env
+    from butterflybench.adapters.cognee_adapter import CogneeAdapter, configure_openrouter_env
 
     env = {"OPENROUTER_API_KEY": "sk-or-test"}
     configure_openrouter_env("google/gemini-2.5-flash", env)
@@ -533,7 +533,7 @@ def test_merge_refuses_unfinished_shards(tmp_path, capsys):
 def test_cognee_usage_callback_counts_tokens():
     from types import SimpleNamespace
 
-    from ripplebench.adapters.cognee_adapter import CogneeAdapter
+    from butterflybench.adapters.cognee_adapter import CogneeAdapter
 
     a = CogneeAdapter(pipeline="chunks")
     a.usage = {"prompt_tokens": 0, "completion_tokens": 0, "calls": 0, "cost_usd": 0.0}
@@ -547,7 +547,7 @@ def test_cognee_usage_callback_counts_tokens():
 
 
 def test_tag_summary_marks_category_and_ceiling():
-    from ripplebench.runner import tag_summary
+    from butterflybench.runner import tag_summary
 
     s = tag_summary({"system": "full-context", "adapter_options": {}})
     assert s["category"] == "method" and s["ceiling"] is True and s["is_ceiling"] is True

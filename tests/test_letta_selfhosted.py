@@ -31,23 +31,23 @@ from types import SimpleNamespace
 
 import pytest
 
-from ripplebench import embed_server
-from ripplebench.adapters import ADAPTERS, get_adapter
-from ripplebench.adapters import letta_adapter as la
-from ripplebench.adapters.base import AdapterUnavailable
-from ripplebench.schema import Probe, Scenario, Session, Turn
+from butterflybench import embed_server
+from butterflybench.adapters import ADAPTERS, get_adapter
+from butterflybench.adapters import letta_adapter as la
+from butterflybench.adapters.base import AdapterUnavailable
+from butterflybench.schema import Probe, Scenario, Session, Turn
 
 sys.path.insert(0, os.path.dirname(__file__))
 from fake_openai_server import FakeOpenAI, hash_vector  # noqa: E402
 
 KEYS = [
     "OPENROUTER_API_KEY",
-    "RIPPLEBENCH_LLM",
+    "BUTTERFLYBENCH_LLM",
     "LETTA_API_KEY",
     "LETTA_BASE_URL",
     "LETTA_SERVER_BIN",
     "LETTA_ALEMBIC_DIR",
-    "RIPPLEBENCH_LETTA_MODEL",
+    "BUTTERFLYBENCH_LETTA_MODEL",
 ]
 NO_PROXY = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
@@ -191,14 +191,14 @@ def test_bad_options():
 
 
 def test_llm_from_env(monkeypatch):
-    monkeypatch.setenv("RIPPLEBENCH_LLM", "openrouter:openai/gpt-6-luna")
+    monkeypatch.setenv("BUTTERFLYBENCH_LLM", "openrouter:openai/gpt-6-luna")
     a = get_adapter("letta-selfhosted")
     assert a.llm == "openai/gpt-6-luna"
     assert a.llm_config()["handle"] == "openrouter/openai/gpt-6-luna"
 
 
 def test_setup_needs_a_model(fake_sdk):
-    with pytest.raises(AdapterUnavailable, match="RIPPLEBENCH_LLM"):
+    with pytest.raises(AdapterUnavailable, match="BUTTERFLYBENCH_LLM"):
         get_adapter("letta-selfhosted").setup()
 
 
@@ -225,7 +225,7 @@ def test_start_server_needs_postgres(monkeypatch, fake_sdk):
 def test_missing_sdk_hint(monkeypatch):
     monkeypatch.setenv("OPENROUTER_API_KEY", "test-not-a-key")
     monkeypatch.setitem(sys.modules, "letta_client", None)
-    with pytest.raises(AdapterUnavailable, match=r"ripplebench\[letta\]"):
+    with pytest.raises(AdapterUnavailable, match=r"butterflybench\[letta\]"):
         get_adapter("letta-selfhosted", llm="openrouter:x/y").setup()
 
 
@@ -236,7 +236,7 @@ def test_selfhosted_flow(monkeypatch, fake_sdk):
     a = get_adapter("letta-selfhosted", run_id="r1", llm="openrouter:deepseek/deepseek-v4.1-flash", native=True)
     a.setup()
     (c,) = FakeLetta.instances
-    assert c.init_kwargs == {"base_url": "http://localhost:8283", "api_key": "ripplebench-local"}  # the key never goes to the Letta client
+    assert c.init_kwargs == {"base_url": "http://localhost:8283", "api_key": "butterflybench-local"}  # the key never goes to the Letta client
     emb_url = a.embedding_endpoint
     assert emb_url.startswith("http://127.0.0.1:") and emb_url.endswith("/v1")
     # the local embeddings server really answers, in OpenAI's format
@@ -297,7 +297,7 @@ def test_selfhosted_options(monkeypatch, fake_sdk):
     a.start_scenario(make_scenario())
     a.teardown()
     create = FakeLetta.instances[0].calls[0][1]
-    assert FakeLetta.instances[0].init_kwargs == {"base_url": "http://127.0.0.1:9999", "api_key": "ripplebench-local"}
+    assert FakeLetta.instances[0].init_kwargs == {"base_url": "http://127.0.0.1:9999", "api_key": "butterflybench-local"}
     assert create["tools"] == ["archival_memory_insert", "archival_memory_search"]
     llm = create["llm_config"]
     assert (llm["context_window"], llm["temperature"], llm["max_tokens"]) == (64000, 0.2, 2048)

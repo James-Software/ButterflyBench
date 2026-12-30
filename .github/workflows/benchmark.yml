@@ -122,10 +122,10 @@ jobs:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       # An OpenRouter key saved as LLM_API_KEY works too.
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY || secrets.LLM_API_KEY }}
-      RIPPLEBENCH_LLM: ${{ inputs.llm }}
+      BUTTERFLYBENCH_LLM: ${{ inputs.llm }}
       # Optional repository variables: pin the reader's OpenRouter hosts and reasoning effort.
-      RIPPLEBENCH_READER_PROVIDER: ${{ vars.RIPPLEBENCH_READER_PROVIDER }}
-      RIPPLEBENCH_READER_REASONING: ${{ vars.RIPPLEBENCH_READER_REASONING }}
+      BUTTERFLYBENCH_READER_PROVIDER: ${{ vars.BUTTERFLYBENCH_READER_PROVIDER }}
+      BUTTERFLYBENCH_READER_REASONING: ${{ vars.BUTTERFLYBENCH_READER_REASONING }}
       COGNEE_API_KEY: ${{ secrets.COGNEE_API_KEY }}
       COGNEE_SERVICE_URL: ${{ secrets.COGNEE_SERVICE_URL }}
       MEM0_API_KEY: ${{ secrets.MEM0_API_KEY }}
@@ -213,9 +213,9 @@ jobs:
           if [ -n "$INPUT_LIMIT" ]; then args+=(--limit "$INPUT_LIMIT"); fi
           for kv in $INPUT_OPTIONS; do args+=(--opt "$kv"); done
           if [ "$INPUT_SYSTEM" = "letta-selfhosted" ]; then args+=(--opt start_server=true); fi
-          ripplebench "${args[@]}"
+          butterflybench "${args[@]}"
           if [ -n "$INPUT_SECOND_READER" ]; then
-            ripplebench reanswer "results/shard-$SHARD" --reader "$INPUT_SECOND_READER" --out "results/second-$SHARD"
+            butterflybench reanswer "results/shard-$SHARD" --reader "$INPUT_SECOND_READER" --out "results/second-$SHARD"
           fi
       - name: Show errors
         if: always()
@@ -254,14 +254,14 @@ jobs:
               dirs=$(ls parts/repeat-"$repeat"-shard-*/$kind-*/summary.json 2>/dev/null | xargs -rn1 dirname || true)
               [ -z "$dirs" ] && continue
               out="results/$RUN_ID-$repeat"; [ "$kind" = second ] && out="$out-second-reader"
-              ripplebench merge $dirs --out "$out"
+              butterflybench merge $dirs --out "$out"
               merged=1
             done
           done
           [ "$merged" = 1 ] || { echo "no finished shards"; exit 1; }
       - name: Leaderboard for this run
         if: always()
-        run: mkdir -p results && ripplebench leaderboard results --out results/LEADERBOARD.md && cat results/LEADERBOARD.md >> "$GITHUB_STEP_SUMMARY"
+        run: mkdir -p results && butterflybench leaderboard results --out results/LEADERBOARD.md && cat results/LEADERBOARD.md >> "$GITHUB_STEP_SUMMARY"
       - name: Say how to carry on
         if: always()
         run: |
@@ -279,5 +279,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ripplebench-${{ inputs.system }}-${{ inputs.split }}-${{ github.run_id }}
+          name: butterflybench-${{ inputs.system }}-${{ inputs.split }}-${{ github.run_id }}
           path: results/

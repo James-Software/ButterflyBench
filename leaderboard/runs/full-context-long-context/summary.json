@@ -4,7 +4,7 @@
   "answer_mode": "context",
   "reader": null,
   "run_id": "full-context-long-context",
-  "ripple_score": null,
+  "butterfly_score": null,
   "family_scores": {},
   "overall": {},
   "n_probes": 559,

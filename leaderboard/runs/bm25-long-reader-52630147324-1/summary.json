@@ -9,8 +9,8 @@
     "evidence_recall": 0.5671,
     "stale_contamination": 0.75
   },
-  "ripple_score": 0.4604,
-  "ripple_score_ci95": [
+  "butterfly_score": 0.4604,
+  "butterfly_score_ci95": [
     0.4117,
     0.5166
   ],
@@ -239,9 +239,9 @@
     },
     "dataset_sha256": "cc20a746c55b9e8c7ed53caf2b722aa1e175709aebfacad73f60a73d6db1cfed",
     "method": "251f6bc20b8a0a87",
-    "ripplebench_commit": "c02553cf08fad0f0c134318ad51f099d80854b60",
+    "butterflybench_commit": "c02553cf08fad0f0c134318ad51f099d80854b60",
     "llm_served": {},
-    "workflow_run": "https://github.com/James-Software/RippleBench/actions/runs/52630147324"
+    "workflow_run": "https://github.com/James-Software/ButterflyBench/actions/runs/52630147324"
   },
   "system": "bm25",
   "split": "long",
@@ -251,7 +251,7 @@
   "adapter_options": {},
   "context_budget": 1000,
   "dataset_version": "0.3",
-  "ripplebench_version": "0.3.0",
+  "butterflybench_version": "0.3.0",
   "finished_at": "2026-12-29T22:48:01+00:00",
   "name": "Keyword search (BM25)",
   "category": "method",

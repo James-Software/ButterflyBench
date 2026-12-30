@@ -16,7 +16,7 @@ const parts = table(['Part', 'For example', 'Questions'], [['', FAMILIES.map((k)
   `<th scope="row">${FAMILY_NAMES[k]}${small(PARTS[k][0])}</th><td>${PARTS[k][1]}</td><td>${count(ranked.families[k])}</td>`)]], 'The five parts', 'prose');
 
 const MARKS = { correct: 'Right', stale: 'Out of date', mixed: 'Old and new', wrong: 'Wrong', abstain: 'Didn’t know', blank: 'Blank' };
-// A wrong pick between n options costs 1 / (n - 1), as in ripplebench.scoring.credit.
+// A wrong pick between n options costs 1 / (n - 1), as in butterflybench.scoring.credit.
 const points = (mark, n) => (mark === 'correct' ? '1' : n >= 2 && mark !== 'abstain' && mark !== 'blank' ? `−${1 / (n - 1)}` : '0');
 const marks = table(['Answer', 'Mark', 'Points'], JSON.parse(readFileSync(join(here, 'marks.json'), 'utf8')).map(({ heading, probe, answers }) =>
   [heading, answers.map(([answer, mark]) => `<th scope="row">${answer ? `“${esc(answer)}”` : 'No answer at all'}</th><td>${MARKS[mark]}</td><td>${points(mark, probe.options?.length)}</td>`)]), 'Worked examples', 'marks');
@@ -28,7 +28,7 @@ const RULES = {
   'never-update': ['Never updates anything'],
   'always-unknown': ['Always says “unknown”'],
 };
-const rules = table(['Rule', 'RippleScore', ...Object.values(FAMILY_NAMES)], [['', Object.entries(RULES).map(([key, [name, about]]) =>
+const rules = table(['Rule', 'ButterflyScore', ...Object.values(FAMILY_NAMES)], [['', Object.entries(RULES).map(([key, [name, about]]) =>
   `<th scope="row">${name}${small(about)}</th><td class="score"><span>${pct(board.rules[key].score)}</span></td>${FAMILIES.map((k) => `<td>${pct(board.rules[key].families[k])}</td>`).join('')}`)]], 'What fixed rules score', 'scores');
 
 export const values = {

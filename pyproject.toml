@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "ripplebench"
+name = "butterflybench"
 version = "0.3.0"
 description = "A benchmark for how AI agent memory handles changing facts and their knock-on effects."
 readme = "README.md"
@@ -32,7 +32,7 @@ local-embeddings = ["fastembed>=0.9.1,<0.10"]
 dev = ["pytest>=8", "ruff>=0.6", "tzdata>=2026.3"]
 
 [project.scripts]
-ripplebench = "ripplebench.cli:main"
+butterflybench = "butterflybench.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

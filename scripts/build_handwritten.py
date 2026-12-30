@@ -1,11 +1,11 @@
-"""Writes the hand-written scenarios: python scripts/build_handwritten.py data/ripplebench-v0.3/handwritten.jsonl"""
+"""Writes the hand-written scenarios: python scripts/build_handwritten.py data/butterflybench-v0.3/handwritten.jsonl"""
 import sys
 
-from ripplebench.generate import world as W
-from ripplebench.generate.build import direct_stale_evidence
-from ripplebench.generate.domains import minutes_aliases
-from ripplebench.schema import Probe, Scenario, Session, Turn, dump_scenarios
-from ripplebench.validate import summarize, validate
+from butterflybench.generate import world as W
+from butterflybench.generate.build import direct_stale_evidence
+from butterflybench.generate.domains import minutes_aliases
+from butterflybench.schema import Probe, Scenario, Session, Turn, dump_scenarios
+from butterflybench.validate import summarize, validate
 
 TZ = {k: list(v.aliases) for k, v in W.TIME_ZONES.items()}
 CUR = {k: list(v) for k, v in W.CURRENCIES.items()}

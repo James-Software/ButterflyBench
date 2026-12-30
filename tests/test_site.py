@@ -5,10 +5,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from ripplebench.adapters import ADAPTERS
-from ripplebench.leaderboard import BASELINES
-from ripplebench.schema import Probe
-from ripplebench.scoring import score_answer
+from butterflybench.adapters import ADAPTERS
+from butterflybench.leaderboard import BASELINES
+from butterflybench.schema import Probe
+from butterflybench.scoring import score_answer
 
 SITE = Path(__file__).resolve().parents[1] / "site"
 MARKS = SITE / "marks.json"

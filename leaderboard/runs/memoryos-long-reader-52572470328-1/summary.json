@@ -9,8 +9,8 @@
     "evidence_recall": 0.6744,
     "stale_contamination": 0.9348
   },
-  "ripple_score": 0.5725,
-  "ripple_score_ci95": [
+  "butterfly_score": 0.5725,
+  "butterfly_score_ci95": [
     0.5367,
     0.6197
   ],
@@ -241,11 +241,11 @@
     },
     "dataset_sha256": "cc20a746c55b9e8c7ed53caf2b722aa1e175709aebfacad73f60a73d6db1cfed",
     "method": "04b97f4b242aaa87",
-    "ripplebench_commit": "f6b41177adb22f4c68b75f3867c769da0316b1d7",
+    "butterflybench_commit": "f6b41177adb22f4c68b75f3867c769da0316b1d7",
     "llm_served": {
       "deepseek/deepseek-v4.1-flash-1214 (Ornn)": 17430
     },
-    "workflow_run": "https://github.com/James-Software/RippleBench/actions/runs/52572470328"
+    "workflow_run": "https://github.com/James-Software/ButterflyBench/actions/runs/52572470328"
   },
   "system": "memoryos",
   "split": "long",
@@ -255,7 +255,7 @@
   "adapter_options": {},
   "context_budget": 1000,
   "dataset_version": "0.3",
-  "ripplebench_version": "0.3.0",
+  "butterflybench_version": "0.3.0",
   "finished_at": "2026-12-29T17:47:30+00:00",
   "name": "MemoryOS",
   "category": "branded",

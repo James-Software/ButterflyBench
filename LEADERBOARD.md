@@ -1,6 +1,6 @@
-# RippleBench leaderboard
+# ButterflyBench leaderboard
 
-RippleScore is the mean of five scores out of 100: the changed fact itself, facts whose new value *follows* from it, facts it makes *unknown*, facts it leaves alone (*unrelated*), and dependent facts when a change is *called off*. Forced-choice questions are corrected for guessing, so a coin flip scores 0 on them. Brackets show the 95% interval over scenarios. *AI cost* is what a product's own LLM calls cost per 1,000 sessions it stores, and is not part of the score.
+ButterflyScore is the mean of five scores out of 100: the changed fact itself, facts whose new value *follows* from it, facts it makes *unknown*, facts it leaves alone (*unrelated*), and dependent facts when a change is *called off*. Forced-choice questions are corrected for guessing, so a coin flip scores 0 on them. Brackets show the 95% interval over scenarios. *AI cost* is what a product's own LLM calls cost per 1,000 sessions it stores, and is not part of the score.
 
 Dataset v0.3.
 
@@ -8,7 +8,7 @@ Dataset v0.3.
 
 72 scenarios, 559 questions, conversations of about 3,201 tokens. A system may show the reader at most 1,000 tokens of memory. Rank is 1 plus the number of products that score clearly higher (95% interval of the paired difference excludes 0), so products the data can't tell apart share a rank. Self-hosted products and the reader use the model's default thinking level, high.
 
-| Rank | System | Type | RippleScore | AI cost | Changed | Follows | Now unknown | Unrelated | Called off | Stale answers |
+| Rank | System | Type | ButterflyScore | AI cost | Changed | Follows | Now unknown | Unrelated | Called off | Stale answers |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 1 | Cognee | self-hosted | **88.9** (84.5–93.0) | $0.61 | 100.0 | 72.7 | 86.2 | 100.0 | 85.5 | 6.6 |
 | 1 | Mem0 | self-hosted | **86.2** (81.8–90.3) | $0.15 | 98.6 | 63.7 | 73.4 | 98.9 | 96.4 | 10.0 |
@@ -19,7 +19,7 @@ Dataset v0.3.
 
 For reference:
 
-| System | Type | RippleScore | AI cost | Changed | Follows | Now unknown | Unrelated | Called off | Stale answers |
+| System | Type | ButterflyScore | AI cost | Changed | Follows | Now unknown | Unrelated | Called off | Stale answers |
 |---|---|---|---|---|---|---|---|---|---|
 | Search by meaning (embeddings) | method | **87.6** (83.9–91.0) | $0.00 | 100.0 | 72.7 | 81.9 | 98.9 | 84.3 | 8.1 |
 | Keyword search (BM25) | method | **46.0** (41.2–51.7) | $0.00 | 41.7 | 7.8 | 38.3 | 78.6 | 63.9 | 25.4 |
@@ -63,12 +63,12 @@ What ran:
 
 | System | Version | Its own LLM | Runs | Score of each run |
 |---|---|---|---|---|
-| Cognee | cognee 1.6.21 | openrouter:deepseek/deepseek-v4.1-flash-1214 | 1 | [88.9](https://github.com/James-Software/RippleBench/actions/runs/52572464614) |
-| Mem0 | mem0ai 2.2.1 | openrouter:deepseek/deepseek-v4.1-flash-1214 | 1 | [86.2](https://github.com/James-Software/RippleBench/actions/runs/52572459478) |
-| Letta V1 server | letta 0.16.8, letta-client 1.12.1 | openrouter:deepseek/deepseek-v4.1-flash-1214 | 1 | [83.2](https://github.com/James-Software/RippleBench/actions/runs/52460550523) |
-| LangMem | langmem 0.0.30, langgraph 1.3.6 | openrouter:deepseek/deepseek-v4.1-flash-1214 | 1 | [78.3](https://github.com/James-Software/RippleBench/actions/runs/52572475309) |
-| Graphiti | graphiti-core 1.0.1 | openrouter:deepseek/deepseek-v4.1-flash-1214 | 1 | [64.8](https://github.com/James-Software/RippleBench/actions/runs/52604459329) |
-| MemoryOS | memoryos git.587ed7755c7aed179965792830ff1b5ad9a6fa92 | openrouter:deepseek/deepseek-v4.1-flash-1214 | 1 | [57.3](https://github.com/James-Software/RippleBench/actions/runs/52572470328) |
+| Cognee | cognee 1.6.21 | openrouter:deepseek/deepseek-v4.1-flash-1214 | 1 | [88.9](https://github.com/James-Software/ButterflyBench/actions/runs/52572464614) |
+| Mem0 | mem0ai 2.2.1 | openrouter:deepseek/deepseek-v4.1-flash-1214 | 1 | [86.2](https://github.com/James-Software/ButterflyBench/actions/runs/52572459478) |
+| Letta V1 server | letta 0.16.8, letta-client 1.12.1 | openrouter:deepseek/deepseek-v4.1-flash-1214 | 1 | [83.2](https://github.com/James-Software/ButterflyBench/actions/runs/52460550523) |
+| LangMem | langmem 0.0.30, langgraph 1.3.6 | openrouter:deepseek/deepseek-v4.1-flash-1214 | 1 | [78.3](https://github.com/James-Software/ButterflyBench/actions/runs/52572475309) |
+| Graphiti | graphiti-core 1.0.1 | openrouter:deepseek/deepseek-v4.1-flash-1214 | 1 | [64.8](https://github.com/James-Software/ButterflyBench/actions/runs/52604459329) |
+| MemoryOS | memoryos git.587ed7755c7aed179965792830ff1b5ad9a6fa92 | openrouter:deepseek/deepseek-v4.1-flash-1214 | 1 | [57.3](https://github.com/James-Software/ButterflyBench/actions/runs/52572470328) |
 
 Speed (medians) and tokens. The tokens are what the product's own LLM read and wrote per 1,000 sessions of about 44 words, thinking included:
 
@@ -104,7 +104,7 @@ Evidence recall: retrieved memory contains the current fact a question depends o
 
 These runs are kept for the record. Their numbers can't be set against the tables above.
 
-| System | Split | RippleScore | Evidence recall | Why it isn't compared | Run |
+| System | Split | ButterflyScore | Evidence recall | Why it isn't compared | Run |
 |---|---|---|---|---|---|
 | Keyword search (BM25) | long | **37.4** (32.7–41.9) | 43.7 | run on dataset v0.1; 8 of 419 answers came back blank | `bm25-long-reader-52372724757` |
 | No memory | long | **20.0** (20.0–20.0) | 0.0 | run on dataset v0.1 | `null-long-reader-52372727617` |

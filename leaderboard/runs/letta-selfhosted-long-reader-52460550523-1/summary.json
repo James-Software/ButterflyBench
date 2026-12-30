@@ -9,8 +9,8 @@
     "evidence_recall": 0.9428,
     "stale_contamination": 0.8913
   },
-  "ripple_score": 0.8316,
-  "ripple_score_ci95": [
+  "butterfly_score": 0.8316,
+  "butterfly_score_ci95": [
     0.7833,
     0.8808
   ],
@@ -243,11 +243,11 @@
     },
     "dataset_sha256": "cc20a746c55b9e8c7ed53caf2b722aa1e175709aebfacad73f60a73d6db1cfed",
     "method": "93cfc2af6c2ffcfe",
-    "ripplebench_commit": "7a634f58fa31272afc840e43d6a03bb3b8e6a990",
+    "butterflybench_commit": "7a634f58fa31272afc840e43d6a03bb3b8e6a990",
     "llm_served": {
       "deepseek/deepseek-v4.1-flash-1214 (Ornn)": 7627
     },
-    "workflow_run": "https://github.com/James-Software/RippleBench/actions/runs/52460550523"
+    "workflow_run": "https://github.com/James-Software/ButterflyBench/actions/runs/52460550523"
   },
   "system": "letta-selfhosted",
   "split": "long",
@@ -259,7 +259,7 @@
   },
   "context_budget": 1000,
   "dataset_version": "0.3",
-  "ripplebench_version": "0.3.0",
+  "butterflybench_version": "0.3.0",
   "finished_at": "2026-12-29T06:31:26+00:00",
   "name": "Letta V1 server",
   "category": "branded",

@@ -34,7 +34,7 @@ function againstSearch(t) {
 
 // One track: every product that answered the same questions with the same reader.
 function scores(t) {
-  const heads = ['Memory', 'RippleScore', 'AI cost', ...Object.values(FAMILY_NAMES)];
+  const heads = ['Memory', 'ButterflyScore', 'AI cost', ...Object.values(FAMILY_NAMES)];
   const plain = [
     ...t.methods.map((e) => label(e) + score(e)),
     ...Object.entries(RULES).map(([key, text]) => reference(text, t.references[key])),
@@ -60,7 +60,7 @@ function scores(t) {
 }
 
 function earlierRuns(runs) {
-  return `${table(['Memory', 'RippleScore', 'Questions', 'Blank answers'], [['', runs.map((e) => `${label(e, e.dataset_version !== board.dataset_version && `Dataset v${esc(e.dataset_version)}`)}<td class="score"><span>${pct(e.score)}</span>${small(range(e))}</td><td>${count(e.n_probes)}</td><td>${count(e.blank_answers ?? 0)}</td>`)]], 'Earlier runs')}
+  return `${table(['Memory', 'ButterflyScore', 'Questions', 'Blank answers'], [['', runs.map((e) => `${label(e, e.dataset_version !== board.dataset_version && `Dataset v${esc(e.dataset_version)}`)}<td class="score"><span>${pct(e.score)}</span>${small(range(e))}</td><td>${count(e.n_probes)}</td><td>${count(e.blank_answers ?? 0)}</td>`)]], 'Earlier runs')}
       ${note('These can’t be compared with a ranking. They use short conversations that fit in the memory budget whole, and a blank answer counts as a miss even though the reading model failed, not the memory.')}`;
 }
 

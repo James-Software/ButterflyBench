@@ -1,6 +1,6 @@
 """Compares the fact tables with Wikidata: python scripts/check_facts.py
 
-Looks up every country, city and company of ``ripplebench.generate.world`` by
+Looks up every country, city and company of ``butterflybench.generate.world`` by
 its English Wikipedia title and prints each fact that Wikidata doesn't confirm:
 a country's currency, driving side and language, a city's country or state, and
 a company's head-office country. Wikidata is edited by hand too, so a line here
@@ -19,7 +19,7 @@ import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
-from ripplebench.generate import world as W
+from butterflybench.generate import world as W
 
 API = "https://www.wikidata.org/w/api.php"
 TITLES = {  # Wikipedia titles that differ from the name in the tables

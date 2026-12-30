@@ -1,8 +1,8 @@
-# RippleBench design
+# ButterflyBench design
 
 ## The question
 
-Memory systems for agents are usually tested on recall: was a fact stored, and can it be found later? Real users change their lives. When one fact changes, others that depend on it change too, and the user rarely says so. RippleBench asks: **after a change, does the memory serve the current version of every affected fact, and leave unaffected facts alone?**
+Memory systems for agents are usually tested on recall: was a fact stored, and can it be found later? Real users change their lives. When one fact changes, others that depend on it change too, and the user rarely says so. ButterflyBench asks: **after a change, does the memory serve the current version of every affected fact, and leave unaffected facts alone?**
 
 ## Scenario anatomy
 
@@ -14,7 +14,7 @@ update      (1–2 sessions)  R changes to r1; D values are NOT restated
 probes      asked on ask_date, after the last session
 ```
 
-Design rules, all enforced by `ripplebench validate`:
+Design rules, all enforced by `butterflybench validate`:
 
 1. **Dependent facts are stated before the change.** The stale value really is in memory; a system has to notice it no longer holds.
 2. **The update never restates a dependent fact.** Otherwise it would be a recall test.
@@ -44,7 +44,7 @@ Hop counts the inference steps from the root. Seattle → Pacific time is hop 1;
 
 ## Answering
 
-Adapters return *retrieved memory*. A single fixed **reader** model answers every question from that memory with the same prompt (`ripplebench/readers.py`), so differences between systems come from what they retrieved. The prompt tells the reader that notes may be out of date, to go by the most recent one, to use common knowledge for what a change implies, to give only the current value, and to answer `UNKNOWN` only when the current value can't be worked out. Readers run at temperature 0 where the model allows it, and the model version and the hosts that served it are saved with the run. Two other modes:
+Adapters return *retrieved memory*. A single fixed **reader** model answers every question from that memory with the same prompt (`butterflybench/readers.py`), so differences between systems come from what they retrieved. The prompt tells the reader that notes may be out of date, to go by the most recent one, to use common knowledge for what a change implies, to give only the current value, and to answer `UNKNOWN` only when the current value can't be worked out. Readers run at temperature 0 where the model allows it, and the model version and the hosts that served it are saved with the run. Two other modes:
 
 - `--answer-mode native` scores the product's own answer, for products that answer questions (Cognee graph completion, Letta agents).
 - `--answer-mode context` uses no LLM and reports retrieval metrics only.
@@ -59,7 +59,7 @@ Native answers (`--answer-mode native`) are free text, often long; the leaderboa
 
 ## Scoring
 
-Matching is case-insensitive and whole-word after collapsing punctuation (`ripplebench/matching.py`, shared by the validator and the scorer, so "pet" never matches "PT").
+Matching is case-insensitive and whole-word after collapsing punctuation (`butterflybench/matching.py`, shared by the validator and the scorer, so "pet" never matches "PT").
 
 Outcome per question: **correct**, **stale** (names only a stale value), **mixed** (names both), **abstain** (says unknown when the answer was knowable), **wrong**, or **blank** (the reader returned nothing). Only correct scores.
 
@@ -67,7 +67,7 @@ A stale value the answer explicitly rejects doesn't count against it: "Pacific n
 
 - **Families.** Each question counts toward one of five families: direct, ripple, invalidated, stable, and reversal (ripple and kept-fact questions in scenarios where the change was called off).
 - **Guessing correction.** A forced-choice question with *n* options earns 1 when right and −1/(n − 1) when wrong, so a random pick averages 0. Saying "unknown" is not a pick and earns 0. Family scores are clamped to [0, 1].
-- **RippleScore** = mean of the five family scores. Every family counts the same however many questions it has, so the many stable questions can't hide failures on the changed ones. A run that lacks a family gets no score. Fixed rules in `ripplebench/floors.py` mark the scale: always unknown 20, never update 45, recall everything but work out nothing 60, answer "unknown" to every dependent fact (or guess between options) about 70, the oracle 100. The scores of all five on the ranked split are in `leaderboard/board.json`. Read the family scores next to the total, since two systems can reach the same mean in different ways.
+- **ButterflyScore** = mean of the five family scores. Every family counts the same however many questions it has, so the many stable questions can't hide failures on the changed ones. A run that lacks a family gets no score. Fixed rules in `butterflybench/floors.py` mark the scale: always unknown 20, never update 45, recall everything but work out nothing 60, answer "unknown" to every dependent fact (or guess between options) about 70, the oracle 100. The scores of all five on the ranked split are in `leaderboard/board.json`. Read the family scores next to the total, since two systems can reach the same mean in different ways.
 - **95% interval**: bootstrap over scenarios (2,000 resamples), since questions within a scenario are correlated. Resampling keeps the number of scenarios of each update style, so every resample has all five families.
 - **Paired difference**: two runs are compared on the same resampled scenarios, which cancels out how hard each scenario is. A difference is *clear* when its 95% interval excludes 0.
 - **Stale rate**: share of answers that are stale or mixed.
@@ -76,7 +76,7 @@ A stale value the answer explicitly rejects doesn't count against it: "Pacific n
 - **Evidence recall** (retrieval): the retrieved text contains a string the answer depends on, usually the new root value.
 - **Stale contamination** (retrieval): the retrieved text contains a stale dependent value. Lower is better. A system can have high recall and high contamination at once; full-context has 100% of both.
 
-`ripplebench rescore <run>` re-scores saved answers after a scoring change without calling any service again.
+`butterflybench rescore <run>` re-scores saved answers after a scoring change without calling any service again.
 
 ## Ranking
 
@@ -86,12 +86,12 @@ A stale value the answer explicitly rejects doesn't count against it: "Pacific n
 - A run is compared only when it covers its whole split on the current story files, uses the split's memory budget, has at most 1% blank answers, and records which version of the product ran. Self-hosted products must also have run on the benchmark's own LLM, `deepseek/deepseek-v4.1-flash-1214`: a dated model, because an undated name can change underneath a run. Everything else is listed with its reason.
 - Runs of the same product version, options and driving code are repeats. Their scores are averaged, each resample redraws the runs as well as the scenarios, and every repeat counts: a run is only replaced by one with a newer setup.
 - That LLM thinks before it answers, at its default level, `high`, both inside the products and as the reader. Neither the benchmark nor any ranked product sets another level.
-- Each reader has its own ranking. `ripplebench reanswer` puts the same retrieved memory in front of another reader, which shows whether an order depends on the model that reads.
-- Each entry shows how much text the reader saw, what share of the conversation that is, and search and storage time. Times also depend on the machine, so a run that wasn't on GitHub's says where it ran (`ripplebench publish --machine`).
+- Each reader has its own ranking. `butterflybench reanswer` puts the same retrieved memory in front of another reader, which shows whether an order depends on the model that reads.
+- Each entry shows how much text the reader saw, what share of the conversation that is, and search and storage time. Times also depend on the machine, so a run that wasn't on GitHub's says where it ran (`butterflybench publish --machine`).
 - Each entry shows what the product's own LLM calls cost, and the tokens they read and wrote, per 1,000 sessions stored. The searches are included. This is not part of the score. Self-hosted products pay the same prices on the same host, so their costs differ only in how much they make the LLM read and write. Tokens read include text the host had cached, which it sells for less. A hosted product's cost is what its vendor charges, and its memory's tokens aren't reported.
-- A story that a run dropped partway is left out of its cost. `ripplebench publish --parts` takes the run's shards from every workflow run it took and counts only stretches in which every story finished at the first try. The entry says how many stories that is. A run that was carried on and published without its parts shows no cost.
+- A story that a run dropped partway is left out of its cost. `butterflybench publish --parts` takes the run's shards from every workflow run it took and counts only stretches in which every story finished at the first try. The entry says how many stories that is. A run that was carried on and published without its parts shows no cost.
 
-`ripplebench leaderboard` applies these rules and writes `LEADERBOARD.md` and `leaderboard/board.json`; a test checks that both match `leaderboard/runs`.
+`butterflybench leaderboard` applies these rules and writes `LEADERBOARD.md` and `leaderboard/board.json`; a test checks that both match `leaderboard/runs`.
 
 ## Isolation and fairness
 
@@ -101,10 +101,10 @@ A stale value the answer explicitly rejects doesn't count against it: "Pacific n
 - Adapters wait for asynchronous ingestion to finish before questions are asked.
 - Search types are pinned (for example Cognee `GRAPH_COMPLETION` with `auto_route=False`) so runs are reproducible.
 - Every run saves its `provenance`: product version, LLM, the host it was pinned to and the hosts that served it, embedding model, reader settings and prompt hash, story-file hash, a hash of the driving code, and the repo commit. A run can't be resumed or merged across a change in any of these. `environment.json` lists every installed package.
-- OpenRouter serves one model from many hosts, at different precisions. Every product's calls and the reader's go to the same one (`MEMORY_HOST` in `src/ripplebench/relay.py`), and a run on another host is not compared. The hosts that answered are recorded as well.
+- OpenRouter serves one model from many hosts, at different precisions. Every product's calls and the reader's go to the same one (`MEMORY_HOST` in `src/butterflybench/relay.py`), and a run on another host is not compared. The hosts that answered are recorded as well.
 - Every system, plain methods included, may return up to 4,000 characters per question.
 - A scenario that fails (a crash, or an LLM call that never came through) is tried once more at the end of the run. Scenarios that still fail are counted, and the run is not compared.
-- Records keep everything the reader saw, so `ripplebench reanswer` can put the same memory in front of another reader. Published runs keep every answer without the retrieved text.
+- Records keep everything the reader saw, so `butterflybench reanswer` can put the same memory in front of another reader. Published runs keep every answer without the retrieved text.
 - `long` is built from test scenarios. Tune adapters on `mini` and `dev`.
 
 ## Known limitations
@@ -113,7 +113,7 @@ A stale value the answer explicitly rejects doesn't count against it: "Pacific n
 - For a system that was run once, the interval covers which scenarios were asked, not how much its own LLM varies from run to run. With two or three runs that variation is counted, but only roughly.
 - Paired comparisons are not corrected for the number of pairs.
 - Results depend on the shared LLM and embedding model. A product tuned for other models may do better with them.
-- Dependent facts need common world knowledge, which the reader has. RippleScore measures memory and reader together; evidence recall and stale contamination measure retrieval alone.
+- Dependent facts need common world knowledge, which the reader has. ButterflyScore measures memory and reader together; evidence recall and stale contamination measure retrieval alone.
 - Forced-choice questions (510) are guess-corrected, but they are still coarser than open questions.
 - Some aliases are short common words ("left", "right", "nights"); hedged answers that mention both old and new values count as mixed.
 - Scenarios are templated. The 12 hand-written ones are messier; report them separately (`--split handwritten`) as a check that results carry over.

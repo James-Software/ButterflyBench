@@ -7,13 +7,13 @@ from types import SimpleNamespace
 
 import pytest
 
-from ripplebench import provenance
-from ripplebench.adapters.base import MemoryAdapter, RetrievalResult
-from ripplebench.adapters.selfhosted import UsageCounter
-from ripplebench.cli import main as cli_main
-from ripplebench.readers import FunctionReader
-from ripplebench.runner import RunConfig, merge_runs, publish, run_benchmark
-from ripplebench.schema import DEFAULT_DATA, fingerprint, load_split
+from butterflybench import provenance
+from butterflybench.adapters.base import MemoryAdapter, RetrievalResult
+from butterflybench.adapters.selfhosted import UsageCounter
+from butterflybench.cli import main as cli_main
+from butterflybench.readers import FunctionReader
+from butterflybench.runner import RunConfig, merge_runs, publish, run_benchmark
+from butterflybench.schema import DEFAULT_DATA, fingerprint, load_split
 
 SCNS = load_split(DEFAULT_DATA, "mini")[:4]
 
@@ -51,7 +51,7 @@ def test_a_run_records_what_it_was(tmp_path):
     assert ran["llm_served"] == {"maker/model-1 (HostCo)": sum(len(s.probes) for s in SCNS)}
     assert ran["dataset_sha256"] == fingerprint(SCNS) != fingerprint(SCNS[:3])
     assert ran["reader"]["name"] == "fake" and len(ran["reader"]["prompt_sha256"]) == 64
-    assert ran["method"] and ran["ripplebench_commit"]
+    assert ran["method"] and ran["butterflybench_commit"]
     packages = json.loads((tmp_path / "r" / "environment.json").read_text())["packages"]
     assert packages["pytest"] == pytest.__version__
     assert (publish(tmp_path / "r", tmp_path / "published") / "environment.json").exists()
@@ -91,8 +91,8 @@ def test_a_git_install_shows_its_commit(monkeypatch):
 
 
 def test_every_product_names_its_packages():
-    from ripplebench.adapters import ADAPTERS, adapter_class
-    from ripplebench.leaderboard import BASELINES
+    from butterflybench.adapters import ADAPTERS, adapter_class
+    from butterflybench.leaderboard import BASELINES
 
     for name in set(ADAPTERS) - BASELINES - {"memoryos"}:  # MemoryOS is a git checkout
         assert adapter_class(name).packages, name

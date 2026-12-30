@@ -24,15 +24,15 @@ from types import SimpleNamespace
 
 import pytest
 
-from ripplebench.adapters import ADAPTERS, get_adapter
-from ripplebench.adapters.base import AdapterUnavailable, MemoryAdapter
-from ripplebench.schema import Probe, Scenario, Session, Turn
+from butterflybench.adapters import ADAPTERS, get_adapter
+from butterflybench.adapters.base import AdapterUnavailable, MemoryAdapter
+from butterflybench.schema import Probe, Scenario, Session, Turn
 
 # Never send library telemetry from tests (both libraries read these at import).
 os.environ.setdefault("MEM0_TELEMETRY", "False")
 os.environ.setdefault("GRAPHITI_TELEMETRY_ENABLED", "false")
 
-KEYS = ["OPENROUTER_API_KEY", "OPENAI_API_KEY", "RIPPLEBENCH_LLM", "MEM0_API_KEY"]
+KEYS = ["OPENROUTER_API_KEY", "OPENAI_API_KEY", "BUTTERFLYBENCH_LLM", "MEM0_API_KEY"]
 SLUG = "deepseek/deepseek-v4.1-flash"
 LLM = f"openrouter:{SLUG}"
 
@@ -125,8 +125,8 @@ def fake_fastembed(monkeypatch):
 
 # ================================================================ registry / env
 def test_registry_has_selfhosted_adapters():
-    assert ADAPTERS["mem0-oss"] == "ripplebench.adapters.mem0_adapter:Mem0OSSAdapter"
-    assert ADAPTERS["graphiti"] == "ripplebench.adapters.graphiti_adapter:GraphitiAdapter"
+    assert ADAPTERS["mem0-oss"] == "butterflybench.adapters.mem0_adapter:Mem0OSSAdapter"
+    assert ADAPTERS["graphiti"] == "butterflybench.adapters.graphiti_adapter:GraphitiAdapter"
     assert get_adapter("mem0-oss").mode == "oss"
     assert get_adapter("mem0").mode == "hosted"
 
@@ -148,7 +148,7 @@ def test_setup_raises_when_env_missing(name, options, missing):
 
 def test_llm_option_and_env_default(monkeypatch):
     assert get_adapter("mem0-oss", llm=LLM).llm == SLUG
-    monkeypatch.setenv("RIPPLEBENCH_LLM", "openrouter:openai/gpt-6-luna")
+    monkeypatch.setenv("BUTTERFLYBENCH_LLM", "openrouter:openai/gpt-6-luna")
     assert get_adapter("mem0-oss").llm == "openai/gpt-6-luna"
     assert get_adapter("mem0-oss").required_env == ("OPENROUTER_API_KEY",)
     assert get_adapter("graphiti").llm == "openai/gpt-6-luna"
@@ -169,7 +169,7 @@ def test_mem0_oss_refuses_openrouter_key_without_model(monkeypatch, fake_fastemb
 
 def test_graphiti_needs_a_model(monkeypatch):
     monkeypatch.setenv("OPENROUTER_API_KEY", "test-not-a-key")
-    with pytest.raises(AdapterUnavailable, match="RIPPLEBENCH_LLM"):
+    with pytest.raises(AdapterUnavailable, match="BUTTERFLYBENCH_LLM"):
         get_adapter("graphiti").setup()
 
 
@@ -188,7 +188,7 @@ def test_selfhosted_install_hints(monkeypatch, fake_fastembed):
 
 
 def test_pplx_registration_matches_cognee(fake_fastembed):
-    from ripplebench.adapters.selfhosted import PPLX_EMBED_MODEL, embedding_dims, register_pplx_embed
+    from butterflybench.adapters.selfhosted import PPLX_EMBED_MODEL, embedding_dims, register_pplx_embed
 
     register_pplx_embed()
     register_pplx_embed()  # idempotent
@@ -201,7 +201,7 @@ def test_pplx_registration_matches_cognee(fake_fastembed):
 
 
 def test_usage_counter_reads_openrouter_cost():
-    from ripplebench.adapters.selfhosted import UsageCounter
+    from butterflybench.adapters.selfhosted import UsageCounter
 
     c = UsageCounter()
     c.record(chat_response("{}", 10, 5, cost=0.25))
@@ -439,7 +439,7 @@ class FakeAsyncOpenAI:
 
 @pytest.fixture
 def fake_graphiti(monkeypatch, fake_fastembed):
-    import ripplebench.adapters.graphiti_adapter as ga
+    import butterflybench.adapters.graphiti_adapter as ga
 
     world = FakeGraphitiWorld()
     monkeypatch.setattr(ga, "_graphiti_classes", lambda: world.classes)
@@ -543,7 +543,7 @@ def test_graphiti_options(fake_graphiti):
 def test_graphiti_embedder_client_shapes():
     import asyncio
 
-    from ripplebench.adapters.graphiti_adapter import make_embedder_client, make_noop_cross_encoder
+    from butterflybench.adapters.graphiti_adapter import make_embedder_client, make_noop_cross_encoder
 
     class Base:
         pass
@@ -760,7 +760,7 @@ def test_mem0_oss_real_qdrant_store(monkeypatch, real_mem0):
 
 
 def test_graphiti_unwraps_schema_echo():
-    from ripplebench.adapters.graphiti_adapter import unwrap_schema_echo
+    from butterflybench.adapters.graphiti_adapter import unwrap_schema_echo
 
     echoed = {"properties": {"duplicate_facts": [], "contradicted_facts": [1]}, "type": "object"}
     assert unwrap_schema_echo(echoed) == {"duplicate_facts": [], "contradicted_facts": [1]}
@@ -772,7 +772,7 @@ def test_graphiti_unwraps_schema_echo():
 def test_graphiti_requires_schema_enforcing_provider():
     import asyncio
 
-    from ripplebench.adapters.graphiti_adapter import _CountingCompletions
+    from butterflybench.adapters.graphiti_adapter import _CountingCompletions
 
     seen = []
 
