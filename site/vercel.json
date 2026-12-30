@@ -6,6 +6,12 @@
   "outputDirectory": "dist",
   "redirects": [
     {
+      "source": "/",
+      "has": [{ "type": "host", "value": "ripplebench.vercel.app" }],
+      "destination": "https://butterflybench.vercel.app/",
+      "permanent": true
+    },
+    {
       "source": "/:path*",
       "has": [{ "type": "host", "value": "ripplebench.vercel.app" }],
       "destination": "https://butterflybench.vercel.app/:path*",
