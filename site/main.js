@@ -1,3 +1,4 @@
+import { startInfo } from './info.js';
 import { startPicker } from './picker.js';
 import { startScene } from './scene.js';
 
@@ -19,3 +20,4 @@ button.addEventListener('click', () => {
 });
 
 document.querySelectorAll('.picker').forEach(startPicker);
+document.querySelectorAll('.info').forEach(startInfo);

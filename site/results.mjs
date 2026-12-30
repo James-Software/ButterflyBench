@@ -1,5 +1,5 @@
 // The results on the front page. Every number comes from leaderboard/board.json.
-import { board, ceiling, count, dollars, esc, FAMILIES, FAMILY_NAMES, has, label, millions, model, note, pct, picker, range, seconds, small, splitName, table } from './parts.mjs';
+import { board, ceiling, count, dollars, esc, FAMILIES, FAMILY_NAMES, has, infoBox, label, millions, model, note, pct, picker, range, seconds, small, splitName, table } from './parts.mjs';
 
 const RULES = { 'cautious-guesser': 'Calls anything affected unknown', 'root-only': 'Recalls all, infers nothing', 'always-unknown': 'Always says “unknown”' };
 
@@ -32,11 +32,22 @@ function againstSearch(t) {
   ].filter(Boolean).join(' '));
 }
 
+// Why plain search does well on the ranked questions, for the info mark beside its name.
+const search = (t) => t.ranked && t.methods.find((e) => e.system === 'vector' && has(e.effort?.context_share_median) && has(e.evidence_recall));
+const searchId = (t) => `why-search-${model(t.reader).replace(/[^\w-]+/g, '-')}`;
+const whole = (share) => `${Math.round(share * 100)}%`;
+const whySearch = (t, e) => infoBox(searchId(t), 'Why does plain search do so well?', [
+  `The conversations are short. It can show about ${whole(e.effort.context_share_median)} of one for each question, and what it shows has the current fact ${whole(e.evidence_recall)} of the time.`,
+  'It keeps the original words and dates, so nothing is lost by rewriting chats as notes.',
+  'The AI that answers can work out what a change means from the original chats.',
+], 'Longer conversations should be harder for it. This benchmark doesn’t test those.');
+
 // One track: every product that answered the same questions with the same reader.
 function scores(t) {
   const heads = ['Memory', 'ButterflyScore', 'AI cost', ...Object.values(FAMILY_NAMES)];
+  const explained = search(t);
   const plain = [
-    ...t.methods.map((e) => label(e) + score(e)),
+    ...t.methods.map((e) => label(e === explained ? { ...e, info: { id: searchId(t), about: 'Why plain search scores so well' } } : e) + score(e)),
     ...Object.entries(RULES).map(([key, text]) => reference(text, t.references[key])),
   ];
   const clear = t.comparisons.filter((c) => c.separable).length;
@@ -51,6 +62,7 @@ function scores(t) {
         ['Memory products', t.products.map((e) => `${t.ranked ? `<td>${e.rank ?? '–'}</td>` : ''}${label(e, ran(e))}${score(e)}`)],
         ['For comparison', plain.map((cells) => (t.ranked ? `<td></td>${cells}` : cells))],
       ], 'Scores', t.ranked ? 'scores ranked' : 'scores')}
+      ${explained ? whySearch(t, explained) : ''}
       ${note(`Scores are out of 100, with the 95% range below. ${reading}`)}
       ${againstSearch(t)}
       ${note(`AI cost is what a memory spends on its own AI calls per ${count(board.per_sessions)} chats of about ${t.words_per_session} words. It isn’t part of the score. Self-hosted memories all use the same AI, ${model(board.memory_llm)}, at the same price and its default thinking level, ${esc(board.memory_thinking)}.${t.reader === board.memory_llm ? ' It answers the questions too, at the same level.' : ''}${t.products.some((e) => e.type === 'hosted') ? ' A hosted one picks its own AI and price.' : ''}`)}

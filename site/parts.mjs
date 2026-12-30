@@ -23,11 +23,23 @@ export const small = (...lines) => lines.filter(Boolean).map((l) => `<small>${l}
 export const range = (e) => (e.ci95 ? `${pct(e.ci95[0])} to ${pct(e.ci95[1])}` : '');
 export const splitName = (s) => esc(SPLITS[s] ?? s);
 
+// A name with an info mark after it, which stays on the line of the last word. info.js opens the
+// box on hover and focus. The box goes outside the table, so it isn't read out as part of the row.
+const withInfo = (name, { id, about }) => {
+  const words = esc(name).split(' '), last = words.pop();
+  return `${words.join(' ')} <span class="keep">${last}<button type="button" class="info" popovertarget="${id}" aria-label="${about}" aria-describedby="${id}">i</button></span>`;
+};
+export const infoBox = (id, title, points, last) => `<div class="info-box" id="${id}" popover role="tooltip">
+        <p><b>${title}</b></p>
+        <ul>${points.map((p) => `<li>${p}</li>`).join('')}</ul>
+        <p>${last}</p>
+      </div>`;
+
 // Where each memory product lives, and its own logo when it publishes one.
 const PRODUCTS = JSON.parse(readFileSync(join(here, 'products.json'), 'utf8'));
 function title(e) {
   const p = PRODUCTS[e.system];
-  if (!p) return esc(e.name);
+  if (!p) return e.info ? withInfo(e.name, e.info) : esc(e.name);
   const logo = p.logo ? `<img src="/logos/${p.logo}" alt="" width="20" height="20">` : '';
   return `${logo}<a href="${p.url}">${esc(e.name)}</a>`;
 }
@@ -66,9 +78,8 @@ export const picker = (name, panels) => `<nav class="picker" aria-label="${name}
       </section>`).join('\n      ')}
       </div>`;
 
-// Share images need a full URL. Vercel provides the production host at build time.
-const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
-const origin = host ? `https://${host}` : '';
+// Share images need a full URL.
+const ORIGIN = 'https://butterflybench.vercel.app';
 
 const PAGES = [['/dataset', 'Dataset'], ['/scoring', 'How it’s scored']];
 const link = (page) => ([href, text]) => `<a href="${href}"${href === page ? ' aria-current="page"' : ''}>${text}</a>`;
@@ -80,15 +91,15 @@ export const frame = ({ page, title, description, script }) => ({
   <title>${title}</title>
   <meta name="description" content="${description}">
   <meta name="color-scheme" content="only light">
-  <meta name="theme-color" content="#ffeda3">
+  <meta name="theme-color" content="#e4f4e2">
   <meta property="og:title" content="${title}">
   <meta property="og:description" content="${description}">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="${origin}/og.png">
+  <meta property="og:image" content="${ORIGIN}/og.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="preload" href="/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
-  ${['scene', 'field', 'sprites', 'picker'].map((f) => `<link rel="modulepreload" href="/${f}.js">`).join('\n  ')}
+  ${['scene', 'field', 'sprites', 'wings', 'picker', ...(script === 'main' ? ['info'] : [])].map((f) => `<link rel="modulepreload" href="/${f}.js">`).join('\n  ')}
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/${script}.js"></script>`,
   CORNERS: `<nav class="corners" aria-label="Pages">${PAGES.map(link(page)).join('')}</nav>`,

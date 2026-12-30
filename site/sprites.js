@@ -1,277 +1,75 @@
-// Sprite art. Each letter is a step of the palette, see KEYS in field.js:
-// a petal, b petal shade, c petal gap, h i j heart from light to dark, s t u stem from light to dark.
+// Plants. Each letter is a step of the palette, see KEYS in field.js:
+// a b c a flower head from light to dark, s t its stem, l m s blades and leaves from light to dark.
 export const SPRITES = {
-  H1: `
-...................aa..................
-.................aaaaa..aaaaaa.........
-................aaaaacaaaaaaaa.........
-..........aaaaaacaaabcaaaaabc..........
-.........aaaaaaacaabcaaaabccaaaaaaa....
-.........aaaaaaaacacaaabccaaaaaaaaa....
-.........cccaaaabcbcbbbcaaaaaaaaaaa....
-.....aaaaaaaccbbhhhhiicaaaabcccccc.....
-...aaaaaaaaaabhhhhhiiiibccccaaaaaaaa...
-...aaaaaaaaabhhhhhiiiiijbaaaaaaaaaaaaa.
-...aacccccccbhhihiiiiijjccaaaaaaaaaaaaa
-.....aaaaaabihiiiiijijjjbbcccccaaaaaaab
-...aaaaaaaaciiiiiijjjjjcbaaaaabcccbbbb.
-.aaaaaaaaccbbiijijjjjjjbcaaaaaaaab.....
-aaaaaaaccaaacijjjjjjjcbbbccaaaaaaaab...
-aaaaaccaaaacbbcbjjbbbbcaaabcaaaaaaaab..
-bbbccaaaaacaabcbbcbbbbcaaaabccaaaaaaab.
-...aaaaaacaabcaabcbaaabcaaaaabcbaaaaab.
-..aaaaaacaaabcaabcaaaabcaaaaaab.bbbbb..
-.aaaaaacaaaabcaabcaaaaabcaaaaaab.......
-.aaaaacaaaaacaaabcaaaaabcaaaaaab.......
-.aaaacaaaaaacaaabcaaaaaabcaaaaaab......
-.bbbb.aaaaaacaaabcaaaaaaabcaaaaab......
-......aaaaacaaaaabcaaaaaab.bbaaab......
-.....aaaaaa.aaaaabcaaaaaab...bbb.......
-.....aaaaab.aaaaab.baaaaab.............
-.....baabb..aaaaab..aaaaab.............
-......bb....aaaaab..bbaab..............
-............baaab.....bb...............
-.............bbb.......................`,
-  H2: `
-......cccaaaaaacbbbbb................
-......aaacccccabhhhhhbbaa............
-..aaaaaaaaaaabcihihhhhhbbcc..........
-.aaaabcccccccciiiiihihiiibaa.........
-.accccaaaaaabbiijiiiiiiiibaaaaa......
-..aaaaaaaaabcccjjjijijijijccccaa.....
-.aaaaaaabcccabbbjjjjjjjjjjcaaaccaa...
-aaaaaabccaaaaabcbbjjjjjjjbbcaaaacc...
-aaabbccaaaaaabcbbbbbcbcbbcabccaaab...
-bbb..aaaaaaabcaaabbbcbbcbbcaabccaab..
-....aaaaaaabcaaaaabcaabcaabcaaabcaab.
-...aaaaaaaacaaaaaabcaabcaaabcaaabcaab
-...aaaaaabcaaaaaabcaaaabcaabcaaaabcbb
-...aaaaab.aaaaaaabcaaaabcaaabcaaaab..
-...bbbbb..aaaaaaabcaaaabcaaaabcaaaab.
-.........aaaaaaabcaaaaabcaaaaabcaaab.
-.........aaaaaaabcaaaaaabcaaaab.baaab
-.........baaaaab..aaaaaabcaaaaab.bbbb
-..........baabb...aaaaab..baaaab.....
-...........bb.....baaaab...baaab.....
-...................baaab....baab.....
-....................bbb......bb......`,
-  A1: `
-..........aaa..aaaaa........
-........aaaaacaaaaaa........
-........aaaabcaaabccaaaaa...
-.....aaacaaacaaabcaaaaaaaa..
-...aaaaaaccbcbbbcaaaaaaaaa..
-..aaaaaaaabchhhibabcccccc...
-..acbcccabhhhhiiibcaaaaaaaa.
-...acaaachhhhiiijjbaaaaaaaaa
-.aaaaaaabhihiiijjjcccaaaaaaa
-aaaaaaacciiiiijjjbbabccccbbb
-aaaaaccabiijijjjjcaaaaaab...
-aaaccaaaacjjjjjjbbcaaaaaab..
-bbcaaaaacbbcbbbcaabcaaaaaab.
-..aaaaacabcbbaabcaabcaaaaaab
-.aaaaacaabcaaaabcaaabcbaaaab
-aaaaacaaabcaaaabcaaaab.bbbb.
-baaacaaaabcaaaabcaaaaab.....
-.bbb.aaaabcaaaabcaaaaab.....
-.....aaaabcaaaaabcaaaab.....
-.....aaaab.aaaaab.baaab.....
-.....aaab..aaaab...bbb......
-.....bbb...baaab............
-............bbb.............`,
-  A2: `
-........caaaa.aaa...........
-...aaaaaaccaaacaabc.........
-...cccaaaaacbbhbbcaaaa......
-...aaaccccbhhhhhhhbaaaaa....
-.aaaaaaaabiihihihiiccccc....
-aaaabcccccijijijijicaaaaa...
-aacccaaaabcjjjjjjjjbcccaaaa.
-..aaaaaaccbbjjjjjjjcaabccaab
-.aaaaaacaabcbbbbcbcbcaaabccb
-aaaaaccaaabcaabcbbcabccaaab.
-bbbbcaaaabcaaabcaabcaabcaaab
-.....aaaabcaaabcaabcaaabcaab
-....aaaaacaaaabcaaabcaaabcbb
-....aaaab.aaaabcaaabcaaab...
-....bbbb..aaaabcaaaabcaaab..
-..........aaaab.aaaab.baab..
-..........aaab..baaab..bbb..
-..........bbbb...bab........
-..................bb........`,
-  A3: `
-.............aaaa............
-............aaaaa............
-......aaaaa.aaaaaa.aaaa......
-......aaaaa.aaaaacaaaaaa.....
-......aaaaaacaaabcaaaaaa.....
-......aaaaaacaaacaaaaaaa.....
-...aa.ccaaaaacabcaaaabc......
-.aaaaaaacaaaacbcaaaabcaaaaa..
-.aaaaaaaaccabbccbabccaaaaaaa.
-.aaaaaaaaaachhhhhbcaaaaaaaaa.
-.aaaaaaaaabhhhhhhibaaaaaaaaa.
-...ccccccchhhhhhiiicccaaaabb.
-..aaaaaaabhihihiiijbabcccc...
-.aaaaaaaabiiiiiiijjbaaaaaab..
-aaaaaaaaaciiiiiijjjcaaaaaaaab
-aaaaaaaccbbiijijjjbbcaaaaaaab
-baaaaccaaabcjjjjjcbabccaaaaab
-.bbbcaaaabcbbcbbbbcaaabcaaaab
-....aaaaabcabcbbabcaaaabcbbb.
-...aaaaaacaabcaaaabcaaaab....
-...aaaaaacaabcaaaabcaaaaab...
-..aaaaaacaaabcaaaabcaaaaab...
-..baaaacaaaabcaaaaabcaaaab...
-...bbbb.aaaabcaaaaab.bbaab...
-........aaaabcbaaaab...bb....
-........aaaaab.aaaab.........
-........baaab..baaab.........
-.........bbb....bbbb.........`,
-  A4: `
-...........hhhhi............
-..........hhijiji...........
-.........ijijjjjjj..........
-.........jjjjjjjjccbcc......
-.......cccbcbbbcccbcccaa....
-.....cabcbcbbbbcbacaaacaaa..
-...ccaacabcaaabcaabcaabccab.
-..caaacaacaaaabcaabcaaaabcbb
-.caaacaaacaaaabcaaabcaaaab..
-.aaacaaaacaaaabcaaaabcbaaab.
-aabcaaaacaaaaabcaaaab..baab.
-bb..aaaa.aaaaab.aaaaab..bbb.
-...aaaab.aaaaab.bbaaab......
-...baab..baaab....bbb.......
-....bb....bbb...............`,
-  A5: `
-...........aaaaa..............
-..........aaaaaaa.............
-......aaa.caaaaabcaaaaaa......
-....aaaaaaacaaaacaaaaaaaa.....
-...aaaaaaaaacaabcaaaaaaaa.....
-...aaaaaaaaaacbcbaaaaabcc.....
-....ccccaaaabhhhhbbccccaaaa...
-....aaaacccbhhhhhhibaaaaaaaa..
-..aaaaaaaabihihihiiibaaaaaaaa.
-.aaaaaaaaabiiiiiiiijccaaaaaaab
-aaaaaaaaaccijijijijjbbcccaaaab
-baaaaaaccabbjjjjjjjjbaaabccbb.
-.bbbbccaaaabcjjjjjjcaaaaaab...
-.....aaaaabcbbbbbcbbcaaaaaab..
-....aaaaaabcaabbbcaabcaaaaaab.
-...aaaaaaacaaaaabcaaabcaaaaab.
-...aaaaaaacaaaaabcaaaabcaaaab.
-...aaaaaacaaaaaabcaaaaabcaaab.
-...baaaabcaaaaaabcaaaaab.bbb..
-....bbbb.aaaaaaabcaaaaab......
-.........baaaaaabcaaaaab......
-..........aaaaab..baaaab......
-..........baaaab...bbbbb......
-...........bbbb...............`,
-  B1: `
-.........aaaa......
-.....aaacaabcaaaa..
-....caaacabcaaaaa..
-...aaccbcbcbbcccc..
-.aaaaabhhhiicaaaaaa
-.abcccchiiiiccaaaaa
-..caaaciiijjbbcccbb
-.aaaacbijjjjcaaab..
-aaaacaaccbbbbcaaab.
-bbbcaacabcaaabcaaab
-...aaacabcaaaabcbbb
-..aaaacabcaaaab....
-..aaacaaabcaaab....
-..bbb.aaab.bbbb....
-......bbbb.........`,
-  B2: `
-...caaaacaaa......
-..aacccbbcbcaaa...
-.aaabccihhhibccc..
-.ccccabiiiiiibaa..
-.aaabccjjjjjjccaaa
-aaaacabcbjjjcabccb
-bbbcaabcabbcbcaabc
-...aaacaaabcabcaab
-..aaaacaaabcaabcab
-..bbbb.aaabcaab.bb
-.......aaab.bab...
-.......bbb...bb...`,
-  B3: `
-.....aaaa.aaaa.....
-.....aaaa.aaaa.....
-.....aaaaacaaa.....
-.aaaacaaaacabcaaaa.
-.aaaaacaabcbcaaaaa.
-.aaaaaacbhbcaaaaaa.
-.acaaabhhhhibaabca.
-..acccchhhiiicccb..
-.aaaaabiiiiijbaaaab
-aaaaaaciiiijccaaaab
-aaaaccbbjjjjbbcaaab
-bbbcaabcbbbcaabcbbb
-...aaabcaabcaaab...
-...aaabcaabcaaaab..
-..aaaacaaaabcaaab..
-..baaacaaaabcaaab..
-...bbb.baaab.bbb...
-........baab.......
-.........bb........`,
-  B4: `
-........hhi.......
-.......hiiii......
-......iijjjjj.....
-....cbcbjbbcbca...
-..caacbcbbbbcbccb.
-.aaacabcaaabcaabcb
-aabcaabcaaabcaaabc
-bb.aaabcaaaabcaab.
-...aaab.aaaab.bab.
-...bbb..bbbb...bb.`,
-  C1: `
-.....aaa.aa..
-....cabcaabc.
-.aaaaccbccca.
-.cccbhiibaaaa
-.aabiiijjcccb
-aaacbjjjbaab.
-bbcaacbbcaab.
-..aacaaabcab.
-..aacbaab.bb.
-..bbb.aab....
-......bb.....`,
-  C2: `
-...ccaa.....
-.aaabcbcaa..
-.cccciiibca.
-aaabcjjjjcca
-bbccabbccabc
-..aaabcabcab
-..aaabcabcbb
-..bbb.baab..
-.......bb...`,
-  C4: `
-.....hhi.....
-....iiijj....
-..ccbjjjbca..
-acaacbbbcbcab
-caaacaabcabcb
-.bbcaaabcbab.
-....bbbb..bb.`,
-  P2: `
-......aaaaaa......
-..aaacaaaaaaa.....
-.aaaaacaaaaabc....
-aaaaaaacaabccaaa..
-aaaaaaabcbcaaaaab.
-baaaaccbhcbbaaaaab
-.ccccbbiiibcaaaaab
-.aaaabbiijjbcaaab.
-.baaaacbbbbbbccab.
-..baaacbbaaaaabc..
-...bbacaaaaaaab...
-.....bcbbbbbbb....`,
+  N1: `
+....aa.a.aa....
+..aababaababa..
+.abaabbabbaaba.
+aabbabbbbabbbaa
+.bbabbcbcbbabb.
+..cbbcbcbbcbc..
+...ccbcccbcc...
+.....scscs.....
+......sts......
+.......t.......`,
+  N2: `
+..a.a.a..
+.ababbab.
+aabbabbaa
+.bcbbcbb.
+..cbcbc..
+...sts...
+....t....`,
+  N3: `
+.a.a.
+abbab
+.cbc.
+..t..`,
+  N4: `
+aba
+.t.`,
+  Y1: `
+........a.
+.......ab.
+......aab.
+......abb.
+.....aabc.
+....aabb..
+....ababc.
+...aabbc..
+...ababbc.
+..aabbac..
+..aababbc.
+..ababbc..
+.aabbabc..
+..ababbc..
+..aabbc...
+...abbc...
+...abc....
+....bc....
+....s.....
+....s.....`,
+  Y2: `
+.....a.
+....ab.
+...aab.
+...abc.
+..aabb.
+..ababc
+.aabbc.
+.ababc.
+..aabc.
+..abc..
+...bc..
+...s...`,
+  Y3: `
+...a
+..ab
+..bc
+.abc
+.ab.
+.bc.
+.s..`,
   U1: `
 ......aab..aa........
 ...aab.aabaaab.aa....
@@ -346,72 +144,6 @@ aab
 aab
 bac
 .s.`,
-  O1: `
-.....a.a.a.....
-..a.a.aaa.a.a..
-.a.aababababa..
-..aabaababaaa.a
-.aaababbabbaaa.
-a.abbabbbabba.a
-.aaabbcccbbaaa.
-aabbbccjccbbbaa
-.aaabbcccbbaaa.
-a.abbabbbabbb.a
-.aaababbabbaab.
-a.aaabababaab.a
-..a.abababab.a.
-.a.a.aabab.a...
-.....a.a.a.....`,
-  O2: `
-..a.a.a..
-.a.aaa.a.
-a.ababa.a
-.aabcbab.
-aaacjcbab
-.aabcbab.
-a.ababa.a
-.a.abb.a.
-..a.a.a..`,
-  O3: `
-.a.a.
-aabaa
-.bcb.
-aabab
-.a.a.`,
-  K1: `
-..ab..
-.aabb.
-.aabc.
-aaabcb
-.abbc.
-.stcs.
-..ts..`,
-  K2: `
-.ab.
-aabc
-.bc.
-.ts.`,
-  F1: `
-.aaa.
-aakaa
-bakab
-.bbb.`,
-  F2: `
-.a.a.
-aakaa
-.bab.`,
-  F3: `
-.kk.
-aaab
-b.ab`,
-  G1: `
-aa.
-aab`,
-  G2: `
-aa
-bb`,
-  G3: `
-a`,
   L1: `
 ....lll.
 ..llmmms
@@ -429,6 +161,27 @@ mms..`,
 lmms..
 mms...
 mm....`,
+  L4: `
+.........lll.
+......lllmmms
+....llmmmmss.
+..llmmmmsss..
+.lmmmssss....
+lmmsss.......
+mss..........
+ss...........`,
+  L5: `
+.....ll.
+....lms.
+...llms.
+...lmms.
+..llmss.
+..lmms..
+.lmmss..
+.lmss...
+lmss....
+mss.....
+ss......`,
   W1: `
 ......l..........
 ......l.....l....
@@ -491,73 +244,4 @@ l.m.l
 ....msssssmm.....
 .....sssssm......
 .......sss.......`,
-  G4: `
-aaa
-.b.`,
-  G5: `
-.aa
-bab`,
-  Q1: `
-..aa.aaa.a...
-.aaacaaacaab.
-.aaacaaacaab.
-aaabcaaacaabb
-aaabcaabcaabb
-.aabcaabcabb.
-.aabbcabcabb.
-..abbcabcbb..
-...sbbbbbs...
-....ssttt....
-.....ttt.....
-......t......`,
-  Q2: `
-.aa.aa..
-aaacaab.
-aabcaabb
-aabcabb.
-.abcabb.
-.sbbbs..
-..stt...
-...t....`,
-  P1: `
-................aa.......
-......aaaa...aaaaaaaa....
-....aaaaaaabcaaaaaaaab...
-...aaaaaaaabcaaaaaaaaab..
-..aaaaaaaaabcaaaaaaaaab..
-..aaaaaaaaabcaaaabaaabb..
-..aaaabaaabbcbaabaabbcc..
-..baaaabaabcbbbabccccaab.
-..cccccccccbbbbcbbaaaaaab
-.aaaaaabbbchhiibbbbaaaaab
-aaaaaabbbbiiiiibbbbbaaaab
-aaaaaaaabciiijjcbbaaaaaab
-aaaaabaacbbjjjbbcaaaaaab.
-baaaaaaacbbbbbbbbcaaaab..
-.baaaaacaabababaabcabb...
-..bbaacaaabaaabaaabc.....
-....bbcaaaaaaaaaabb......
-.......bbaaaaabbb........
-.........bbbbb...........`,
-  L4: `
-.........lll.
-......lllmmms
-....llmmmmss.
-..llmmmmsss..
-.lmmmssss....
-lmmsss.......
-mss..........
-ss...........`,
-  L5: `
-.....ll.
-....lms.
-...llms.
-...lmms.
-..llmss.
-..lmms..
-.lmmss..
-.lmss...
-lmss....
-mss.....
-ss......`,
 };
