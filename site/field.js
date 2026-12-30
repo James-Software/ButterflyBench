@@ -13,7 +13,7 @@ const HORIZON = 0.565;  // share of the height above the horizon, more if the te
 const CLEAR = 34;       // CSS pixels kept free below the text
 const REACH = 66;       // length of the longest path
 const OUT = 2.8;        // seconds for a change to run to the end of the paths
-const RUNS = 4;         // changes on their way at once
+const RUNS = 8;         // changes on their way at once
 const TOUCHES = 4;      // touch waves alive at once
 const TOUCH_LIFE = 3.4; // seconds
 const SPAN = 0.36;      // width of a butterfly on the land's scale
@@ -139,7 +139,7 @@ export function createField(canvas, { changed = false } = {}) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   let W = 0, H = 0, sky = 0, scale = 3, focal = 1, squeeze = 1, half = 1;
   let image, px, backdrop, worldZ, toneAt;
-  let text = { left: 0, right: 0 }; // the columns the text above the land takes up
+  let text = { left: 0, right: 0, bottom: 0 }; // the part of the sky the text takes up
   let trail = [], map; // points along the paths, and what is near them on a coarse grid
   // One entry per visible ground pixel.
   let at, level, cut, windX, windZ, landX, landZ, along, near, turns;
@@ -171,8 +171,9 @@ export function createField(canvas, { changed = false } = {}) {
       return range.getBoundingClientRect();
     });
     const left = Math.floor((Math.min(...lines.map((r) => r.left)) - box.left) / scale), right = Math.ceil((Math.max(...lines.map((r) => r.right)) - box.left) / scale);
-    if (w === W && h === H && line === sky && left === text.left && right === text.right) return;
-    text = { left, right };
+    const bottom = lowest ? Math.ceil((lowest.bottom - box.top) / scale) : 0;
+    if (w === W && h === H && line === sky && left === text.left && right === text.right && bottom === text.bottom) return;
+    text = { left, right, bottom };
     W = canvas.width = w;
     H = canvas.height = h;
     sky = line;
@@ -265,7 +266,9 @@ export function createField(canvas, { changed = false } = {}) {
       }
       crowns.sort((a, b) => a.y - b.y);
       for (const c of crowns) {
-        const mist = smooth(1 - c.under / (H * drop)) * smooth((sky + 3 - c.y) / (H * 0.05) + 0.25), up = c.tall ? 1.75 : 1.05;
+        const mist = smooth(1 - c.under / (H * drop)) * smooth((sky + 3 - c.y) / (H * 0.05) + 0.25);
+        // Under the text, no crown grows up into the lines.
+        const free = Math.abs(c.x - middle) < reach + c.r ? (c.y - text.bottom - 2) / c.r : 9, up = Math.min(c.tall ? 1.75 : 1.05, Math.max(0.4, free));
         for (let y = Math.floor(c.y - c.r * up); y <= c.y + c.r * 1.6; y++) for (let x = Math.floor(c.x - c.r); x <= c.x + c.r; x++) {
           const nx = (x - c.x) / c.r, ny = (y - c.y) / (y < c.y ? c.r * up : c.r * 1.6);
           if (nx * nx + ny * ny > 1 || x < 0 || x >= W || y < 0 || y >= H) continue;
@@ -306,7 +309,7 @@ export function createField(canvas, { changed = false } = {}) {
       const slope = clamp((land(x, z + 0.15) - land(x, z - 0.15)) * 10, -1.6, 1.1), [link, far] = linked(x, z);
       level[k] = 1.1 + 6 / (1 + z / 6.5) + slope * smooth(1.3 - z / 60)
         - 0.9 * Math.exp(-u * u * 9) * smooth(z / 9) + 0.2 * Math.sin(x * 1.1 + z * 0.7) - 0.7 * link + marks[i];
-      // The low sun catches the top of every rise that hides land behind it.
+      // The low light catches the top of every rise that hides land behind it.
       for (let up = 1; up < 3; up++) if (sy >= up && worldZ[i - up * W] > z * (1.06 + 0.03 * up)) { level[k] -= 1.8 / up; break; }
       toneAt[i] = level[k] - marks[i];
       cut[k] = seam(sx, sy, z < 4 ? 8 : z < 9 ? 5 : 2.4);
@@ -625,8 +628,9 @@ export function createField(canvas, { changed = false } = {}) {
   return {
     turn(on) {
       goal = on ? 1 : 0;
-      if (runs.length === RUNS) settled = runs.shift().on;
-      runs.push({ on: goal, gone: 0, edge: 0, wide: 1, power: 0 });
+      // Past the limit, a press takes back the one before it, which has barely left the plant in front.
+      if (runs.length === RUNS) runs.pop();
+      else runs.push({ on: goal, gone: 0, edge: 0, wide: 1, power: 0 });
       wake();
     },
     touch(clientX, clientY) {
