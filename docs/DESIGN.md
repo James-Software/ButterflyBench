@@ -101,7 +101,7 @@ A stale value the answer explicitly rejects doesn't count against it: "Pacific n
 - Adapters wait for asynchronous ingestion to finish before questions are asked.
 - Search types are pinned (for example Cognee `HYBRID_COMPLETION`, its default) so runs are reproducible.
 - Every run saves its `provenance`: product version, LLM, the host it was pinned to and the hosts that served it, embedding model, reader settings and prompt hash, story-file hash, a hash of the driving code, and the repo commit. A run can't be resumed or merged across a change in any of these. `environment.json` lists every installed package.
-- OpenRouter serves one model from many hosts, at different precisions. Every product's calls and the reader's go to the same one (`MEMORY_HOST` in `src/butterflybench/relay.py`), and a run on another host is not compared. The hosts that answered are recorded as well.
+- OpenRouter serves one model from many hosts, at different precisions. Every product's calls and the reader's go to the same one (`MEMORY_HOST` in `src/butterflybench/relay.py`), and a run on another host is not compared. The tiebreaker has its own host (`SPLIT_HOSTS`). The hosts that answered are recorded as well.
 - Every system, plain methods included, may return up to 4,000 characters per question.
 - A scenario that fails (a crash, or an LLM call that never came through) is tried once more at the end of the run. Scenarios that still fail are counted, and the run is not compared.
 - Records keep everything the reader saw, so `butterflybench reanswer` can put the same memory in front of another reader. Published runs keep every answer without the retrieved text.

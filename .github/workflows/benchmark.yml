@@ -269,6 +269,10 @@ jobs:
           import json, os, pathlib
           for f in sorted(pathlib.Path("results").glob("*/summary.json")):
               s = json.loads(f.read_text())
+              # How far it got, without the score.
+              cost = sum((s.get(k) or {}).get("cost_usd") or 0 for k in ("adapter_usage", "reader_usage"))
+              print(f"::notice::{f.parent.name}: {s['n_scenarios']} stories finished, {s.get('errors') or 0} left, "
+                    f"{s.get('blank_answers') or 0} blank answers, ${cost:.2f}")
               if s.get("stopped"):
                   print(f"::warning::{f.parent.name} stopped early: {s['stopped']}. {s['n_scenarios']} stories are saved, "
                         f"{s['errors']} are left. Start this workflow again with the same inputs and resume={os.environ['GITHUB_RUN_ID']}.")

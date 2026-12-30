@@ -30,7 +30,7 @@ from collections import Counter
 from pathlib import Path
 
 from butterflybench.readers import SYSTEM_PROMPT
-from butterflybench.relay import MEMORY_HOST, MEMORY_MODEL
+from butterflybench.relay import MEMORY_HOST, MEMORY_MODEL, host_for
 from butterflybench.runner import (
     ANSWERS,
     CHARS_PER_TOKEN,
@@ -252,8 +252,8 @@ def problems(s: dict, facts: dict) -> list[str]:
             out.append("doesn't record which version ran")
         if kind(s) == "self-hosted" and _llm(s) not in (None, MEMORY_LLM):
             out.append(f"its memory ran on {_llm(s)}, not {MEMORY_LLM}")
-        elif kind(s) == "self-hosted" and _llm(s) and ran.get("llm_host") != MEMORY_HOST:
-            out.append(f"its LLM was served by {ran.get('llm_host') or 'any host'}, not {MEMORY_HOST}")
+        elif kind(s) == "self-hosted" and _llm(s) and ran.get("llm_host") != host_for(s["split"]):
+            out.append(f"its LLM was served by {ran.get('llm_host') or 'any host'}, not {host_for(s['split'])}")
     blanks = s.get("blank_answers") or 0
     if blanks > MAX_BLANK_SHARE * (s.get("n_probes") or 1):
         out.append(f"{blanks} of {s['n_probes']} answers came back blank")

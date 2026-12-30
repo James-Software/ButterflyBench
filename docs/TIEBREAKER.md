@@ -10,18 +10,20 @@ On the `long` split, Cognee (88.9), Mem0 (86.2) and Letta (83.2) are too close t
 
 ## Setup
 
-The same for all three, and the same as on the `long` split.
+The same for all three, and the same as on the `long` split apart from the host of the AI.
 
 | | |
 |---|---|
 | Versions | Cognee 1.6.21, Mem0 2.2.1, Letta 0.16.8 |
 | Settings | the adapters as they are now, with no options |
-| AI, for memory and answers | `deepseek/deepseek-v4.1-flash-1214` at its default thinking level, on the same host |
+| AI, for memory and answers | `deepseek/deepseek-v4.1-flash-1214` at its default thinking level, from Pareto Inference at 8-bit precision (see below) |
 | Embedding model | `perplexity-ai/pplx-embed-v1-0.6b` |
 | Memory shown per question | at most 1,000 tokens |
 | Runs | one each, plus search by meaning for comparison |
 
 Speed and cost are reported but don't count toward the score. A run that stops, for example at a time limit, carries on where it was, so a slow product loses nothing. A story that fails is tried once more, as in every run. Any fix to an adapter after the first run starts means all three run again.
+
+**Change on December 30, before anyone looked at a score.** The first runs used the `long` split's host, Ornn. It stopped serving the model on OpenRouter after 16 Cognee stories, 18 Mem0 stories and 13 Letta stories. Those don't count, and all three start over on Pareto Inference: of the hosts at the same precision, up all day and with every feature the products use, it is the cheapest for these runs. The model, the stories and the other rules are the same. Scores here can't be set directly against those on the `long` split.
 
 ## Deciding
 

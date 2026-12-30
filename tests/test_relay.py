@@ -14,7 +14,7 @@ import pytest
 from butterflybench import provenance
 from butterflybench.adapters.base import MemoryAdapter, RetrievalResult
 from butterflybench.readers import FunctionReader, get_reader
-from butterflybench.relay import MEMORY_HOST, MEMORY_MODEL, Relay, openrouter_url
+from butterflybench.relay import MEMORY_HOST, MEMORY_MODEL, TRIES, Relay, host_for, openrouter_url
 from butterflybench.runner import RunConfig, merge_runs, run_benchmark
 from butterflybench.schema import DEFAULT_DATA, load_split
 
@@ -130,6 +130,16 @@ def test_nothing_is_sent_once_the_credits_are_gone(relay, upstream, reply, why):
     upstream.replies = [reply]
     assert ask()[0] == 402 and ask()[0] == 402
     assert len(upstream.seen) == 1 and relay.refused == 2 and why in relay.stopped
+
+
+def test_nothing_is_sent_once_the_host_is_gone(relay, upstream):
+    upstream.replies = [error(404, "No allowed providers are available for the selected model.")] * TRIES
+    assert ask()[0] == 402 and ask()[0] == 402
+    assert len(upstream.seen) == TRIES and relay.refused == 2 and "no longer serves" in relay.stopped
+
+
+def test_the_tiebreaker_has_its_own_host():
+    assert host_for("long") == MEMORY_HOST != host_for("tiebreak")
 
 
 def test_the_spending_limit_holds_within_a_story(upstream):

@@ -21,7 +21,7 @@ from pathlib import Path
 
 from butterflybench import provenance
 from butterflybench.adapters import ADAPTERS, AdapterUnavailable, get_adapter
-from butterflybench.relay import MEMORY_HOST, MEMORY_MODEL
+from butterflybench.relay import MEMORY_MODEL, host_for
 from butterflybench.schema import DEFAULT_DATA
 
 STOPPED_EARLY = 3  # exit code of a run that saved its finished stories and can be carried on
@@ -62,7 +62,7 @@ def cmd_run(args) -> int:
 
     if not os.environ.get("OPENROUTER_API_KEY"):
         return _run(args, scenarios, dataset_sha256, None)
-    host = None if args.llm_host == "any" else args.llm_host
+    host = None if args.llm_host == "any" else args.llm_host or host_for(args.split)
     with Relay(host, args.max_cost) as relay:
         return _run(args, scenarios, dataset_sha256, relay)
 
@@ -274,8 +274,8 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--max-cost", type=float, default=None,
                    help="stop once this many dollars were spent on LLM calls; the finished stories are kept")
     r.add_argument("--max-minutes", type=float, default=None, help="start no new story after this many minutes")
-    r.add_argument("--llm-host", default=MEMORY_HOST,
-                   help=f"OpenRouter host that serves {MEMORY_MODEL}, or \"any\" (default: %(default)s, which the ranking needs)")
+    r.add_argument("--llm-host", default=None,
+                   help=f"OpenRouter host that serves {MEMORY_MODEL}, or \"any\" (default: the one that the ranking on the split needs)")
     r.add_argument("--shard", default=None, help="run every n-th scenario, as i/n (for parallel jobs)")
     r.add_argument("--domain", action="append", help="only these domains (repeatable)")
     r.add_argument("--run-id", default=None, help="reuse to resume a run")

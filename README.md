@@ -92,7 +92,7 @@ The website is built from `leaderboard/board.json`, and its dataset page from th
 
 `--answer-mode native` scores Cognee's own graph-completion answer instead of the shared reader's. Runs resume: pass the same `--run-id` to continue one that stopped, as long as the product, models, data and code are the same. `--max-cost 5` stops once $5 was spent on LLM calls. A run that stops early, because the limit, the credits or `--max-minutes` ran out, keeps its finished stories.
 
-With an OpenRouter key, every LLM call goes through a local relay (`src/butterflybench/relay.py`). It sends the benchmark's model to one host (`ornn/fp8`; `--llm-host any` turns that off), counts tokens and cost for every product, and tries calls again that failed for a passing reason. If a call still never comes through, the story is run again, because a product may store nothing and carry on.
+With an OpenRouter key, every LLM call goes through a local relay (`src/butterflybench/relay.py`). It sends the benchmark's model to one host (`ornn/fp8`, or `pareto-inference/fp8` for the tiebreaker; `--llm-host any` turns that off), counts tokens and cost for every product, and tries calls again that failed for a passing reason. If a call still never comes through, the story is run again, because a product may store nothing and carry on.
 
 Every run saves what it was under `provenance` in `summary.json`: the product's version, its LLM and the models and hosts that answered, the embedding model, the reader's settings and prompt hash, the hash of the story files, and the commit of this repo. `environment.json` lists every installed package.
 

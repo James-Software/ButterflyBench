@@ -34,12 +34,19 @@ OPENROUTER_URL = "https://openrouter.ai/api/v1"
 # What the ranking runs on: a dated model, on one host, at 8-bit precision.
 MEMORY_MODEL = "deepseek/deepseek-v4.1-flash-1214"
 MEMORY_HOST = "ornn/fp8"
+# Splits that run on another host, at the same precision. Ornn left OpenRouter during the tiebreaker.
+SPLIT_HOSTS = {"tiebreak": "pareto-inference/fp8"}
 
 PARTS = ("memory", "reader")
 RETRY = {408, 409, 425, 429, 500, 502, 503, 504, 520, 522, 524, 529}
 TRIES = 6
 RETRY_FOR_S = 180  # start no new try this long after a call began
 TIMEOUT_S = 600
+
+
+def host_for(split: str) -> str:
+    """The host that every ranked run on a split uses."""
+    return SPLIT_HOSTS.get(split, MEMORY_HOST)
 
 
 def openrouter_url(environ=os.environ) -> str:
@@ -149,7 +156,13 @@ class Relay:
             if code == 402 or (code == 403 and "limit" in message.lower()):
                 self._halt("OpenRouter has no credits left" if code == 402 else f"the OpenRouter key is at its limit ({message})")
                 continue
-            if code not in RETRY:
+            gone = code == 404 and "allowed providers" in message.lower()  # the host no longer serves the model
+            if gone and (attempt == TRIES or time.monotonic() - began > RETRY_FOR_S):
+                self._halt(f"{self.host} no longer serves the model")
+                with self._lock:
+                    self.refused += 1
+                return _error(402, self.stopped)
+            if code not in RETRY and not gone:
                 return status if status != 200 else code, kind, raw
             if attempt == TRIES or time.monotonic() - began > RETRY_FOR_S:
                 break
