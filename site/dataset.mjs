@@ -5,7 +5,8 @@ import { board, count, esc, FAMILY_NAMES, here, note, picker, small, SPLITS, tab
 
 export const folder = join(here, '..', 'data', `butterflybench-v${board.dataset_version}`);
 const load = (split) => readFileSync(join(folder, `${split}.jsonl`), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
-const all = ['dev', 'test', 'handwritten'].flatMap(load);
+// Every story once: the long histories are test stories with more chats around them.
+const all = ['dev', 'test', 'handwritten', 'tiebreak'].flatMap(load);
 
 // The story shown for each topic: [tab, the way its change is told].
 const TOPICS = {
@@ -127,8 +128,8 @@ const sample = JSON.stringify({ id, question, kind, hop, answers, stale, evidenc
 
 export const values = {
   VERSION: board.dataset_version,
-  STORIES_TOTAL: count(board.splits.all.n_scenarios),
-  QUESTIONS_TOTAL: count(board.splits.all.n_probes),
+  STORIES_TOTAL: count(all.length),
+  QUESTIONS_TOTAL: count(all.reduce((n, s) => n + s.probes.length, 0)),
   HANDWRITTEN: count(board.splits.handwritten.n_scenarios),
   LONG_TOKENS: count(Math.round(board.splits.long.tokens_median / 100) * 100),
   STORIES: picker('Stories by topic', stories),

@@ -15,7 +15,7 @@ export const has = (v) => typeof v === 'number';
 // The nudge rounds halves up, as LEADERBOARD.md does.
 export const pct = (v) => (has(v) ? (v * 100 + 1e-9).toFixed(1) : '–');
 export const count = (n) => Number(n).toLocaleString('en-US');
-export const seconds = (v) => (!has(v) ? '–' : v < 0.1 ? 'under 0.1 s' : v < 10 ? `${v.toFixed(1)} s` : `${Math.round(v)} s`);
+export const seconds = (v) => (!has(v) ? '–' : v < 0.1 ? 'under 0.1 s' : v < 10 ? `${v.toFixed(1)} s` : v < 120 ? `${Math.round(v)} s` : `${Math.round(v / 60)} min`);
 export const dollars = (v) => (!has(v) ? '–' : v === 0 ? '$0' : v < 0.01 ? 'under $0.01' : `$${v.toFixed(2)}`);
 export const millions = (v) => (!has(v) ? '–' : v >= 1e5 ? `${(v / 1e6).toFixed(1)} million` : count(v));
 export const model = (reader) => esc(String(reader).split(/[/:]/).pop());
@@ -24,7 +24,7 @@ export const range = (e) => (e.ci95 ? `${pct(e.ci95[0])} to ${pct(e.ci95[1])}` :
 
 // A name with an info mark after it, which stays on the line of the last word. info.js opens the
 // box on hover and focus. The box goes outside the table, so it isn't read out as part of the row.
-const withInfo = (name, { id, about }) => {
+export const withInfo = (name, { id, about }) => {
   const words = esc(name).split(' '), last = words.pop();
   return `${words.join(' ')} <span class="keep">${last}<button type="button" class="info" popovertarget="${id}" aria-label="${about}" aria-describedby="${id}">i</button></span>`;
 };
