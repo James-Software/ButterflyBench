@@ -94,6 +94,23 @@
    "ranked": true,
    "sha256": "cc20a746c55b9e8c7ed53caf2b722aa1e175709aebfacad73f60a73d6db1cfed"
   },
+  "tiebreak": {
+   "n_scenarios": 360,
+   "n_probes": 2806,
+   "families": {
+    "direct": 360,
+    "ripple": 691,
+    "invalidated": 460,
+    "stable": 899,
+    "reversal": 396
+   },
+   "n_sessions": 16323,
+   "words_per_session": 44,
+   "tokens_min": 2692,
+   "tokens_median": 3209,
+   "ranked": true,
+   "sha256": "865de48983f46aa3c4a50dbd294551af427195a021cba9f243517602524deed3"
+  },
   "all": {
    "n_scenarios": 372,
    "n_probes": 2899,

@@ -5,8 +5,8 @@ On the `long` split, Cognee (88.9), Mem0 (86.2) and Letta (83.2) are too close t
 ## Stories
 
 - 360 new stories, made by the same program as the `long` split: 15 for each of the 24 pairs of topic and way of telling the change.
-- They come from one public random number, [round 6772166 of drand](https://api.drand.sh/public/6772166), due at 2026-12-30 02:00:00 UTC. Nobody can know it earlier or choose it. If a story can't be built from it, the next round is used, and that is noted here.
-- `python -m butterflybench.generate.tiebreak` builds the stories from that number.
+- They come from one public random number, [round 6772166 of drand](https://api.drand.sh/public/6772166), published at 2026-12-30 02:00:00 UTC. These rules were published 40 minutes earlier. If a story can't be built from it, the next round is used, and that is noted here.
+- `python -m butterflybench.generate.tiebreak` builds the stories from that number. They are in `data/butterflybench-v0.3/tiebreak.jsonl`, with 2,806 questions.
 
 ## Setup
 

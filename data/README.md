@@ -11,6 +11,7 @@ License: CC BY 4.0. All people and conversations are fictional. Company names in
 | `test.jsonl` | 306 | held-out scenarios; the source of `long` |
 | `handwritten.jsonl` | 12 | messier, LLM-generated conversations; report separately |
 | `long.jsonl` | 72 | ranked results: three test scenarios per domain × update style (id + `-long`), each buried in 30-40 extra filler sessions, at least 10 of them after the last update, and three sessions about other people; same questions |
+| `tiebreak.jsonl` | 360 | new stories made like `long`, 15 per domain × update style, for [one comparison](../docs/TIEBREAKER.md); `tiebreak-seed.json` is the random number they come from |
 
 On `long`, `butterflybench run` caps the memory the reader sees at 1,000 tokens (`--context-budget`, chars / 4). Every long conversation is more than twice that, so full-context reports "can't run"; other systems' retrieved memory is cut at a line boundary when it is over the budget (`truncated` in each record). `--context-budget 0` lifts the cap, which lets full-context run as a ceiling.
 
