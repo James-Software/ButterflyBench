@@ -105,10 +105,7 @@ function ranking() {
   const partly = ranked.some((e) => e.ai_use?.n_scenarios < e.track.n_scenarios);
   const elsewhere = ranked.some((e) => e.machine);
 
-  return {
-    questions: total('n_probes'),
-    stories: total('n_scenarios'),
-    html: `<p class="note">${count(total('n_probes'))} questions across ${count(total('n_scenarios'))} stories. Scores are out of 100, and higher is better.</p>
+  return `<p class="note">${count(total('n_probes'))} questions across ${count(total('n_scenarios'))} stories. Scores are out of 100, and higher is better.</p>
       ${table(['Rank', 'Memory', marked('ButterflyScore', 'about-score', 'What the score means'), marked('AI cost', 'about-cost', 'What AI cost covers'), ...Object.values(FAMILY_NAMES)], [
         [marked(`Tested again on ${count(again?.n_scenarios ?? 0)} new stories`, 'why-again', 'Why these were tested again'), retested.map(row)],
         [retested.length ? `Tested on ${stories(main)}` : 'Memory products', on(main).map(row)],
@@ -123,9 +120,7 @@ function ranking() {
       ${note(`One AI model, ${model(main.reader)}, answers every question.${main.reader === board.memory_llm ? ' Self-hosted memories use it for their own work too.' : ''}`)}
       <h3>Speed and tokens</h3>
       ${table(['Memory', 'Shown to the model', 'Search', 'Storing a story', 'Tokens read', 'Tokens written'], [['', ranked.map((e) => `${label(e, e.machine && `Ran on ${esc(e.machine)}`)}<td>${has(e.effort.context_tokens_median) ? `${count(e.effort.context_tokens_median)} tokens` : '–'}</td><td>${seconds(e.effort.search_s_median)}</td><td>${seconds(e.effort.ingest_s_median)}</td><td>${millions(e.ai_use?.tokens_read)}${small(e.ai_use?.n_scenarios < e.track.n_scenarios && `From ${count(e.ai_use.n_scenarios)} stories`)}</td><td>${millions(e.ai_use?.tokens_written)}</td>`)]], 'Speed and tokens')}
-      ${note(`Search is how long it takes to find what it knows. Storing a story covers about ${count(Math.round(main.tokens_median / 100) * 100)} tokens of chat, and a token is about three quarters of a word. Times are medians${elsewhere ? ' and depend on the machine: memories ran on GitHub’s unless it says otherwise' : ''}. Tokens read and written are the memory’s own AI use per ${count(board.per_sessions)} chats of about ${main.words_per_session} words.${partly ? ' Those and AI cost leave out stories whose run was interrupted.' : ''}`)}`,
-  };
+      ${note(`Search is how long it takes to find what it knows. Storing a story covers about ${count(Math.round(main.tokens_median / 100) * 100)} tokens of chat, and a token is about three quarters of a word. Times are medians${elsewhere ? ' and depend on the machine: memories ran on GitHub’s unless it says otherwise' : ''}. Tokens read and written are the memory’s own AI use per ${count(board.per_sessions)} chats of about ${main.words_per_session} words.${partly ? ' Those and AI cost leave out stories whose run was interrupted.' : ''}`)}`;
 }
 
-const { questions, stories: asked, html } = ranking();
-export const values = { QUESTIONS: count(questions), SCENARIOS: count(asked), RESULTS: html };
+export const values = { RESULTS: ranking() };

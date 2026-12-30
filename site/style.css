@@ -136,10 +136,32 @@ h1 { font: 600 clamp(min(48px, 13vw), min(6.4vw, 9.4svh), 80px)/1 "Instrument Sa
 .moved .undo { opacity: 1; filter: none; }
 .sky button:active { transform: scale(0.97); }
 
+/* What this is, in one line over the meadow. */
+.bubble {
+  position: absolute;
+  z-index: 1;
+  inset: auto 24px clamp(28px, 6svh, 64px);
+  width: fit-content;
+  max-width: min(26em, 100% - 48px);
+  margin-inline: auto;
+  padding: 18px 28px;
+  border-radius: 28px;
+  background: #fff;
+  font-size: clamp(17px, 1.5vw, 20px);
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  text-align: center;
+  text-wrap: balance;
+  animation: appear 1100ms 500ms var(--ease-out) both;
+}
+@keyframes appear { from { opacity: 0; filter: blur(16px); transform: translateY(10px); } }
+
 /* The page below */
 .words, .results, .page, footer { width: min(100% - 48px, 760px); margin-inline: auto; }
 .words { padding-block: clamp(72px, 12vh, 136px); font-size: clamp(20px, 2.2vw, 25px); line-height: 1.45; letter-spacing: -0.015em; text-wrap: pretty; }
 .words p + p { margin-top: 1em; }
+.results { padding-top: clamp(72px, 12vh, 136px); }
 h2 { scroll-margin-top: 32px; font-size: 20px; font-weight: 500; letter-spacing: -0.015em; }
 
 /* One story at a time. Without the script these are links to every story, stacked. */
@@ -316,4 +338,5 @@ a { color: inherit; text-decoration: underline; text-decoration-color: var(--win
   .facts dd span, .moved .was, .now { transform: none; }
   .sky button:active { transform: none; }
   .info-box { transition: none; }
+  .bubble { animation: none; }
 }
