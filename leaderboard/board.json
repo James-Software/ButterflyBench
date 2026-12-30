@@ -893,6 +893,331 @@
     "cautious-guesser": 0.6983,
     "oracle (sanity check)": 1.0
    }
+  },
+  {
+   "split": "tiebreak",
+   "reader": "openrouter:deepseek/deepseek-v4.1-flash-1214",
+   "ranked": true,
+   "n_scenarios": 360,
+   "n_probes": 2806,
+   "families": {
+    "direct": 360,
+    "ripple": 691,
+    "invalidated": 460,
+    "stable": 899,
+    "reversal": 396
+   },
+   "n_sessions": 16323,
+   "words_per_session": 44,
+   "tokens_min": 2692,
+   "tokens_median": 3209,
+   "sha256": "865de48983f46aa3c4a50dbd294551af427195a021cba9f243517602524deed3",
+   "ceiling": null,
+   "products": [
+    {
+     "rank": 1,
+     "system": "cognee",
+     "name": "Cognee",
+     "variant": "",
+     "type": "self-hosted",
+     "run_id": "cognee-tiebreak-reader-52770155800-1",
+     "split": "tiebreak",
+     "n_scenarios": 360,
+     "n_probes": 2806,
+     "reader": "openrouter:deepseek/deepseek-v4.1-flash-1214",
+     "score": 0.8932,
+     "ci95": [
+      0.874,
+      0.9106
+     ],
+     "families": {
+      "direct": 0.9806,
+      "ripple": 0.7518,
+      "invalidated": 0.8087,
+      "stable": 0.9933,
+      "reversal": 0.9318
+     },
+     "ripple_by_hop": {
+      "1": 0.8614,
+      "2": 0.5598
+     },
+     "stale_rate": 0.0734,
+     "blank_answers": 0,
+     "evidence_recall": 0.9562,
+     "stale_contamination": 0.9314,
+     "effort": {
+      "context_tokens_median": 1000,
+      "context_share_median": 0.311,
+      "search_s_median": 1.204,
+      "ingest_s_median": 1631.9
+     },
+     "machine": null,
+     "ai_use": {
+      "n_scenarios": 88,
+      "cost_usd": 0.6116,
+      "tokens_read": 2823035,
+      "tokens_written": 2658686
+     },
+     "versions": {
+      "cognee": "1.6.21"
+     },
+     "llm": "openrouter:deepseek/deepseek-v4.1-flash-1214",
+     "runs": [
+      {
+       "run_id": "cognee-tiebreak-reader-52770155800-1",
+       "score": 0.8932,
+       "log": "https://github.com/James-Software/ButterflyBench/actions/runs/52770155800"
+      }
+     ]
+    },
+    {
+     "rank": 2,
+     "system": "letta-selfhosted",
+     "name": "Letta V1 server",
+     "variant": "",
+     "type": "self-hosted",
+     "run_id": "letta-selfhosted-tiebreak-reader-52855447373-1",
+     "split": "tiebreak",
+     "n_scenarios": 360,
+     "n_probes": 2806,
+     "reader": "openrouter:deepseek/deepseek-v4.1-flash-1214",
+     "score": 0.8401,
+     "ci95": [
+      0.8154,
+      0.8638
+     ],
+     "families": {
+      "direct": 0.8917,
+      "ripple": 0.6223,
+      "invalidated": 0.7152,
+      "stable": 0.9989,
+      "reversal": 0.9722
+     },
+     "ripple_by_hop": {
+      "1": 0.6818,
+      "2": 0.5179
+     },
+     "stale_rate": 0.1201,
+     "blank_answers": 0,
+     "evidence_recall": 0.9309,
+     "stale_contamination": 0.8919,
+     "effort": {
+      "context_tokens_median": 951,
+      "context_share_median": 0.2936,
+      "search_s_median": 0.131,
+      "ingest_s_median": 524.0
+     },
+     "machine": null,
+     "ai_use": {
+      "n_scenarios": 61,
+      "cost_usd": 0.5731,
+      "tokens_read": 40615863,
+      "tokens_written": 963514
+     },
+     "versions": {
+      "letta": "0.16.8",
+      "letta-client": "1.12.1"
+     },
+     "llm": "openrouter:deepseek/deepseek-v4.1-flash-1214",
+     "runs": [
+      {
+       "run_id": "letta-selfhosted-tiebreak-reader-52855447373-1",
+       "score": 0.8401,
+       "log": "https://github.com/James-Software/ButterflyBench/actions/runs/52855447373"
+      }
+     ]
+    },
+    {
+     "rank": 2,
+     "system": "mem0-oss",
+     "name": "Mem0",
+     "variant": "",
+     "type": "self-hosted",
+     "run_id": "mem0-oss-tiebreak-reader-52808997138-1",
+     "split": "tiebreak",
+     "n_scenarios": 360,
+     "n_probes": 2806,
+     "reader": "openrouter:deepseek/deepseek-v4.1-flash-1214",
+     "score": 0.8351,
+     "ci95": [
+      0.8136,
+      0.8573
+     ],
+     "families": {
+      "direct": 0.9667,
+      "ripple": 0.5868,
+      "invalidated": 0.75,
+      "stable": 0.9855,
+      "reversal": 0.8864
+     },
+     "ripple_by_hop": {
+      "1": 0.7295,
+      "2": 0.3367
+     },
+     "stale_rate": 0.114,
+     "blank_answers": 0,
+     "evidence_recall": 0.9116,
+     "stale_contamination": 0.9307,
+     "effort": {
+      "context_tokens_median": 753,
+      "context_share_median": 0.2338,
+      "search_s_median": 0.611,
+      "ingest_s_median": 357.9
+     },
+     "machine": null,
+     "ai_use": {
+      "n_scenarios": 50,
+      "cost_usd": 0.1405,
+      "tokens_read": 8613307,
+      "tokens_written": 370080
+     },
+     "versions": {
+      "mem0ai": "2.2.1"
+     },
+     "llm": "openrouter:deepseek/deepseek-v4.1-flash-1214",
+     "runs": [
+      {
+       "run_id": "mem0-oss-tiebreak-reader-52808997138-1",
+       "score": 0.8351,
+       "log": "https://github.com/James-Software/ButterflyBench/actions/runs/52808997138"
+      }
+     ]
+    }
+   ],
+   "methods": [
+    {
+     "system": "vector",
+     "name": "Search by meaning (embeddings)",
+     "variant": "",
+     "type": "method",
+     "run_id": "vector-tiebreak-reader-52713250893-1",
+     "split": "tiebreak",
+     "n_scenarios": 360,
+     "n_probes": 2806,
+     "reader": "openrouter:deepseek/deepseek-v4.1-flash-1214",
+     "score": 0.8844,
+     "ci95": [
+      0.8651,
+      0.9024
+     ],
+     "families": {
+      "direct": 0.9694,
+      "ripple": 0.7192,
+      "invalidated": 0.8478,
+      "stable": 0.9867,
+      "reversal": 0.899
+     },
+     "ripple_by_hop": {
+      "1": 0.8545,
+      "2": 0.4821
+     },
+     "stale_rate": 0.0748,
+     "blank_answers": 0,
+     "evidence_recall": 0.9483,
+     "stale_contamination": 0.9442,
+     "effort": {
+      "context_tokens_median": 960,
+      "context_share_median": 0.2975,
+      "search_s_median": 0.501,
+      "ingest_s_median": 35.9
+     },
+     "machine": null,
+     "ai_use": {
+      "n_scenarios": 360,
+      "cost_usd": 0.0,
+      "tokens_read": 0,
+      "tokens_written": 0
+     },
+     "versions": {
+      "fastembed": "0.9.1"
+     },
+     "llm": null,
+     "runs": [
+      {
+       "run_id": "vector-tiebreak-reader-52713250893-1",
+       "score": 0.8844,
+       "log": "https://github.com/James-Software/ButterflyBench/actions/runs/52713250893"
+      }
+     ]
+    }
+   ],
+   "comparisons": [
+    {
+     "a": "Cognee",
+     "b": "Letta V1 server",
+     "difference": 0.0532,
+     "ci95": [
+      0.0285,
+      0.0773
+     ],
+     "n_scenarios": 360,
+     "separable": true
+    },
+    {
+     "a": "Cognee",
+     "b": "Mem0",
+     "difference": 0.0582,
+     "ci95": [
+      0.0409,
+      0.0768
+     ],
+     "n_scenarios": 360,
+     "separable": true
+    },
+    {
+     "a": "Letta V1 server",
+     "b": "Mem0",
+     "difference": 0.005,
+     "ci95": [
+      -0.0232,
+      0.0331
+     ],
+     "n_scenarios": 360,
+     "separable": false
+    }
+   ],
+   "against_search": [
+    {
+     "a": "Cognee",
+     "b": "Search by meaning (embeddings)",
+     "difference": 0.0088,
+     "ci95": [
+      -0.0047,
+      0.022
+     ],
+     "n_scenarios": 360,
+     "separable": false
+    },
+    {
+     "a": "Letta V1 server",
+     "b": "Search by meaning (embeddings)",
+     "difference": -0.0444,
+     "ci95": [
+      -0.0689,
+      -0.0186
+     ],
+     "n_scenarios": 360,
+     "separable": true
+    },
+    {
+     "a": "Mem0",
+     "b": "Search by meaning (embeddings)",
+     "difference": -0.0494,
+     "ci95": [
+      -0.0684,
+      -0.0293
+     ],
+     "n_scenarios": 360,
+     "separable": true
+    }
+   ],
+   "references": {
+    "always-unknown": 0.2,
+    "never-update": 0.45,
+    "root-only": 0.6,
+    "cautious-guesser": 0.6949,
+    "oracle (sanity check)": 1.0
+   }
   }
  ],
  "retrieval": [

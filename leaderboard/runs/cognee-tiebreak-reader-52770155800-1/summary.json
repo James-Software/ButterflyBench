@@ -1,0 +1,314 @@
+{
+  "n_probes": 2806,
+  "n_scenarios": 360,
+  "overall": {
+    "n": 2806,
+    "accuracy": 0.9195,
+    "score": 0.8933,
+    "stale_rate": 0.0734,
+    "evidence_recall": 0.9562,
+    "stale_contamination": 0.9314
+  },
+  "butterfly_score": 0.8932,
+  "butterfly_score_ci95": [
+    0.874,
+    0.9106
+  ],
+  "family_scores": {
+    "direct": 0.9806,
+    "ripple": 0.7518,
+    "invalidated": 0.8087,
+    "stable": 0.9933,
+    "reversal": 0.9318
+  },
+  "ripple_gap": 0.2287,
+  "outcomes": {
+    "abstain": 18,
+    "correct": 2580,
+    "mixed": 2,
+    "stale": 204,
+    "wrong": 2
+  },
+  "blank_answers": 0,
+  "ripple_by_hop": {
+    "1": 0.8614,
+    "2": 0.5598
+  },
+  "effort": {
+    "context_tokens_median": 1000,
+    "context_share_median": 0.311,
+    "search_s_median": 1.204,
+    "ingest_s_median": 1631.9
+  },
+  "by_kind": {
+    "direct": {
+      "n": 360,
+      "accuracy": 0.9806,
+      "score": 0.9806,
+      "stale_rate": 0.0194,
+      "evidence_recall": 0.9972,
+      "stale_contamination": 0.697
+    },
+    "invalidated": {
+      "n": 460,
+      "accuracy": 0.8087,
+      "score": 0.8087,
+      "stale_rate": 0.1913,
+      "evidence_recall": 0.9022,
+      "stale_contamination": 0.9804
+    },
+    "ripple": {
+      "n": 916,
+      "accuracy": 0.8723,
+      "score": 0.792,
+      "stale_rate": 0.1212,
+      "evidence_recall": 0.9258,
+      "stale_contamination": 0.9884
+    },
+    "stable": {
+      "n": 1070,
+      "accuracy": 0.9869,
+      "score": 0.9869,
+      "stale_rate": 0.0,
+      "evidence_recall": 0.9916,
+      "stale_contamination": null
+    }
+  },
+  "by_hop": {
+    "0": {
+      "n": 1259,
+      "accuracy": 0.9897,
+      "score": 0.9897,
+      "stale_rate": 0.0056,
+      "evidence_recall": 0.9936,
+      "stale_contamination": 0.697
+    },
+    "1": {
+      "n": 1207,
+      "accuracy": 0.8865,
+      "score": 0.8658,
+      "stale_rate": 0.1069,
+      "evidence_recall": 0.9511,
+      "stale_contamination": 0.9856
+    },
+    "2": {
+      "n": 340,
+      "accuracy": 0.7765,
+      "score": 0.6338,
+      "stale_rate": 0.2059,
+      "evidence_recall": 0.8353,
+      "stale_contamination": 0.9841
+    }
+  },
+  "by_family": {
+    "direct": {
+      "n": 360,
+      "accuracy": 0.9806,
+      "score": 0.9806,
+      "stale_rate": 0.0194,
+      "evidence_recall": 0.9972,
+      "stale_contamination": 0.697
+    },
+    "invalidated": {
+      "n": 460,
+      "accuracy": 0.8087,
+      "score": 0.8087,
+      "stale_rate": 0.1913,
+      "evidence_recall": 0.9022,
+      "stale_contamination": 0.9804
+    },
+    "reversal": {
+      "n": 396,
+      "accuracy": 0.9495,
+      "score": 0.9318,
+      "stale_rate": 0.0303,
+      "evidence_recall": 0.9924,
+      "stale_contamination": null
+    },
+    "ripple": {
+      "n": 691,
+      "accuracy": 0.848,
+      "score": 0.7518,
+      "stale_rate": 0.1433,
+      "evidence_recall": 0.903,
+      "stale_contamination": 0.9884
+    },
+    "stable": {
+      "n": 899,
+      "accuracy": 0.9933,
+      "score": 0.9933,
+      "stale_rate": 0.0,
+      "evidence_recall": 0.9922,
+      "stale_contamination": null
+    }
+  },
+  "by_domain": {
+    "diet_change": {
+      "n": 452,
+      "accuracy": 0.8274,
+      "score": 0.7257,
+      "stale_rate": 0.1726,
+      "evidence_recall": 0.9204,
+      "stale_contamination": 0.9625
+    },
+    "job_change": {
+      "n": 474,
+      "accuracy": 0.9241,
+      "score": 0.9241,
+      "stale_rate": 0.057,
+      "evidence_recall": 0.9831,
+      "stale_contamination": 0.9244
+    },
+    "relocation_intl": {
+      "n": 492,
+      "accuracy": 0.9106,
+      "score": 0.8984,
+      "stale_rate": 0.0793,
+      "evidence_recall": 0.9207,
+      "stale_contamination": 0.9469
+    },
+    "relocation_us": {
+      "n": 465,
+      "accuracy": 0.8968,
+      "score": 0.8667,
+      "stale_rate": 0.0925,
+      "evidence_recall": 0.9312,
+      "stale_contamination": 0.9406
+    },
+    "schedule_change": {
+      "n": 489,
+      "accuracy": 0.9796,
+      "score": 0.9744,
+      "stale_rate": 0.0184,
+      "evidence_recall": 0.9959,
+      "stale_contamination": 0.9135
+    },
+    "transport_change": {
+      "n": 434,
+      "accuracy": 0.977,
+      "score": 0.9654,
+      "stale_rate": 0.023,
+      "evidence_recall": 0.9862,
+      "stale_contamination": 0.9
+    }
+  },
+  "by_update_style": {
+    "chain": {
+      "n": 713,
+      "accuracy": 0.9187,
+      "score": 0.8829,
+      "stale_rate": 0.0729,
+      "evidence_recall": 0.9229,
+      "stale_contamination": 0.9467
+    },
+    "explicit": {
+      "n": 672,
+      "accuracy": 0.9464,
+      "score": 0.933,
+      "stale_rate": 0.0506,
+      "evidence_recall": 0.9658,
+      "stale_contamination": 0.9648
+    },
+    "implicit": {
+      "n": 706,
+      "accuracy": 0.8442,
+      "score": 0.7989,
+      "stale_rate": 0.153,
+      "evidence_recall": 0.9433,
+      "stale_contamination": 0.9809
+    },
+    "reversal": {
+      "n": 715,
+      "accuracy": 0.9692,
+      "score": 0.9594,
+      "stale_rate": 0.0168,
+      "evidence_recall": 0.993,
+      "stale_contamination": 0.0
+    }
+  },
+  "provenance": {
+    "versions": {
+      "cognee": "1.6.21"
+    },
+    "llm": "openrouter:deepseek/deepseek-v4.1-flash-1214",
+    "embedding_model": "perplexity-ai/pplx-embed-v1-0.6b",
+    "llm_host": "pareto-inference/fp8",
+    "reader": {
+      "name": "openrouter:deepseek/deepseek-v4.1-flash-1214",
+      "prompt_sha256": "4bb27cd1d8f221fc63d9c55ff98b98a9f6158efb50affbea22cce0ab2725fd91",
+      "max_tokens": 4096,
+      "pinned_hosts": null,
+      "reasoning": null
+    },
+    "dataset_sha256": "865de48983f46aa3c4a50dbd294551af427195a021cba9f243517602524deed3",
+    "method": "5890533095461ddf",
+    "butterflybench_commit": "9ad8c265c63c5387046ba37fb0085ec931ca3b51",
+    "llm_served": {
+      "deepseek/deepseek-v4.1-flash-1214 (Pareto Inference)": 21391
+    },
+    "workflow_run": "https://github.com/James-Software/ButterflyBench/actions/runs/52770155800",
+    "workflow_runs": [
+      "https://github.com/James-Software/ButterflyBench/actions/runs/52674292384",
+      "https://github.com/James-Software/ButterflyBench/actions/runs/52716575421",
+      "https://github.com/James-Software/ButterflyBench/actions/runs/52770155800"
+    ]
+  },
+  "system": "cognee",
+  "split": "tiebreak",
+  "answer_mode": "reader",
+  "reader": "openrouter:deepseek/deepseek-v4.1-flash-1214",
+  "reader_model_version": "deepseek/deepseek-v4.1-flash-1214",
+  "adapter_options": {},
+  "context_budget": 1000,
+  "dataset_version": "0.3",
+  "butterflybench_version": "0.3.0",
+  "finished_at": "2026-12-30T18:53:17+00:00",
+  "name": "Cognee",
+  "category": "branded",
+  "deployment": "self-hosted",
+  "ceiling": false,
+  "is_ceiling": false,
+  "run_id": "cognee-tiebreak-reader-52770155800-1",
+  "errors": 0,
+  "stopped": null,
+  "reader_usage": {
+    "prompt_tokens": 3951066,
+    "completion_tokens": 250299,
+    "calls": 2806,
+    "cost_usd": 0.269518
+  },
+  "reader_providers": {
+    "Pareto Inference": 2806
+  },
+  "adapter_usage": {
+    "prompt_tokens": 46720474,
+    "completion_tokens": 43593836,
+    "calls": 21391,
+    "cost_usd": 10.043658,
+    "reasoning_tokens": 31475055
+  },
+  "merged_from": [
+    "shard-1",
+    "shard-10",
+    "shard-11",
+    "shard-12",
+    "shard-13",
+    "shard-2",
+    "shard-3",
+    "shard-4",
+    "shard-5",
+    "shard-6",
+    "shard-7",
+    "shard-8",
+    "shard-9"
+  ],
+  "finished_use": {
+    "n_scenarios": 88,
+    "n_sessions": 4020,
+    "calls": 5229,
+    "prompt_tokens": 11348599,
+    "completion_tokens": 10687916,
+    "reasoning_tokens": 7700478,
+    "cost_usd": 2.458528
+  }
+}

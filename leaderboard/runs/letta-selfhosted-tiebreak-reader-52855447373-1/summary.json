@@ -1,0 +1,310 @@
+{
+  "n_probes": 2806,
+  "n_scenarios": 360,
+  "overall": {
+    "n": 2806,
+    "accuracy": 0.8721,
+    "score": 0.8421,
+    "stale_rate": 0.1201,
+    "evidence_recall": 0.9309,
+    "stale_contamination": 0.8919
+  },
+  "butterfly_score": 0.8401,
+  "butterfly_score_ci95": [
+    0.8154,
+    0.8638
+  ],
+  "family_scores": {
+    "direct": 0.8917,
+    "ripple": 0.6223,
+    "invalidated": 0.7152,
+    "stable": 0.9989,
+    "reversal": 0.9722
+  },
+  "ripple_gap": 0.2694,
+  "outcomes": {
+    "abstain": 20,
+    "correct": 2447,
+    "mixed": 26,
+    "stale": 311,
+    "wrong": 2
+  },
+  "blank_answers": 0,
+  "ripple_by_hop": {
+    "1": 0.6818,
+    "2": 0.5179
+  },
+  "effort": {
+    "context_tokens_median": 951,
+    "context_share_median": 0.2936,
+    "search_s_median": 0.131,
+    "ingest_s_median": 524.0
+  },
+  "by_kind": {
+    "direct": {
+      "n": 360,
+      "accuracy": 0.8917,
+      "score": 0.8917,
+      "stale_rate": 0.1083,
+      "evidence_recall": 0.9028,
+      "stale_contamination": 0.7008
+    },
+    "invalidated": {
+      "n": 460,
+      "accuracy": 0.7152,
+      "score": 0.7152,
+      "stale_rate": 0.2826,
+      "evidence_recall": 0.8696,
+      "stale_contamination": 0.963
+    },
+    "ripple": {
+      "n": 916,
+      "accuracy": 0.7948,
+      "score": 0.7031,
+      "stale_rate": 0.1834,
+      "evidence_recall": 0.8919,
+      "stale_contamination": 0.9175
+    },
+    "stable": {
+      "n": 1070,
+      "accuracy": 0.9991,
+      "score": 0.9991,
+      "stale_rate": 0.0,
+      "evidence_recall": 1.0,
+      "stale_contamination": null
+    }
+  },
+  "by_hop": {
+    "0": {
+      "n": 1259,
+      "accuracy": 0.9682,
+      "score": 0.9682,
+      "stale_rate": 0.031,
+      "evidence_recall": 0.9722,
+      "stale_contamination": 0.7008
+    },
+    "1": {
+      "n": 1207,
+      "accuracy": 0.8103,
+      "score": 0.7722,
+      "stale_rate": 0.1872,
+      "evidence_recall": 0.9056,
+      "stale_contamination": 0.94
+    },
+    "2": {
+      "n": 340,
+      "accuracy": 0.7353,
+      "score": 0.6235,
+      "stale_rate": 0.2118,
+      "evidence_recall": 0.8676,
+      "stale_contamination": 0.9203
+    }
+  },
+  "by_family": {
+    "direct": {
+      "n": 360,
+      "accuracy": 0.8917,
+      "score": 0.8917,
+      "stale_rate": 0.1083,
+      "evidence_recall": 0.9028,
+      "stale_contamination": 0.7008
+    },
+    "invalidated": {
+      "n": 460,
+      "accuracy": 0.7152,
+      "score": 0.7152,
+      "stale_rate": 0.2826,
+      "evidence_recall": 0.8696,
+      "stale_contamination": 0.963
+    },
+    "reversal": {
+      "n": 396,
+      "accuracy": 0.9848,
+      "score": 0.9722,
+      "stale_rate": 0.0126,
+      "evidence_recall": 0.9823,
+      "stale_contamination": null
+    },
+    "ripple": {
+      "n": 691,
+      "accuracy": 0.7366,
+      "score": 0.6223,
+      "stale_rate": 0.2359,
+      "evidence_recall": 0.8669,
+      "stale_contamination": 0.9175
+    },
+    "stable": {
+      "n": 899,
+      "accuracy": 0.9989,
+      "score": 0.9989,
+      "stale_rate": 0.0,
+      "evidence_recall": 1.0,
+      "stale_contamination": null
+    }
+  },
+  "by_domain": {
+    "diet_change": {
+      "n": 452,
+      "accuracy": 0.9071,
+      "score": 0.8606,
+      "stale_rate": 0.0907,
+      "evidence_recall": 0.9137,
+      "stale_contamination": 0.9292
+    },
+    "job_change": {
+      "n": 474,
+      "accuracy": 0.8502,
+      "score": 0.8502,
+      "stale_rate": 0.1435,
+      "evidence_recall": 0.9093,
+      "stale_contamination": 0.88
+    },
+    "relocation_intl": {
+      "n": 492,
+      "accuracy": 0.811,
+      "score": 0.7988,
+      "stale_rate": 0.1687,
+      "evidence_recall": 0.876,
+      "stale_contamination": 0.9265
+    },
+    "relocation_us": {
+      "n": 465,
+      "accuracy": 0.8194,
+      "score": 0.7957,
+      "stale_rate": 0.1806,
+      "evidence_recall": 0.8903,
+      "stale_contamination": 0.8447
+    },
+    "schedule_change": {
+      "n": 489,
+      "accuracy": 0.8978,
+      "score": 0.8323,
+      "stale_rate": 0.0859,
+      "evidence_recall": 1.0,
+      "stale_contamination": 0.9774
+    },
+    "transport_change": {
+      "n": 434,
+      "accuracy": 0.9562,
+      "score": 0.924,
+      "stale_rate": 0.0438,
+      "evidence_recall": 1.0,
+      "stale_contamination": 0.7682
+    }
+  },
+  "by_update_style": {
+    "chain": {
+      "n": 713,
+      "accuracy": 0.9158,
+      "score": 0.892,
+      "stale_rate": 0.0771,
+      "evidence_recall": 1.0,
+      "stale_contamination": 0.8891
+    },
+    "explicit": {
+      "n": 672,
+      "accuracy": 0.9018,
+      "score": 0.878,
+      "stale_rate": 0.0833,
+      "evidence_recall": 1.0,
+      "stale_contamination": 0.9296
+    },
+    "implicit": {
+      "n": 706,
+      "accuracy": 0.6799,
+      "score": 0.6147,
+      "stale_rate": 0.313,
+      "evidence_recall": 0.7351,
+      "stale_contamination": 0.9258
+    },
+    "reversal": {
+      "n": 715,
+      "accuracy": 0.9902,
+      "score": 0.9832,
+      "stale_rate": 0.007,
+      "evidence_recall": 0.9902,
+      "stale_contamination": 0.25
+    }
+  },
+  "provenance": {
+    "versions": {
+      "letta": "0.16.8",
+      "letta-client": "1.12.1"
+    },
+    "llm": "deepseek/deepseek-v4.1-flash-1214",
+    "embedding_model": "perplexity-ai/pplx-embed-v1-0.6b",
+    "llm_host": "pareto-inference/fp8",
+    "reader": {
+      "name": "openrouter:deepseek/deepseek-v4.1-flash-1214",
+      "prompt_sha256": "4bb27cd1d8f221fc63d9c55ff98b98a9f6158efb50affbea22cce0ab2725fd91",
+      "max_tokens": 4096,
+      "pinned_hosts": null,
+      "reasoning": null
+    },
+    "dataset_sha256": "865de48983f46aa3c4a50dbd294551af427195a021cba9f243517602524deed3",
+    "method": "9de3a3cafcb2fd9e",
+    "butterflybench_commit": "9ad8c265c63c5387046ba37fb0085ec931ca3b51",
+    "llm_served": {
+      "deepseek/deepseek-v4.1-flash-1214 (Pareto Inference)": 38519
+    },
+    "workflow_run": "https://github.com/James-Software/ButterflyBench/actions/runs/52855447373",
+    "workflow_runs": [
+      "https://github.com/James-Software/ButterflyBench/actions/runs/52674298575",
+      "https://github.com/James-Software/ButterflyBench/actions/runs/52713246461",
+      "https://github.com/James-Software/ButterflyBench/actions/runs/52758121550",
+      "https://github.com/James-Software/ButterflyBench/actions/runs/52808991803",
+      "https://github.com/James-Software/ButterflyBench/actions/runs/52855447373"
+    ]
+  },
+  "system": "letta-selfhosted",
+  "split": "tiebreak",
+  "answer_mode": "reader",
+  "reader": "openrouter:deepseek/deepseek-v4.1-flash-1214",
+  "reader_model_version": null,
+  "adapter_options": {
+    "start_server": true
+  },
+  "context_budget": 1000,
+  "dataset_version": "0.3",
+  "butterflybench_version": "0.3.0",
+  "finished_at": "2026-12-30T23:11:45+00:00",
+  "name": "Letta V1 server",
+  "category": "branded",
+  "deployment": "self-hosted",
+  "ceiling": false,
+  "is_ceiling": false,
+  "run_id": "letta-selfhosted-tiebreak-reader-52855447373-1",
+  "errors": 0,
+  "stopped": null,
+  "reader_usage": {
+    "prompt_tokens": 3459540,
+    "completion_tokens": 201241,
+    "calls": 2808,
+    "cost_usd": 0.082013
+  },
+  "reader_providers": {
+    "Pareto Inference": 2808
+  },
+  "adapter_usage": {
+    "prompt_tokens": 657220330,
+    "completion_tokens": 15370275,
+    "calls": 38519,
+    "messages": 32848,
+    "reasoning_tokens": 2222607,
+    "cost_usd": 9.129766
+  },
+  "merged_from": [
+    "shard-1",
+    "shard-2",
+    "shard-3"
+  ],
+  "finished_use": {
+    "n_scenarios": 61,
+    "n_sessions": 2770,
+    "calls": 6517,
+    "prompt_tokens": 112505940,
+    "completion_tokens": 2668934,
+    "reasoning_tokens": 403725,
+    "cost_usd": 1.587387
+  }
+}

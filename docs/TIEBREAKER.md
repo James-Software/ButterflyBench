@@ -1,6 +1,30 @@
 # Tiebreaker: Cognee, Mem0 and Letta
 
-On the `long` split, Cognee (88.9), Mem0 (86.2) and Letta (83.2) are too close to rank. This is a second test of those three on new stories. These rules were published before the stories existed.
+On the `long` split, Cognee (88.9), Mem0 (86.2) and Letta (83.2) are too close to rank. This is a second test of those three on new stories. The rules below were published before the stories existed.
+
+## Result
+
+**Cognee is first. Letta and Mem0 are still tied for second.** Every run finished all 360 stories, with no blank answers.
+
+| Rank | | ButterflyScore | 95% interval |
+|---|---|---|---|
+| 1 | Cognee | 89.3 | 87.4 to 91.1 |
+| 2 | Letta | 84.0 | 81.5 to 86.4 |
+| 2 | Mem0 | 83.5 | 81.4 to 85.7 |
+| | Search by meaning, for comparison | 88.4 | 86.5 to 90.2 |
+
+| Pair | Difference | 95% interval | Clear winner |
+|---|---|---|---|
+| Cognee − Letta | +5.3 | +2.9 to +7.7 | yes |
+| Cognee − Mem0 | +5.8 | +4.1 to +7.7 | yes |
+| Letta − Mem0 | +0.5 | −2.3 to +3.3 | no |
+| Cognee − search by meaning | +0.9 | −0.5 to +2.2 | no |
+| Letta − search by meaning | −4.4 | −6.9 to −1.9 | yes |
+| Mem0 − search by meaning | −4.9 | −6.8 to −2.9 | yes |
+
+Search by meaning isn't a memory product. It finds the original chats closest to the question and makes no AI calls of its own. Cognee isn't clearly better than it here, and it is clearly better than Letta and Mem0. These conversations are short, so this may not hold for longer ones.
+
+The full table is in [LEADERBOARD.md](../LEADERBOARD.md), and every answer is in `leaderboard/runs/`.
 
 ## Stories
 

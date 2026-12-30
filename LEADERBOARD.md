@@ -85,6 +85,59 @@ Speed (medians) and tokens. The tokens are what the product's own LLM read and w
 
 Graphiti ran on boat.dev instead of GitHub's machines, so its times may differ for that reason too.
 
+## Ranking: tiebreak split, answered by openrouter:deepseek/deepseek-v4.1-flash-1214
+
+360 scenarios, 2,806 questions, conversations of about 3,209 tokens. A system may show the reader at most 1,000 tokens of memory. Rank is 1 plus the number of products that score clearly higher (95% interval of the paired difference excludes 0), so products the data can't tell apart share a rank. Self-hosted products and the reader use the model's default thinking level, high.
+
+| Rank | System | Type | ButterflyScore | AI cost | Changed | Follows | Now unknown | Unrelated | Called off | Stale answers |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | Cognee | self-hosted | **89.3** (87.4–91.1) | $0.61 | 98.1 | 75.2 | 80.9 | 99.3 | 93.2 | 7.3 |
+| 2 | Letta V1 server | self-hosted | **84.0** (81.5–86.4) | $0.57 | 89.2 | 62.2 | 71.5 | 99.9 | 97.2 | 12.0 |
+| 2 | Mem0 | self-hosted | **83.5** (81.4–85.7) | $0.14 | 96.7 | 58.7 | 75.0 | 98.6 | 88.6 | 11.4 |
+
+For reference:
+
+| System | Type | ButterflyScore | AI cost | Changed | Follows | Now unknown | Unrelated | Called off | Stale answers |
+|---|---|---|---|---|---|---|---|---|---|
+| Search by meaning (embeddings) | method | **88.4** (86.5–90.2) | $0.00 | 96.9 | 71.9 | 84.8 | 98.7 | 89.9 | 7.5 |
+| Remembers everything it was told, works out nothing | reference | **60.0** | – | – | – | – | – | – | – |
+| Never updates anything | reference | **45.0** | – | – | – | – | – | – | – |
+| Answers "unknown" to every fact that depends on the change, or guesses between options | reference | **69.5** | – | – | – | – | – | – | – |
+| Always answers "unknown" | reference | **20.0** | – | – | – | – | – | – | – |
+
+Paired differences:
+
+| Comparison | Difference (95% interval) | Clear? |
+|---|---|---|
+| Cognee − Letta V1 server | +5.3 (+2.9 to +7.7) | yes |
+| Cognee − Mem0 | +5.8 (+4.1 to +7.7) | yes |
+| Letta V1 server − Mem0 | +0.5 (-2.3 to +3.3) | no |
+
+Each product against plain search, which looks through the conversation itself and makes no LLM calls:
+
+| Comparison | Difference (95% interval) | Clear? |
+|---|---|---|
+| Cognee − Search by meaning (embeddings) | +0.9 (-0.5 to +2.2) | no |
+| Letta V1 server − Search by meaning (embeddings) | -4.4 (-6.9 to -1.9) | yes |
+| Mem0 − Search by meaning (embeddings) | -4.9 (-6.8 to -2.9) | yes |
+
+What ran:
+
+| System | Version | Its own LLM | Runs | Score of each run |
+|---|---|---|---|---|
+| Cognee | cognee 1.6.21 | openrouter:deepseek/deepseek-v4.1-flash-1214 | 1 | [89.3](https://github.com/James-Software/ButterflyBench/actions/runs/52770155800) |
+| Letta V1 server | letta 0.16.8, letta-client 1.12.1 | openrouter:deepseek/deepseek-v4.1-flash-1214 | 1 | [84.0](https://github.com/James-Software/ButterflyBench/actions/runs/52855447373) |
+| Mem0 | mem0ai 2.2.1 | openrouter:deepseek/deepseek-v4.1-flash-1214 | 1 | [83.5](https://github.com/James-Software/ButterflyBench/actions/runs/52808997138) |
+
+Speed (medians) and tokens. The tokens are what the product's own LLM read and wrote per 1,000 sessions of about 44 words, thinking included:
+
+| System | Memory shown (tokens) | Share of conversation | Search (s) | Storing a story (s) | Tokens read | Tokens written | Cost and tokens measured on |
+|---|---|---|---|---|---|---|---|
+| Cognee | 1,000 | 31% | 1.20 | 1631.9 | 2.8M | 2.7M | 88 of 360 scenarios |
+| Letta V1 server | 951 | 29% | 0.13 | 524.0 | 40.6M | 1.0M | 61 of 360 scenarios |
+| Mem0 | 753 | 23% | 0.61 | 357.9 | 8.6M | 0.4M | 50 of 360 scenarios |
+| Search by meaning (embeddings) | 960 | 30% | 0.50 | 35.9 | 0 | 0 | 360 of 360 scenarios |
+
 ## Retrieval only (no reader)
 
 Evidence recall: retrieved memory contains the current fact a question depends on. Stale contamination: retrieved memory contains an out-of-date fact (lower is better).

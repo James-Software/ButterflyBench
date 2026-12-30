@@ -42,6 +42,16 @@ const whySearch = (t, e) => infoBox(searchId(t), 'Why does plain search do so we
   'The AI that answers can work out what a change means from the original chats.',
 ], 'Longer conversations should be harder for it. This benchmark doesn’t test those.');
 
+// What the tiebreaker says about the products that share first place in the ranking.
+function tiebreaker(t) {
+  const after = board.tracks.find((o) => o.split === 'tiebreak' && o.reader === t.reader);
+  const tied = t.products.filter((e) => e.rank === 1);
+  if (t.split !== 'long' || !after || tied.length < 2 || !tied.every((e) => after.products.some((o) => o.system === e.system))) return '';
+  const at = (test) => names.format(after.products.filter(test).map((e) => esc(e.name)));
+  const first = after.products.filter((e) => e.rank === 1);
+  return note(`${names.format(tied.map((e) => esc(e.name)))} share first place here. On ${count(after.n_scenarios)} new stories, ${first.length === 1 ? `${at((e) => e.rank === 1)} came out clearly ahead of ${at((e) => e.rank !== 1)}` : `${at((e) => e.rank === 1)} were still too close to call`}. See the Tiebreaker tab.`);
+}
+
 // One track: every product that answered the same questions with the same reader.
 function scores(t) {
   const heads = ['Memory', 'ButterflyScore', 'AI cost', ...Object.values(FAMILY_NAMES)];
@@ -64,6 +74,7 @@ function scores(t) {
       ], 'Scores', t.ranked ? 'scores ranked' : 'scores')}
       ${explained ? whySearch(t, explained) : ''}
       ${note(`Scores are out of 100, with the 95% range below. ${reading}`)}
+      ${tiebreaker(t)}
       ${againstSearch(t)}
       ${note(`AI cost is what a memory spends on its own AI calls per ${count(board.per_sessions)} chats of about ${t.words_per_session} words. It isn’t part of the score. Self-hosted memories all use the same AI, ${model(board.memory_llm)}, at the same price and its default thinking level, ${esc(board.memory_thinking)}.${t.reader === board.memory_llm ? ' It answers the questions too, at the same level.' : ''}${t.products.some((e) => e.type === 'hosted') ? ' A hosted one picks its own AI and price.' : ''}`)}
       <h4>Speed and tokens</h4>
