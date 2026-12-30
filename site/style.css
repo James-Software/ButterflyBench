@@ -65,7 +65,7 @@ body {
   left: 0;
   image-rendering: pixelated;
   opacity: 0;
-  transition: opacity 600ms var(--ease-out);
+  transition: opacity 300ms var(--ease-out);
 }
 #field.ready { opacity: 1; }
 .sky {
@@ -94,9 +94,9 @@ h1 { font: 600 clamp(min(48px, 13vw), min(6.4vw, 9.4svh), 80px)/1 "Instrument Sa
   transition-delay: var(--wait, 0ms);
 }
 /* The change reaches each fact a little after the one it depends on, as it does the butterflies in front. */
-.moved .facts div:nth-child(2) { --wait: 180ms; }
-.moved .facts div:nth-child(3) { --wait: 320ms; }
-.now, .moved .was { opacity: 0; filter: blur(3px); }
+.moved .facts div:nth-child(2) { --wait: 80ms; }
+.moved .facts div:nth-child(3) { --wait: 160ms; }
+.now, .moved .was { opacity: 0; filter: blur(2px); }
 .now { transform: translateY(6px); }
 .moved .was { transform: translateY(-6px); }
 .moved .now { opacity: 1; filter: none; transform: none; }
@@ -154,8 +154,11 @@ h2 { scroll-margin-top: 32px; font-size: 20px; font-weight: 500; letter-spacing:
   white-space: nowrap;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-  transition: color 160ms ease;
+  transition: color 160ms ease, transform 160ms var(--ease-out);
 }
+.picker a:active { transform: scale(0.97); }
+/* Moving through the tabs with the arrow keys is instant. */
+.picker:has(:focus-visible) a, .picker:has(:focus-visible) a::before { transition: none; }
 .picker a::before { background: transparent; }
 .picker a[aria-selected="true"] { color: var(--ink); }
 .picker a[aria-selected="true"]::before { background: var(--wing); }
@@ -210,7 +213,7 @@ h4, .results h3 { margin-top: 48px; }
 /* Room for a finger, without making the row taller. */
 .info::after { content: ""; position: absolute; inset: -9px; }
 .info:focus-visible { outline-offset: 2px; border-radius: 50%; }
-.info:is(:hover, :focus-visible, [data-open]) { border-color: var(--ink); background: var(--ink); color: #fff; }
+.info:is(:focus-visible, [data-open]) { border-color: var(--ink); background: var(--ink); color: #fff; }
 .info-box {
   position: fixed;
   inset: 0 auto auto 0;
@@ -228,12 +231,17 @@ h4, .results h3 { margin-top: 48px; }
   line-height: 1.45;
   text-wrap: pretty;
   box-shadow: 0 8px 32px rgb(46 39 5 / 0.16), 0 1px 4px rgb(46 39 5 / 0.08);
+  /* It grows out of its mark, which info.js sets as the origin, and leaves a little faster than it came. */
   opacity: 0;
-  filter: blur(12px);
-  transition: opacity 420ms ease-in-out, filter 420ms ease-in-out, overlay 420ms allow-discrete, display 420ms allow-discrete;
+  transform: scale(0.97);
+  filter: blur(4px);
+  pointer-events: none;
+  --time: 125ms;
+  transition: opacity var(--time) var(--ease-out), transform var(--time) var(--ease-out), filter var(--time) var(--ease-out), overlay var(--time) allow-discrete, display var(--time) allow-discrete;
 }
-.info-box:popover-open { opacity: 1; filter: none; }
-@starting-style { .info-box:popover-open { opacity: 0; filter: blur(12px); } }
+.info-box:popover-open { opacity: 1; transform: none; filter: none; pointer-events: auto; --time: 175ms; }
+@starting-style { .info-box:popover-open { opacity: 0; transform: scale(0.97); filter: blur(4px); } }
+.info-box[data-instant] { transition: none; }
 .info-box dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin-top: 10px; }
 .info-box dt { font-weight: 600; }
 
@@ -295,6 +303,7 @@ footer { display: flex; flex-wrap: wrap; gap: 8px 28px; padding-block: 96px 56px
 a { color: inherit; text-decoration: underline; text-decoration-color: var(--wing); text-decoration-thickness: 2px; text-underline-offset: 5px; transition: text-decoration-color 160ms ease; }
 
 @media (hover: hover) and (pointer: fine) {
+  .info:hover { border-color: var(--ink); background: var(--ink); color: #fff; }
   #move:hover::before { background: #5fb2fa; }
   .picker a:hover { color: var(--ink); }
   .picker a:not([aria-selected="true"]):hover::before { background: var(--line); }
@@ -322,6 +331,7 @@ a { color: inherit; text-decoration: underline; text-decoration-color: var(--win
 }
 @media (prefers-reduced-motion: reduce) {
   .facts dd span, .moved .was, .now { transform: none; }
-  .sky button:active { transform: none; }
-  .info-box { transition: none; }
+  .sky button:active, .picker a:active { transform: none; }
+  .info-box { transform: none; filter: none; }
+  @starting-style { .info-box:popover-open { transform: none; filter: none; } }
 }
