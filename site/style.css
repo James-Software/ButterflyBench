@@ -136,32 +136,10 @@ h1 { font: 600 clamp(min(48px, 13vw), min(6.4vw, 9.4svh), 80px)/1 "Instrument Sa
 .moved .undo { opacity: 1; filter: none; }
 .sky button:active { transform: scale(0.97); }
 
-/* What this is, in one line over the meadow. */
-.bubble {
-  position: absolute;
-  z-index: 1;
-  inset: auto 24px clamp(28px, 6svh, 64px);
-  width: fit-content;
-  max-width: min(26em, 100% - 48px);
-  margin-inline: auto;
-  padding: 18px 28px;
-  border-radius: 28px;
-  background: #fff;
-  font-size: clamp(17px, 1.5vw, 20px);
-  font-weight: 500;
-  line-height: 1.4;
-  letter-spacing: -0.01em;
-  text-align: center;
-  text-wrap: balance;
-  animation: appear 1100ms 500ms var(--ease-out) both;
-}
-@keyframes appear { from { opacity: 0; filter: blur(16px); transform: translateY(10px); } }
-
 /* The page below */
 .words, .results, .page, footer { width: min(100% - 48px, 760px); margin-inline: auto; }
 .words { padding-block: clamp(72px, 12vh, 136px); font-size: clamp(20px, 2.2vw, 25px); line-height: 1.45; letter-spacing: -0.015em; text-wrap: pretty; }
 .words p + p { margin-top: 1em; }
-.results { padding-top: clamp(72px, 12vh, 136px); }
 h2 { scroll-margin-top: 32px; font-size: 20px; font-weight: 500; letter-spacing: -0.015em; }
 
 /* One story at a time. Without the script these are links to every story, stacked. */
@@ -196,6 +174,11 @@ small { display: block; font-size: 14px; font-weight: 400; color: var(--soft); }
 .product:is(:first-child, :nth-child(2)) { padding-left: 28px; }
 .ranked .product:nth-child(2) { padding-left: 48px; }
 .product img { position: absolute; margin: 3px 0 0 -28px; border-radius: 4px; object-fit: contain; }
+@media (min-width: 808px) {
+  .ranked .product small { white-space: nowrap; }
+  .ranked :is(th, td):not(:first-child) { padding-left: 18px; }
+  .ranked .product:nth-child(2) { padding-left: 46px; }
+}
 .score span { padding: 2px 8px; margin-right: -8px; font-weight: 600; }
 .score.top span { background: var(--wing); }
 .group th { padding: 28px 0 8px; font-size: 14px; font-weight: 600; }
@@ -231,35 +214,38 @@ h4, .results h3 { margin-top: 48px; }
 .info-box {
   position: fixed;
   inset: 0 auto auto 0;
-  width: min(360px, 100vw - 38px);
+  width: max-content;
+  max-width: min(344px, 100vw - 38px);
   max-height: calc(100dvh - 38px);
   margin: 0;
-  padding: 16px 18px;
+  padding: 16px 20px;
   overflow: auto;
   border: 0;
+  border-radius: 20px;
   background: #fff;
   color: var(--ink);
   font-size: 15px;
-  line-height: 1.5;
-  /* A frame one art pixel wide with its corners cut. */
-  box-shadow: 0 -3px var(--ink), 0 3px var(--ink), -3px 0 var(--ink), 3px 0 var(--ink);
+  line-height: 1.45;
+  text-wrap: pretty;
+  box-shadow: 0 8px 32px rgb(46 39 5 / 0.16), 0 1px 4px rgb(46 39 5 / 0.08);
   opacity: 0;
-  transition: opacity 140ms var(--ease-out), overlay 140ms allow-discrete, display 140ms allow-discrete;
+  filter: blur(12px);
+  transition: opacity 420ms ease-in-out, filter 420ms ease-in-out, overlay 420ms allow-discrete, display 420ms allow-discrete;
 }
-.info-box:popover-open { opacity: 1; }
-@starting-style { .info-box:popover-open { opacity: 0; } }
-.info-box b { font-weight: 600; }
-.info-box ul { margin: 8px 0; }
+.info-box:popover-open { opacity: 1; filter: none; }
+@starting-style { .info-box:popover-open { opacity: 0; filter: blur(12px); } }
+.info-box dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin-top: 10px; }
+.info-box dt { font-weight: 600; }
 
 /* The dataset and scoring pages */
 .page > section + section { margin-top: 96px; }
 .page > section > p, .page ul { max-width: 38em; margin-top: 12px; text-wrap: pretty; }
 .page .scroll + p { margin-top: 24px; }
-:is(.page, .info-box) ul { padding: 0; list-style: none; }
-:is(.page, .info-box) li + li { margin-top: 8px; }
-:is(.page, .info-box) ul li { position: relative; padding-left: 20px; }
+.page ul { padding: 0; list-style: none; }
+.page li + li { margin-top: 8px; }
+.page ul li { position: relative; padding-left: 20px; }
 /* One art pixel, like the dotted line. */
-:is(.page, .info-box) ul li::before { content: ""; position: absolute; left: 0; top: 0.65em; width: 6px; height: 6px; background: var(--wing-deep); }
+.page ul li::before { content: ""; position: absolute; left: 0; top: 0.65em; width: 6px; height: 6px; background: var(--wing-deep); }
 .page b { font-weight: 600; }
 pre {
   margin-top: 20px;
@@ -338,5 +324,4 @@ a { color: inherit; text-decoration: underline; text-decoration-color: var(--win
   .facts dd span, .moved .was, .now { transform: none; }
   .sky button:active { transform: none; }
   .info-box { transition: none; }
-  .bubble { animation: none; }
 }

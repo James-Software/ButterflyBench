@@ -28,11 +28,7 @@ export const withInfo = (name, { id, about }) => {
   const words = esc(name).split(' '), last = words.pop();
   return `${words.join(' ')} <span class="keep">${last}<button type="button" class="info" popovertarget="${id}" aria-label="${about}" aria-describedby="${id}">i</button></span>`;
 };
-export const infoBox = (id, title, points, last) => `<div class="info-box" id="${id}" popover role="tooltip">
-        <p><b>${title}</b></p>
-        <ul>${points.map((p) => `<li>${p}</li>`).join('')}</ul>
-        <p>${last}</p>
-      </div>`;
+export const infoBox = (id, html) => `<div class="info-box" id="${id}" popover role="tooltip">${html}</div>`;
 
 // Where each memory product lives, and its own logo when it publishes one.
 const PRODUCTS = JSON.parse(readFileSync(join(here, 'products.json'), 'utf8'));

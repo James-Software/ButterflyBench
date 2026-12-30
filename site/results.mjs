@@ -43,41 +43,19 @@ function skipped(ranked) {
 }
 
 // The boxes that the info marks open.
-const whole = (share) => `${Math.round(share * 100)}%`;
 const marked = (name, id, about) => withInfo(name, { id, about });
 
-const aboutScore = () => infoBox('about-score', 'What does the score mean?', [
-  'It’s the average of the five columns on the right, each out of 100. Say you tell an AI that you moved to Seattle:',
-  `<b>${FAMILY_NAMES.direct}:</b> does it know your new city?`,
-  `<b>${FAMILY_NAMES.ripple}:</b> does it work out your new time zone?`,
-  `<b>${FAMILY_NAMES.invalidated}:</b> does it stop giving you your old commute?`,
-  `<b>${FAMILY_NAMES.stable}:</b> does it still know your sister’s name?`,
-  `<b>${FAMILY_NAMES.reversal}:</b> if you cancel the move, does it know you never left?`,
-], 'The small numbers show how far the score could shift with other stories.');
-
-const aboutCost = () => infoBox('about-cost', 'What does AI cost cover?', [
-  `Memory tools use AI to decide what to save and to find it again. This is what that costs for ${count(board.per_sessions)} short chats.`,
-  `Every self-hosted memory here uses the same AI model, so a higher cost mostly means it makes the AI read or write more.`,
-], 'It isn’t part of the score.');
-
-function aboutRetest(main, again, retested) {
-  const first = retested.map((e) => main.products.find((p) => p.name === e.name)).sort((a, b) => b.score - a.score);
-  const winner = retested.filter((e) => e.rank === 1), rest = retested.filter((e) => e.rank === 2);
-  const result = winner.length > 1 ? `${list(winner)} are still tied for first.`
-    : `This time ${list(winner)} came out clearly ahead.${rest.length > 1 ? ` ${list(rest)} are still tied.` : ''}`;
-  return infoBox('why-again', 'Why were these tested again?', [
-    `Every product was first tested on the same ${stories(main)}. The top ${retested.length} were too close to call: ${names.format(first.map((e) => `${esc(e.name)} got ${pct(e.score)}`))}.`,
-    `So we tested them again on ${count(again.n_scenarios)} new stories. More stories make a small difference easier to see.`,
-    result,
-  ], 'Only the new stories decide their order. The products below weren’t part of this test, so don’t compare their scores with these.');
-}
-
-// Why plain search does well on the ranked questions.
-const whySearch = (e) => infoBox('why-search', 'Why does plain search do so well?', [
-  `The conversations are short. It can show about ${whole(e.effort.context_share_median)} of one for each question, and what it shows has the current fact ${whole(e.evidence_recall)} of the time.`,
-  'It keeps the original words and dates, so nothing is lost by rewriting chats as notes.',
-  'The AI that answers can work out what a change means from the original chats.',
-], 'Longer conversations should be harder for it. This benchmark doesn’t test those.');
+const aboutScore = () => infoBox('about-score', `<p>The average of five parts. You tell an AI that you moved to Seattle. Does it know:</p>
+        <dl>${Object.entries({
+    direct: 'your new city',
+    ripple: 'your new time zone',
+    invalidated: 'your old commute is gone',
+    stable: 'your sister’s name',
+    reversal: 'you stayed, if you cancel',
+  }).map(([k, text]) => `<dt>${FAMILY_NAMES[k]}</dt><dd>${text}</dd>`).join('')}</dl>`);
+const aboutCost = () => infoBox('about-cost', `<p>What a memory’s own AI costs for ${count(board.per_sessions)} short chats. It isn’t part of the score.</p>`);
+const aboutRetest = (main, again, retested) => infoBox('why-again', `<p>The top ${retested.length} were too close to call on the first ${stories(main)}, so ${count(again.n_scenarios)} new ones decide their order. Don’t compare these scores with the ones below.</p>`);
+const whySearch = (e) => infoBox('why-search', `<p>These conversations are short, so it finds the current fact ${Math.round(e.evidence_recall * 100)}% of the time. Longer ones should be harder, but this doesn’t test them.</p>`);
 
 // Products that were too close to call on the first stories were asked again on new ones, and
 // show that result. board.ranking says which stories each product's score comes from.
@@ -95,7 +73,7 @@ function ranking() {
   // Plain methods, each on the most stories it was tried on.
   const methods = [again, main].filter(Boolean).flatMap((t) => t.methods.map((e) => ({ ...e, track: t })))
     .filter((e, i, all) => all.findIndex((o) => o.system === e.system) === i);
-  const search = methods.find((e) => e.system === 'vector' && has(e.effort?.context_share_median) && has(e.evidence_recall));
+  const search = methods.find((e) => e.system === 'vector' && has(e.evidence_recall));
   const plain = methods.map((e) => {
     const [name, how] = METHODS[e.system] ?? [e.name];
     return label({ ...e, name, info: e === search && { id: 'why-search', about: 'Why plain search scores so well' } }, how, stories(e.track)) + score(e);
@@ -105,7 +83,10 @@ function ranking() {
   const partly = ranked.some((e) => e.ai_use?.n_scenarios < e.track.n_scenarios);
   const elsewhere = ranked.some((e) => e.machine);
 
-  return `<p class="note">${count(total('n_probes'))} questions across ${count(total('n_scenarios'))} stories. Scores are out of 100, and higher is better.</p>
+  return {
+    questions: total('n_probes'),
+    stories: total('n_scenarios'),
+    html: `<p class="note">${count(total('n_probes'))} questions across ${count(total('n_scenarios'))} stories. Scores are out of 100, with the likely range below each.</p>
       ${table(['Rank', 'Memory', marked('ButterflyScore', 'about-score', 'What the score means'), marked('AI cost', 'about-cost', 'What AI cost covers'), ...Object.values(FAMILY_NAMES)], [
         [marked(`Tested again on ${count(again?.n_scenarios ?? 0)} new stories`, 'why-again', 'Why these were tested again'), retested.map(row)],
         [retested.length ? `Tested on ${stories(main)}` : 'Memory products', on(main).map(row)],
@@ -120,7 +101,9 @@ function ranking() {
       ${note(`One AI model, ${model(main.reader)}, answers every question.${main.reader === board.memory_llm ? ' Self-hosted memories use it for their own work too.' : ''}`)}
       <h3>Speed and tokens</h3>
       ${table(['Memory', 'Shown to the model', 'Search', 'Storing a story', 'Tokens read', 'Tokens written'], [['', ranked.map((e) => `${label(e, e.machine && `Ran on ${esc(e.machine)}`)}<td>${has(e.effort.context_tokens_median) ? `${count(e.effort.context_tokens_median)} tokens` : '–'}</td><td>${seconds(e.effort.search_s_median)}</td><td>${seconds(e.effort.ingest_s_median)}</td><td>${millions(e.ai_use?.tokens_read)}${small(e.ai_use?.n_scenarios < e.track.n_scenarios && `From ${count(e.ai_use.n_scenarios)} stories`)}</td><td>${millions(e.ai_use?.tokens_written)}</td>`)]], 'Speed and tokens')}
-      ${note(`Search is how long it takes to find what it knows. Storing a story covers about ${count(Math.round(main.tokens_median / 100) * 100)} tokens of chat, and a token is about three quarters of a word. Times are medians${elsewhere ? ' and depend on the machine: memories ran on GitHub’s unless it says otherwise' : ''}. Tokens read and written are the memory’s own AI use per ${count(board.per_sessions)} chats of about ${main.words_per_session} words.${partly ? ' Those and AI cost leave out stories whose run was interrupted.' : ''}`)}`;
+      ${note(`Search is how long it takes to find what it knows. Storing a story covers about ${count(Math.round(main.tokens_median / 100) * 100)} tokens of chat, and a token is about three quarters of a word. Times are medians${elsewhere ? ' and depend on the machine: memories ran on GitHub’s unless it says otherwise' : ''}. Tokens read and written are the memory’s own AI use per ${count(board.per_sessions)} chats of about ${main.words_per_session} words.${partly ? ' Those and AI cost leave out stories whose run was interrupted.' : ''}`)}`,
+  };
 }
 
-export const values = { RESULTS: ranking() };
+const { questions, stories: asked, html } = ranking();
+export const values = { QUESTIONS: count(questions), SCENARIOS: count(asked), RESULTS: html };
