@@ -1,5 +1,4 @@
 import { startInfo } from './info.js';
-import { startPicker } from './picker.js';
 import { startScene } from './scene.js';
 
 const { place, field } = startScene();
@@ -19,5 +18,4 @@ button.addEventListener('click', () => {
   field?.turn(moved);
 });
 
-document.querySelectorAll('.picker').forEach(startPicker);
 document.querySelectorAll('.info').forEach(startInfo);

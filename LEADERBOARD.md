@@ -4,7 +4,20 @@ ButterflyScore is the mean of five scores out of 100: the changed fact itself, f
 
 Dataset v0.3.
 
-## Ranking: long split, answered by openrouter:deepseek/deepseek-v4.1-flash-1214
+## Ranking
+
+| Rank | System | ButterflyScore | Scenarios |
+|---|---|---|---|
+| 1 | Cognee | **89.3** | 360 (`tiebreak`) |
+| 2 | Letta V1 server | **84.0** | 360 (`tiebreak`) |
+| 2 | Mem0 | **83.5** | 360 (`tiebreak`) |
+| 3 | LangMem | **78.3** | 72 (`long`) |
+| 5 | Graphiti | **64.8** | 72 (`long`) |
+| 6 | MemoryOS | **57.3** | 72 (`long`) |
+
+Every product ran the `long` split. The ones that were too close to call there also ran the [tiebreaker](docs/TIEBREAKER.md), which alone decides their order. Compare scores only within one split.
+
+## Compared: long split, answered by openrouter:deepseek/deepseek-v4.1-flash-1214
 
 72 scenarios, 559 questions, conversations of about 3,201 tokens. A system may show the reader at most 1,000 tokens of memory. Rank is 1 plus the number of products that score clearly higher (95% interval of the paired difference excludes 0), so products the data can't tell apart share a rank. Self-hosted products and the reader use the model's default thinking level, high.
 
@@ -85,7 +98,7 @@ Speed (medians) and tokens. The tokens are what the product's own LLM read and w
 
 Graphiti ran on boat.dev instead of GitHub's machines, so its times may differ for that reason too.
 
-## Ranking: tiebreak split, answered by openrouter:deepseek/deepseek-v4.1-flash-1214
+## Compared: tiebreak split, answered by openrouter:deepseek/deepseek-v4.1-flash-1214
 
 360 scenarios, 2,806 questions, conversations of about 3,209 tokens. A system may show the reader at most 1,000 tokens of memory. Rank is 1 plus the number of products that score clearly higher (95% interval of the paired difference excludes 0), so products the data can't tell apart share a rank. Self-hosted products and the reader use the model's default thinking level, high.
 

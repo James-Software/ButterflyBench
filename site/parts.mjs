@@ -21,7 +21,6 @@ export const millions = (v) => (!has(v) ? '–' : v >= 1e5 ? `${(v / 1e6).toFixe
 export const model = (reader) => esc(String(reader).split(/[/:]/).pop());
 export const small = (...lines) => lines.filter(Boolean).map((l) => `<small>${l}</small>`).join('');
 export const range = (e) => (e.ci95 ? `${pct(e.ci95[0])} to ${pct(e.ci95[1])}` : '');
-export const splitName = (s) => esc(SPLITS[s] ?? s);
 
 // A name with an info mark after it, which stays on the line of the last word. info.js opens the
 // box on hover and focus. The box goes outside the table, so it isn't read out as part of the row.
@@ -45,7 +44,6 @@ function title(e) {
 }
 export const label = (e, ...notes) => `<th scope="row"${PRODUCTS[e.system] ? ' class="product"' : ''}>${title(e)}${small(e.variant && (e.variant.includes('pipeline=chunks') ? 'Vector search only' : esc(e.variant)), ...notes)}</th>`;
 
-export const line = (text, value, note) => `<p class="ceiling"><span>${text}${small(note)}</span><b>${value}</b></p>`;
 export const note = (text) => `<p class="note">${text}</p>`;
 
 // groups: [[heading, rows of ready-made cells]], each group under its own heading row.
@@ -59,12 +57,6 @@ export function table(heads, groups, name, style) {
           </tbody>`).join('\n          ')}
         </table>
       </div>`;
-}
-
-export function ceiling(e, field, extra) {
-  if (!e) return '';
-  if (e.cannot_run) return line('Ceiling: the whole conversation', 'Can’t run', 'Longer than the memory budget');
-  return line('Ceiling: the whole conversation', pct(e[field]), extra(e));
 }
 
 // Links that swap the panels below them once picker.js runs. panels: [{ id, tab, title, body }]
@@ -99,7 +91,7 @@ export const frame = ({ page, title, description, script }) => ({
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="preload" href="/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
-  ${['scene', 'field', 'sprites', 'wings', 'picker', ...(script === 'main' ? ['info'] : [])].map((f) => `<link rel="modulepreload" href="/${f}.js">`).join('\n  ')}
+  ${['scene', 'field', 'sprites', 'wings', script === 'main' ? 'info' : 'picker'].map((f) => `<link rel="modulepreload" href="/${f}.js">`).join('\n  ')}
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/${script}.js"></script>`,
   CORNERS: `<nav class="corners" aria-label="Pages">${PAGES.map(link(page)).join('')}</nav>`,

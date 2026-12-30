@@ -334,6 +334,27 @@ def _against_search(products: list[dict], methods: list[dict]) -> list[dict]:
     return [{"a": name, "b": label(search), **d} for name, d in found if d]
 
 
+def final_ranking(tracks: list[dict]) -> list[dict]:
+    """One ranking from the ``long`` split and the tiebreaker, best first.
+
+    Two products that were both in the tiebreaker are ordered by it alone, and
+    every other pair by the ``long`` split. Each entry says which split its
+    score comes from."""
+    found = {t["split"]: t for t in reversed(tracks) if t["ranked"] and t["reader"] == MEMORY_LLM}
+    main, again = found.get("long"), found.get("tiebreak")
+    if main is None or not main["comparisons"]:
+        return []
+    shown = {_full_name(e): (e, "long") for e in main["products"]}
+    clear = {frozenset((p["a"], p["b"])): p for p in main["comparisons"]}
+    if again:
+        shown |= {_full_name(e): (e, "tiebreak") for e in again["products"] if _full_name(e) in shown}
+        clear |= {frozenset((p["a"], p["b"])): p for p in again["comparisons"]}
+    beaten = Counter(p["b"] if p["difference"] > 0 else p["a"] for p in clear.values() if p["separable"])
+    out = [{"name": name, "rank": 1 + beaten[name], "score": e["score"], "split": split, "run_id": e["run_id"]}
+           for name, (e, split) in shown.items()]
+    return sorted(out, key=lambda r: (r["rank"], -r["score"]))
+
+
 def build_board(runs: list[dict], data: str | Path = DEFAULT_DATA) -> dict:
     """Everything LEADERBOARD.md and the website show."""
     from butterflybench.floors import floors, rule_scores
@@ -383,6 +404,7 @@ def build_board(runs: list[dict], data: str | Path = DEFAULT_DATA) -> dict:
         "bootstrap_samples": BOOTSTRAP_ITERS, "reader_prompt": SYSTEM_PROMPT, "splits": facts,
         # What fixed answering rules score on the ranked questions.
         "rules": next((rule_scores(load_split(data, k)) for k, v in facts.items() if v["ranked"]), {}),
+        "ranking": final_ranking(tracks),
         "tracks": tracks,
         "retrieval": retrieval,
         "not_compared": [{**entry(s, facts), "answer_mode": s.get("answer_mode"), "dataset_version": s.get("dataset_version") or "0.1",
@@ -450,7 +472,7 @@ def _pair(p: dict) -> list[str]:
 
 def _track(t: dict) -> list[str]:
     name = f"{t['split']} split, answered by {t['reader']}"
-    lines = [f"## {'Ranking' if t['ranked'] else 'Not ranked'}: {name}", ""]
+    lines = [f"## {'Compared' if t['ranked'] else 'Not ranked'}: {name}", ""]
     size = f"{t['n_scenarios']} scenarios, {t['n_probes']:,} questions, conversations of about {t['tokens_median']:,} tokens."
     if t["ranked"]:
         lines += [f"{size} A system may show the reader at most {MEMORY_BUDGET:,} tokens of memory. Rank is 1 plus the "
@@ -513,6 +535,13 @@ def render(board: dict) -> str:
     lines = ["# ButterflyBench leaderboard", "", INTRO, "", f"Dataset v{board['dataset_version']}.", ""]
     if not any(t["ranked"] and t["products"] for t in board["tracks"]):
         lines += ["**No product is ranked yet.** A ranking needs complete runs on the `long` split of the current dataset.", ""]
+    if board["ranking"]:
+        size = {t["split"]: t["n_scenarios"] for t in board["tracks"]}
+        lines += ["## Ranking", "", *_table(["Rank", "System", "ButterflyScore", "Scenarios"], [
+            [r["rank"], r["name"], f"**{_pct(r['score'])}**", f"{size[r['split']]} (`{r['split']}`)"] for r in board["ranking"]])]
+        if any(r["split"] == "tiebreak" for r in board["ranking"]):
+            lines += ["Every product ran the `long` split. The ones that were too close to call there also ran the "
+                      "[tiebreaker](docs/TIEBREAKER.md), which alone decides their order. Compare scores only within one split.", ""]
     for t in board["tracks"]:
         lines += _track(t)
     if board["retrieval"]:

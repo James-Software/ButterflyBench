@@ -181,6 +181,50 @@
    }
   }
  },
+ "ranking": [
+  {
+   "name": "Cognee",
+   "rank": 1,
+   "score": 0.8932,
+   "split": "tiebreak",
+   "run_id": "cognee-tiebreak-reader-52770155800-1"
+  },
+  {
+   "name": "Letta V1 server",
+   "rank": 2,
+   "score": 0.8401,
+   "split": "tiebreak",
+   "run_id": "letta-selfhosted-tiebreak-reader-52855447373-1"
+  },
+  {
+   "name": "Mem0",
+   "rank": 2,
+   "score": 0.8351,
+   "split": "tiebreak",
+   "run_id": "mem0-oss-tiebreak-reader-52808997138-1"
+  },
+  {
+   "name": "LangMem",
+   "rank": 3,
+   "score": 0.7825,
+   "split": "long",
+   "run_id": "langmem-long-reader-52572475309-1"
+  },
+  {
+   "name": "Graphiti",
+   "rank": 5,
+   "score": 0.6481,
+   "split": "long",
+   "run_id": "graphiti-long-reader-52604459329-1"
+  },
+  {
+   "name": "MemoryOS",
+   "rank": 6,
+   "score": 0.5725,
+   "split": "long",
+   "run_id": "memoryos-long-reader-52572470328-1"
+  }
+ ],
  "tracks": [
   {
    "split": "long",

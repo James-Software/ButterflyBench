@@ -11,9 +11,11 @@ const PARTS = {
   stable: ['Facts the change has nothing to do with', 'What’s my sister’s name?'],
   reversal: ['Facts that depend on a change that was called off', 'Which state do I live in now?'],
 };
-const ranked = board.splits.long;
+// The ranking uses the long histories and, for products that tied there, the tiebreaker.
+const sets = [board.splits.long, board.splits.tiebreak];
+const total = (of) => sets.reduce((sum, s) => sum + of(s), 0);
 const parts = table(['Part', 'For example', 'Questions'], [['', FAMILIES.map((k) =>
-  `<th scope="row">${FAMILY_NAMES[k]}${small(PARTS[k][0])}</th><td>${PARTS[k][1]}</td><td>${count(ranked.families[k])}</td>`)]], 'The five parts', 'prose');
+  `<th scope="row">${FAMILY_NAMES[k]}${small(PARTS[k][0])}</th><td>${PARTS[k][1]}</td><td>${count(total((s) => s.families[k]))}</td>`)]], 'The five parts', 'prose');
 
 const MARKS = { correct: 'Right', stale: 'Out of date', mixed: 'Old and new', wrong: 'Wrong', abstain: 'Didn’t know', blank: 'Blank' };
 // A wrong pick between n options costs 1 / (n - 1), as in butterflybench.scoring.credit.
@@ -37,12 +39,14 @@ export const values = {
   RULES: rules,
   CAUTIOUS: Math.round(board.rules['cautious-guesser'].score * 100),
   BUDGET: count(board.memory_budget),
-  SHORTEST: count(ranked.tokens_min),
+  SHORTEST: count(Math.min(...sets.map((s) => s.tokens_min))),
   SAMPLES: count(board.bootstrap_samples),
   BLANKS: `${board.max_blank_share * 100}%`,
-  STORIES: count(ranked.n_scenarios),
-  QUESTIONS: count(ranked.n_probes),
-  REVERSALS: count(ranked.families.reversal),
+  STORIES: count(total((s) => s.n_scenarios)),
+  FIRST: count(sets[0].n_scenarios),
+  AGAIN: count(sets[1].n_scenarios),
+  QUESTIONS: count(total((s) => s.n_probes)),
+  REVERSALS: count(total((s) => s.families.reversal)),
   MEMORY_LLM: model(board.memory_llm),
   MEMORY_THINKING: esc(board.memory_thinking),
   PROMPT: esc(board.reader_prompt),

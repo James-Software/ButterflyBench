@@ -9,7 +9,7 @@ import pytest
 
 from butterflybench.cli import main as cli_main
 from butterflybench.floors import oracle, records_for, root_only
-from butterflybench.leaderboard import MEMORY_HOST, MEMORY_LLM, board_json, build_board, collect, render
+from butterflybench.leaderboard import MEMORY_HOST, MEMORY_LLM, board_json, build_board, collect, final_ranking, render
 from butterflybench.runner import _write_records, tag_summary
 from butterflybench.schema import DEFAULT_DATA, SCHEMA_VERSION, load_split
 from butterflybench.scoring import summarize
@@ -80,6 +80,22 @@ def test_products_the_data_cannot_separate_share_a_rank(tmp_path):
     assert track["references"]["root-only"] == graphiti["score"] == 0.6
     text = render(board)
     assert "| 3 | Graphiti |" in text and "No product is ranked yet" not in text
+
+
+def test_the_tiebreaker_decides_only_between_the_products_in_it():
+    def track(split, scores, clear):
+        names = list(scores)
+        return {"split": split, "ranked": True, "reader": MEMORY_LLM,
+                "products": [{"name": n, "score": s, "run_id": f"{n}-{split}"} for n, s in scores.items()],
+                "comparisons": [{"a": a, "b": b, "difference": scores[a] - scores[b], "separable": a + b in clear}
+                                for i, a in enumerate(names) for b in names[i + 1:]]}
+
+    long = track("long", {"A": 0.9, "B": 0.85, "C": 0.8, "D": 0.7}, {"AD", "BD"})
+    again = track("tiebreak", {"C": 0.88, "A": 0.8, "B": 0.79}, {"CA", "CB"})
+    assert [(r["name"], r["rank"]) for r in final_ranking([long])] == [("A", 1), ("B", 1), ("C", 1), ("D", 3)]
+    assert [(r["name"], r["rank"], r["split"]) for r in final_ranking([long, again])] == [
+        ("C", 1, "tiebreak"), ("A", 2, "tiebreak"), ("B", 2, "tiebreak"), ("D", 3, "long")]
+    assert final_ranking([again]) == []
 
 
 def test_one_product_alone_has_no_rank(tmp_path):

@@ -47,7 +47,7 @@
         <p>The memory finds its notes, and one AI model answers from them. The same model, with the same prompt, answers for every memory, so a difference comes from what each one found.</p>
         <p>On the ranked stories a memory may show the model up to {{BUDGET}} tokens. The shortest of those stories has {{SHORTEST}}, so handing back the whole conversation isn’t possible. A memory has to choose.</p>
         <details class="prompt"><summary>Read the prompt</summary><p>{{PROMPT}}</p></details>
-        <p>The prompt asks the model to think about what a change implies. ButterflyScore therefore measures the memory and the model together, and the retrieval numbers below measure the memory alone.</p>
+        <p>The prompt asks the model to think about what a change implies. ButterflyScore therefore measures the memory and the model together, not the memory alone.</p>
       </section>
 
       <section aria-labelledby="ranking">
@@ -56,19 +56,11 @@
           <li>Only memory products are ranked. Plain search and other simple methods are shown for comparison.</li>
           <li>Two products are compared on the same stories, redrawn at random {{SAMPLES}} times. One is ahead only if it stays ahead across the middle 95% of those draws.</li>
           <li>A product’s rank is one more than the number of products clearly ahead of it. When the data can’t tell two apart, they can share a rank.</li>
+          <li>Every product is tested on the same {{FIRST}} stories. Products that share first place there are tested again on {{AGAIN}} new ones, and only those decide their order.</li>
           <li>Every complete run of a product’s newest version counts, and its score is their average. A weak run can’t be left out.</li>
-          <li>Every self-hosted product runs on the same AI model from the same host, {{MEMORY_LLM}}, at its default thinking level, {{MEMORY_THINKING}}, so they differ in how they remember.</li>
+          <li>Within a test, every self-hosted product runs on the same AI model from the same host, {{MEMORY_LLM}}, at its default thinking level, {{MEMORY_THINKING}}, so they differ in how they remember.</li>
         </ul>
         <p>A run isn’t ranked if it skipped a story, used another version of the dataset or another memory limit, came back with more than {{BLANKS}} blank answers, or doesn’t say which version of the product it tested. It’s listed with the reason instead.</p>
-      </section>
-
-      <section aria-labelledby="retrieval">
-        <h2 id="retrieval">Retrieval on its own</h2>
-        <p>Two more numbers need no AI model. They look only at the text a memory brings back for each question.</p>
-        <ul>
-          <li><b>Finds the current fact:</b> how often the text has what the answer depends on, such as the new city or a fact that never changed. Higher is better.</li>
-          <li><b>Brings back an old one:</b> how often it has a value that’s now out of date. Lower is better.</li>
-        </ul>
       </section>
 
       <section aria-labelledby="verify">

@@ -142,7 +142,7 @@ h1 { font: 600 clamp(min(48px, 13vw), min(6.4vw, 9.4svh), 80px)/1 "Instrument Sa
 .words p + p { margin-top: 1em; }
 h2 { scroll-margin-top: 32px; font-size: 20px; font-weight: 500; letter-spacing: -0.015em; }
 
-/* One results table at a time. Without the script these are links to every table, stacked. */
+/* One story at a time. Without the script these are links to every story, stacked. */
 .picker { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 20px; }
 .picker a {
   position: relative;
@@ -169,7 +169,6 @@ th:first-child, td:first-child { padding-left: 0; text-align: left; }
 thead th { padding-block: 8px; font-size: 14px; color: var(--soft); }
 .scores thead th { white-space: normal; vertical-align: bottom; }
 tbody th { font-weight: 500; }
-table.narrow th:not(:first-child) { white-space: normal; }
 small { display: block; font-size: 14px; font-weight: 400; color: var(--soft); }
 .product { position: relative; }
 .product:is(:first-child, :nth-child(2)) { padding-left: 28px; }
@@ -180,19 +179,8 @@ small { display: block; font-size: 14px; font-weight: 400; color: var(--soft); }
 .group th { padding: 28px 0 8px; font-size: 14px; font-weight: 600; }
 h3, h4 { font-size: 17px; font-weight: 500; }
 h3 { margin-top: 32px; }
-h4 { margin-top: 48px; }
-/* A dotted pixel line: nothing below it has everything in view. */
-.ceiling {
-  display: flex;
-  justify-content: space-between;
-  gap: 24px;
-  margin: 20px 0 24px;
-  padding-bottom: 16px;
-  background: repeating-linear-gradient(90deg, var(--wing-deep) 0 4px, transparent 4px 12px) left bottom / 100% 4px no-repeat;
-}
-.ceiling b { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+h4, .results h3 { margin-top: 48px; }
 .score small { margin-top: 2px; }
-.pending { max-width: 34em; margin-top: 12px; text-wrap: pretty; }
 .note { max-width: 38em; margin-top: 14px; font-size: 14px; color: var(--soft); }
 
 /* An info mark, and the box it opens above everything else. info.js puts the box in place. */
