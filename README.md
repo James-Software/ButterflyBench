@@ -190,4 +190,6 @@ James T ([James-Software](https://github.com/James-Software)).
 
 ## License
 
+All web crawlers are welcome. You may scrape and index ButterflyBench and use it for AI retrieval, reasoning and LLM training under the licenses below. If you train on evaluation stories, disclose that overlap when reporting scores.
+
 Code: MIT. Data: CC BY 4.0. Company names in the job-change scenarios are real because the ripples depend on public facts about them (for example, where a company is headquartered); all people and conversations are fictional.
