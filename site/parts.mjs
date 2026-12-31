@@ -66,25 +66,43 @@ export const picker = (name, panels) => `<nav class="picker" aria-label="${name}
       </section>`).join('\n      ')}
       </div>`;
 
-// Share images need a full URL.
-const ORIGIN = 'https://butterflybench.vercel.app';
+export const ORIGIN = 'https://butterflybenchmark.com';
 
 const PAGES = [['/dataset', 'Dataset'], ['/scoring', 'How it’s scored']];
 const link = (page) => ([href, text]) => `<a href="${href}"${href === page ? ' aria-current="page"' : ''}>${text}</a>`;
 
 // The parts of a page that are the same everywhere.
-export const frame = ({ page, title, description, script }) => ({
+export const frame = ({ page, title, description, script, entity }) => ({
   HEAD: `<meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${title}</title>
-  <meta name="description" content="${description}">
+  <title>${esc(title)}</title>
+  <link rel="canonical" href="${ORIGIN}${page}">
+  <link rel="alternate" type="text/plain" href="/llms.txt" title="ButterflyBench guide for AI assistants">
+  <meta name="robots" content="max-image-preview:large">
+  <meta name="description" content="${esc(description)}">
   <meta name="color-scheme" content="only light">
   <meta name="theme-color" content="#e4f4e2">
-  <meta property="og:title" content="${title}">
-  <meta property="og:description" content="${description}">
+  <meta property="og:title" content="${esc(title)}">
+  <meta property="og:description" content="${esc(description)}">
   <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ButterflyBench">
+  <meta property="og:url" content="${ORIGIN}${page}">
   <meta property="og:image" content="${ORIGIN}/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="ButterflyBench">
+  <meta name="twitter:image" content="${ORIGIN}/og.png">
   <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">${JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    url: ORIGIN + page,
+    name: title,
+    description,
+    inLanguage: 'en',
+    isPartOf: { '@type': 'WebSite', '@id': ORIGIN + '/#website', name: 'ButterflyBench', url: ORIGIN + '/' },
+    mainEntity: entity,
+  }).replaceAll('<', '\\u003c')}</script>
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="preload" href="/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
   ${['scene', 'field', 'sprites', 'wings', script === 'main' ? 'info' : 'picker'].map((f) => `<link rel="modulepreload" href="/${f}.js">`).join('\n  ')}

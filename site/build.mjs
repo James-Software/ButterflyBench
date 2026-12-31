@@ -4,6 +4,7 @@
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as dataset from './dataset.mjs';
+import { datasetEntity, writeDiscovery } from './discovery.mjs';
 import { board, frame, here } from './parts.mjs';
 import * as results from './results.mjs';
 import * as scoring from './scoring.mjs';
@@ -11,9 +12,9 @@ import * as scoring from './scoring.mjs';
 const out = join(here, 'dist');
 
 const pages = [
-  ['index.html', results.values, { page: '/', script: 'main', title: 'ButterflyBench: does AI memory keep up with change?', description: 'An open benchmark for AI memory tools. When one fact about you changes, does the memory update the facts that depend on it and leave the rest alone?' }],
-  ['dataset.html', dataset.values, { page: '/dataset', script: 'page', title: 'The ButterflyBench dataset', description: 'Life stories told in dated chats, with one fact that changes and questions about what follows from it and what stays the same. Read one, or download them all.' }],
-  ['scoring.html', scoring.values, { page: '/scoring', script: 'page', title: 'How ButterflyBench is scored', description: 'Five parts that count the same, answers checked without an AI judge, and a ranking that only separates what the data can.' }],
+  ['index.html', results.values, { page: '/', script: 'main', title: 'ButterflyBench | AI Agent Memory Benchmark and Leaderboard', description: 'Compare AI memory systems on how well they update related facts, recognize what is now unknown and preserve unrelated details across conversations.' }],
+  ['dataset.html', dataset.values, { page: '/dataset', script: 'page', entity: datasetEntity, title: 'AI Agent Memory Dataset | ButterflyBench', description: 'Life stories told in dated chats, with one fact that changes and questions about what follows from it and what stays the same. Read one, or download them all.' }],
+  ['scoring.html', scoring.values, { page: '/scoring', script: 'page', title: 'ButterflyScore and Ranking Methodology | ButterflyBench', description: 'Learn how ButterflyBench grades AI memory systems without an AI judge, calculates ButterflyScore and uses paired comparisons to rank products.' }],
 ];
 
 rmSync(out, { recursive: true, force: true });
@@ -33,4 +34,5 @@ for (const [file, own, about] of pages) {
   mkdirSync(target, { recursive: true });
   writeFileSync(join(target, 'index.html'), html);
 }
+writeDiscovery(out, pages.map(([, , { page }]) => page));
 console.log(`Built ${pages.map(([, , { page }]) => page).join(', ')}`);

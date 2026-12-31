@@ -109,7 +109,7 @@ const listed = (domain, kind) => {
 const topics = table(['Topic', 'Can be worked out', 'Can’t be known anymore', 'Stories'], [['', Object.entries(TOPICS).map(([domain, [name]]) =>
   `<th scope="row">${name}</th><td>${listed(domain, 'ripple')}</td><td>${listed(domain, 'invalidated')}</td><td>${count(all.filter((s) => s.domain === domain).length)}</td>`)]], 'Topics', 'prose');
 
-const USES = {
+export const USES = {
   long: 'The ranking. Test stories, each buried in 30 to 40 more unrelated chats and news about three other people',
   tiebreak: 'Also the ranking. New stories made the same way, for products that tied on the long histories',
   test: 'Held out. The long histories come from here',

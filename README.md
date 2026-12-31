@@ -1,5 +1,7 @@
 # ButterflyBench
 
+[Leaderboard](https://butterflybenchmark.com/) · [Dataset](https://butterflybenchmark.com/dataset) · [Scoring](https://butterflybenchmark.com/scoring)
+
 **Does your agent's memory notice what else changes when a fact changes?**
 
 ButterflyBench tracks which AI memory tool currently handles changing facts best. It is an open benchmark for agent memory systems (Cognee, Mem0, Zep, Letta and others). It tests one thing that recall benchmarks miss: when a user says something that changes a fact, does the memory also update the facts that *depend* on it?

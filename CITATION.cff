@@ -7,7 +7,7 @@ authors:
 version: "0.3.0"
 date-released: "2026-12-28"
 repository-code: "https://github.com/James-Software/ButterflyBench"
-url: "https://butterflybench.vercel.app"
+url: "https://butterflybenchmark.com"
 license:
   - MIT
   - CC-BY-4.0
